@@ -12,6 +12,8 @@ const gap = 8;
 const cardCells = 8;
 // Distance from the screen edge, and between the default columns, in cells
 const margin = 2;
+// How much a card grows while it is picked up to be moved, shared by the card and the handle over it
+const liftScale = 1.04;
 
 // Fallback heights, for entries that arrive without one (the widget's own height wins when it is given)
 const heights = {

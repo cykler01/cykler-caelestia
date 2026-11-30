@@ -38,6 +38,14 @@ Item {
     property int dropCol: -1
     property int dropRow: -1
     property bool dropValid: true
+    // The card that is following the pointer rather than its cell. Set before heldIndex when a card
+    // is picked up and cleared before it when it is put down, so a card's position Behavior is already
+    // off when it starts tracking the pointer and already back on when it is let go: the drop then
+    // glides into the cell instead of snapping (see WidgetCard.qml)
+    property int liftedIndex: -1
+    // Whether the landing spot is on screen and should glide between cells, rather than jumping in
+    // from wherever the last drag left it
+    property bool dropShown
 
     // The sticky note being typed into, if any. A press anywhere else on the desktop puts it down
     // (see noteCatcher below): the surface keeps the keyboard while a note is open, so clicking off
@@ -100,10 +108,12 @@ Item {
         if (!p)
             return;
 
-        heldIndex = index;
+        liftedIndex = index;
         grab = Qt.point(atX - p.col * WidgetGrid.unit, atY - p.row * WidgetGrid.unit);
         pointer = Qt.point(atX, atY);
+        heldIndex = index;
         updateDrop();
+        dropShown = true;
     }
 
     function updateDrop(): void {
@@ -134,6 +144,8 @@ Item {
         const col = dropCol;
         const row = dropRow;
         const valid = dropValid;
+        dropShown = false;
+        liftedIndex = -1;
         heldIndex = -1;
 
         if (!valid)
@@ -172,6 +184,7 @@ Item {
         else {
             root.addingWidget = false;
             root.stylingIndex = -1;
+            root.endDrag();
         }
     }
 
@@ -416,6 +429,8 @@ Item {
         z: -1
         visible: reveal.progress > 0
         opacity: reveal.progress
+        // Settles in from a touch larger, so the grid reads as coming down onto the desktop
+        scale: 1.015 - 0.015 * reveal.progress
 
         onPaint: {
             const ctx = getContext("2d");
@@ -444,17 +459,48 @@ Item {
 
     // Where the held card would land: tinted when it fits, red when it would sit on another card
     StyledRect {
+        id: landing
+
         readonly property var held: root.heldIndex >= 0 ? root.placementOf(root.heldIndex) : null
 
         z: 2
         visible: held !== null
-        x: root.dropCol * WidgetGrid.unit + WidgetGrid.gap / 2
-        y: root.dropRow * WidgetGrid.unit + WidgetGrid.gap / 2
+        x: root.dropCol * WidgetGrid.unit
+        y: root.dropRow * WidgetGrid.unit
         width: (held?.w ?? 0) * WidgetGrid.unit - WidgetGrid.gap
         height: (held?.h ?? 0) * WidgetGrid.unit - WidgetGrid.gap
         radius: Tokens.rounding.extraLarge
         color: root.dropValid ? Colours.palette.m3primary : Colours.palette.m3error
-        opacity: 0.2
+        border.width: 2
+        border.color: Qt.alpha(root.dropValid ? Colours.palette.m3primary : Colours.palette.m3error, 0.6)
+        opacity: root.dropShown ? 0.22 : 0
+
+        // Glides from cell to cell as the card is dragged over them, rather than ticking across
+        Behavior on x {
+            enabled: root.dropShown
+
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on y {
+            enabled: root.dropShown
+
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.FastEffects
+            }
+        }
+
+        Behavior on color {
+            CAnim {}
+        }
     }
 
     // A clear handle over each card, since the cards themselves are for reading rather than grabbing.
@@ -474,6 +520,8 @@ Item {
             // longer under it. The card reads the same two numbers for its own position while held
             // (see WidgetCard.qml), so both move as one thing
             readonly property bool held: root.heldIndex === modelData.index
+            // Moves exactly as the card under it does (see WidgetCard.qml), so the two stay one thing
+            readonly property bool glides: root.editMode && root.liftedIndex !== modelData.index
 
             enabled: root.editMode
             opacity: reveal.progress
@@ -485,6 +533,29 @@ Item {
             y: handle.held ? root.pointer.y - root.grab.y : modelData.row * WidgetGrid.unit
             width: modelData.w * WidgetGrid.unit - WidgetGrid.gap
             height: modelData.h * WidgetGrid.unit - WidgetGrid.gap
+            scale: handle.held ? WidgetGrid.liftScale : 1
+
+            Behavior on x {
+                enabled: handle.glides
+
+                Anim {
+                    type: Anim.DefaultSpatial
+                }
+            }
+
+            Behavior on y {
+                enabled: handle.glides
+
+                Anim {
+                    type: Anim.DefaultSpatial
+                }
+            }
+
+            Behavior on scale {
+                Anim {
+                    type: Anim.FastSpatial
+                }
+            }
 
             MouseArea {
                 anchors.fill: parent
@@ -516,6 +587,9 @@ Item {
                 anchors.left: parent.left
                 anchors.margins: Tokens.padding.medium
                 spacing: Tokens.spacing.extraSmall
+                // Pop out of the corner as the mode comes in, a beat behind the grid
+                transformOrigin: Item.TopLeft
+                scale: 0.5 + 0.5 * Math.max(0, Math.min(1, reveal.progress * 1.6 - 0.6))
 
                 // The one thing here that throws something away, so it wears the error colour
                 HandleButton {

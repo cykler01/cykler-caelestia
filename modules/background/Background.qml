@@ -62,6 +62,9 @@ Variants {
 
             // Smoothed 0..1 visibility, shared so icons and widgets animate in sync
             property real occupiedProg: occupied ? 1 : 0
+            // How far into rearranging the widgets the desktop is, so the soft blur behind the grid
+            // comes and goes with the grid instead of popping in on one frame
+            property real editProg: (widgetsLoader.screenState?.widgetEdit ?? false) ? 1 : 0
 
             function revealFor(hideWithWindows: bool): real {
                 return hideWithWindows ? 1 - occupiedProg : 1;
@@ -77,6 +80,12 @@ Variants {
             }
 
             Behavior on occupiedProg {
+                Anim {
+                    type: Anim.DefaultEffects
+                }
+            }
+
+            Behavior on editProg {
                 Anim {
                     type: Anim.DefaultEffects
                 }
@@ -147,7 +156,8 @@ Variants {
             id: editBlur
 
             anchors.fill: parent
-            active: (widgetsLoader.rearranging ?? false) && PowerSaving.blur
+            active: insets.editProg > 0 && PowerSaving.blur
+            opacity: insets.editProg
 
             sourceComponent: MultiEffect {
                 source: ShaderEffectSource {

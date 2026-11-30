@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import "../../utils/widgetgrid.js" as WidgetGrid
 import QtQuick
+import qs.components
 
 // The root of every desktop widget. Each widget lives in widgets/ as its own file with this as its
 // root and reads `variant` to decide which of its styles to draw.
@@ -58,6 +59,38 @@ DesktopCard {
     }
 
     z: held ? 4 : 0
+
+    // Picked up, the card grows a little towards the pointer; while rearranging, every other move it
+    // makes - landing in its cell, closing up behind a removed card, reflowing round a new one - is a
+    // glide rather than a jump. Off outside the mode, so the cards don't fly in as the shell starts
+    // or as the screen changes size, and off while it follows the pointer, which has to be immediate
+    readonly property bool glides: (gridHost?.editMode ?? false) && gridHost.liftedIndex !== entryIndex
+
+    scale: held ? WidgetGrid.liftScale : 1
+
+    Behavior on x {
+        enabled: root.glides
+
+        Anim {
+            type: Anim.DefaultSpatial
+        }
+    }
+
+    Behavior on y {
+        enabled: root.glides
+
+        Anim {
+            type: Anim.DefaultSpatial
+        }
+    }
+
+    Behavior on scale {
+        enabled: !root.preview
+
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
 
     // Geometry is applied through Bindings rather than plain bindings so that a preview, which has no
     // slot to read, is left with whatever size it was given instead of a binding loop on itself. A
