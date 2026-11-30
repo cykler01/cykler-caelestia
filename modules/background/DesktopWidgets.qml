@@ -39,6 +39,11 @@ Item {
     property int dropRow: -1
     property bool dropValid: true
 
+    // The sticky note being typed into, if any. A press anywhere else on the desktop puts it down
+    // (see noteCatcher below): the surface keeps the keyboard while a note is open, so clicking off
+    // it would otherwise leave the caret blinking in it
+    property Item noteEditor: null
+
     // Set while a card needs the keyboard, which is only while a note is being typed into. The
     // background surface asks for keyboard focus only for as long as that is so (see
     // modules/background/Background.qml), since there is nothing else out on the desktop to type into
@@ -572,6 +577,28 @@ Item {
             fill: Colours.palette.m3primary
             onFill: Colours.palette.m3onPrimary
             onActivated: root.screenState.widgetEdit = false
+        }
+    }
+
+    // Put an open sticky note down when the desktop is pressed anywhere else. Over everything, but it
+    // never keeps the press: it is handed straight on to whatever is under it, so the click that
+    // closes the note still lands on the card, button or wallpaper it was meant for
+    MouseArea {
+        id: noteCatcher
+
+        anchors.fill: parent
+        z: 100
+        enabled: root.noteEditor !== null
+        acceptedButtons: Qt.AllButtons
+
+        onPressed: mouse => {
+            const note = root.noteEditor;
+            if (note) {
+                const p = mapToItem(note, mouse.x, mouse.y);
+                if (!note.contains(p))
+                    note.stopEditing();
+            }
+            mouse.accepted = false;
         }
     }
 

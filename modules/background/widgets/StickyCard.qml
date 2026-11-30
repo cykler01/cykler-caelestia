@@ -92,7 +92,22 @@ WidgetCard {
     title: sticky.headline ? "" : Tr.tr("Sticky note")
     icon: sticky.headline ? "" : "sticky_note_2"
     onHoveredChanged: sticky.keyboardWanted(sticky.hovered || sticky.editing)
-    onEditingChanged: sticky.keyboardWanted(sticky.hovered || sticky.editing)
+    onEditingChanged: {
+        sticky.keyboardWanted(sticky.hovered || sticky.editing);
+        // Tells the desktop which note is open, so a press anywhere off it puts it down. Focus alone
+        // can't: the desktop surface keeps the keyboard while a note is open, so clicking the
+        // wallpaper or another card never takes focus away from the editor
+        if (!sticky.gridHost)
+            return;
+        if (sticky.editing)
+            sticky.gridHost.noteEditor = sticky;
+        else if (sticky.gridHost.noteEditor === sticky)
+            sticky.gridHost.noteEditor = null;
+    }
+    Component.onDestruction: {
+        if (sticky.gridHost?.noteEditor === sticky)
+            sticky.gridHost.noteEditor = null;
+    }
 
     FileView {
         id: store
