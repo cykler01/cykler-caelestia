@@ -40,6 +40,11 @@ DesktopCard {
     property string variant: slot?.type ?? ""
 
     readonly property bool held: gridHost ? gridHost.heldIndex === entryIndex : false
+    // While rearranging, every move the card makes - landing in its cell, closing up behind a removed
+    // card, reflowing round a new one - is a glide rather than a jump. Off outside the mode, so the
+    // cards don't fly in as the shell starts or as the screen changes size, and off while it follows
+    // the pointer, which has to be immediate
+    readonly property bool glides: (gridHost?.editMode ?? false) && gridHost.liftedIndex !== entryIndex
 
     // A card that needs the keyboard says so here rather than writing to the shell: the desktop
     // passes it up to the background surface, and a preview ignores it
@@ -59,13 +64,7 @@ DesktopCard {
     }
 
     z: held ? 4 : 0
-
-    // Picked up, the card grows a little towards the pointer; while rearranging, every other move it
-    // makes - landing in its cell, closing up behind a removed card, reflowing round a new one - is a
-    // glide rather than a jump. Off outside the mode, so the cards don't fly in as the shell starts
-    // or as the screen changes size, and off while it follows the pointer, which has to be immediate
-    readonly property bool glides: (gridHost?.editMode ?? false) && gridHost.liftedIndex !== entryIndex
-
+    // Picked up, the card grows a little towards the pointer (see `glides` for the moves after)
     scale: held ? WidgetGrid.liftScale : 1
 
     Behavior on x {

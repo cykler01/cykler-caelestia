@@ -95,9 +95,6 @@ Variants {
         // The same from the other side: asked for (from the launcher) while windows cover the
         // desktop, the mode is turned straight back down rather than opened where nobody can see it
         Connections {
-            target: widgetsLoader.screenState
-            ignoreUnknownSignals: true
-
             function onWidgetEditChanged(): void {
                 const state = widgetsLoader.screenState;
                 if (!state?.widgetEdit || !insets.occupied)
@@ -106,6 +103,9 @@ Variants {
                 state.widgetEdit = false;
                 Toaster.toast(Tr.tr("Desktop is covered"), Tr.tr("Clear the windows off this workspace to rearrange widgets"), "widgets", Toast.Info);
             }
+
+            target: widgetsLoader.screenState
+            ignoreUnknownSignals: true
         }
 
         Item {
