@@ -64,6 +64,13 @@ Item {
     property int heldOrbit: -1
     property real heldPhase
     property var orbitLag: [0, 0, 0, 0]
+    // The world being held in place, and the offset it was held at. Its ring's even spacing is
+    // turned to keep it exactly there, so worlds joining or leaving that ring glide into place round
+    // it rather than shoving it out from under the pointer
+    property Item anchorWorld: null
+    property real anchorOffset
+    // How far each ring's spacing has been turned by past holds, kept so letting go moves nothing
+    property var ringShift: [0, 0, 0, 0]
 
     // How long something that dropped out of a scan stays on the map, so one missed scan does not
     // make it blink out and back in. It fades for the last stretch before it goes
@@ -347,18 +354,42 @@ Item {
     // beside it
     function updateHold(): void {
         const w = pinnedWorld ?? hoveredWorld;
-        // The orbit it is drawn on, which can trail the one it belongs on while its ring is held
-        const o = w ? w.laneOrbit : -1;
-        if (o === heldOrbit)
+        if (w === anchorWorld)
             return;
-        if (heldOrbit >= 0) {
-            const lag = orbitLag.slice();
-            lag[heldOrbit] = phase - heldPhase;
-            orbitLag = lag;
+
+        // Let go of the last one, keeping its ring turned the way the hold left it. Cleared before
+        // the held orbit changes, so the old anchor's turn is never applied to another ring
+        if (anchorWorld && heldOrbit >= 0) {
+            const shifts = ringShift.slice();
+            shifts[heldOrbit] = anchorOffset - anchorWorld.baseSpread;
+            ringShift = shifts;
         }
-        if (o >= 0)
-            heldPhase = phase - orbitLag[o];
-        heldOrbit = o;
+        anchorWorld = null;
+
+        // The orbit it is drawn on, which can trail the one it belongs on during a move
+        const o = w ? w.laneOrbit : -1;
+        if (o !== heldOrbit) {
+            if (heldOrbit >= 0) {
+                const lag = orbitLag.slice();
+                lag[heldOrbit] = phase - heldPhase;
+                orbitLag = lag;
+            }
+            if (o >= 0)
+                heldPhase = phase - orbitLag[o];
+            heldOrbit = o;
+        }
+
+        if (w) {
+            anchorOffset = w.settle();
+            anchorWorld = w;
+        }
+    }
+
+    // How far a ring's spacing is turned: on the held ring, whatever keeps the anchor where it is
+    function shiftFor(orbit: int): real {
+        if (orbit === heldOrbit && anchorWorld)
+            return anchorOffset - anchorWorld.baseSpread;
+        return ringShift[orbit] ?? 0;
     }
 
     // Where an orbit has got to: the system's phase less what it lost while held, or fixed while it
@@ -716,7 +747,8 @@ Item {
                 readonly property bool busy: root.wifi && !info.active && Nmcli.connectingSsid() === info.name
 
                 // Where on its orbit it should be, relative to the orbit's own turning
-                readonly property real spread: (slot.slot / Math.max(1, slot.count) + root.scatter(orbit, 5)) * 360
+                readonly property real baseSpread: (slot.slot / Math.max(1, slot.count) + root.scatter(orbit, 5)) * 360
+                readonly property real spread: baseSpread + root.shiftFor(orbit)
                 property real r: root.radiusOf(laneOrbit)
                 // The angle is phase * speed + offset. Speed is only changed together with offset,
                 // so moving orbit keeps the world exactly where it is, then it glides the short way
@@ -730,10 +762,9 @@ Item {
                 property bool placed
                 readonly property real a: (root.phaseOf(laneOrbit) * speed + offset) * Math.PI / 180
 
-                // On the ring being held, nothing moves: a world joining or leaving it would
-                // otherwise re-space the rest and slide the one under the pointer out from under it.
-                // The move is put off until the ring is let go
-                readonly property bool frozen: root.heldOrbit >= 0 && laneOrbit === root.heldOrbit
+                // The world being held stays exactly where it is until let go; anything else on its
+                // ring still moves, round it (see shiftFor)
+                readonly property bool frozen: root.anchorWorld === world
                 // Behind the star for half of every turn, which is what sells the plane
                 readonly property real depth: Math.sin(a)
                 property bool appeared
@@ -743,6 +774,12 @@ Item {
                 // and small until hovering stopped the system and let it catch up
                 property real fade: appeared && !info.gone ? (info.stale ? 0.55 : 1) : 0
                 property real grow: hovered ? 1.22 : 1
+
+                // Stops any glide where it is and says where that left it, for holding it there
+                function settle(): real {
+                    slide.stop();
+                    return offset;
+                }
 
                 function retarget(): void {
                     if (!placed || frozen)
@@ -769,10 +806,7 @@ Item {
                 onOrbitChanged: retarget()
                 onSpreadChanged: retarget()
                 onFrozenChanged: {
-                    // A glide already under way stops where it is, and finishes once let go
-                    if (frozen)
-                        slide.stop();
-                    else
+                    if (!frozen)
                         retarget();
                 }
                 Component.onCompleted: {
