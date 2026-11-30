@@ -95,9 +95,13 @@ ColumnLayout {
     readonly property int lanes: Math.min(3, root.blocks.reduce((n, b) => Math.max(n, b.lane + 1), 1))
 
     // Hour marks under the track, every one, two or three hours so there are no more than seven
+    // and no more than fit side by side across the track without running into one another
     readonly property var hours: {
         const count = root.span / 3600000;
-        const step = count <= 6 ? 1 : count <= 12 ? 2 : 3;
+        const fit = Math.max(2, Math.floor(track.width / (hourMetrics.advanceWidth + Tokens.spacing.medium)));
+        let step = count <= 6 ? 1 : count <= 12 ? 2 : 3;
+        while (step < count && Math.floor(count / step) + 1 > fit)
+            step++;
         const out = [];
         for (let t = root.dayStart; t <= root.dayEnd; t += step * 3600000)
             out.push(t);
@@ -118,6 +122,19 @@ ColumnLayout {
         return null;
     }
     readonly property var shown: root.hovered ?? root.current
+    // The figure beside the title. It sits next to an event's name, so while one is showing it is how
+    // far through that event things are; it used to be the whole timeline's progress, which read as
+    // the event's and never matched it. With nothing showing it falls back to the day
+    readonly property real headlineProgress: {
+        const ev = root.shown;
+        if (!ev)
+            return root.progress;
+        const start = ev.start.getTime();
+        const length = ev.end.getTime() - start;
+        if (length <= 0)
+            return root.nowMs >= start ? 1 : 0;
+        return Math.max(0, Math.min(1, (root.nowMs - start) / length));
+    }
 
     // The event drawn at a point on the track, the top lane first as they are drawn
     function blockAt(x: real, y: real): var {
@@ -286,11 +303,11 @@ ColumnLayout {
             }
         }
 
-        // How far through the day
+        // How far through the event showing, or the day when none is
         StyledText {
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
             visible: root.timed.length > 0
-            text: `${Math.round(root.progress * 100)}%`
+            text: `${Math.round(root.headlineProgress * 100)}%`
             color: Colours.palette.m3primary
             font: root.compact ? Tokens.font.label.builders.large.weight(Font.Bold).build() : Tokens.font.title.builders.small.weight(Font.Bold).build()
         }
@@ -364,11 +381,12 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: trackHeight + labelHeight + 4
 
+        // The widest an hour mark gets: sizes the label row, and how many marks fit across it
         TextMetrics {
             id: hourMetrics
 
             font: Tokens.font.label.small
-            text: "00"
+            text: Units.twelveHourClock ? "12 PM" : "00"
         }
 
         StyledRect {
