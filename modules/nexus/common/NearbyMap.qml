@@ -24,7 +24,8 @@ import qs.modules.nexus
 //
 // The system holds still while the pointer is on a world, so it can be clicked. Clicking a
 // network connects to it the way the network list does, and the connected one opens its details.
-// Clicking a connected device disconnects it, and a new one starts pairing.
+// Clicking a connected device disconnects it, and a new one starts pairing. Right-clicking a world
+// opens a card with everything known about it and what can be done with it.
 Item {
     id: root
 
@@ -34,6 +35,8 @@ Item {
     // The sub-page index of the network details page in the stack this map is in, or -1 where
     // there is none to open
     property int networkDetailsPage: -1
+    // The same for the Bluetooth device details page
+    property int deviceDetailsPage: -1
 
     readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
     readonly property bool wifi: mode === "wifi"
@@ -50,10 +53,17 @@ Item {
     readonly property real worldSize: 34
     readonly property real skyRadius: Tokens.rounding.extraLarge
 
-    // Turns the whole system; each orbit divides it down by its own speed. Held while a world is
-    // under the pointer
+    // Turns the whole system; each orbit divides it down by its own speed. Only the orbit with a
+    // world under the pointer holds still, so it can be clicked; the rest keep turning
     property real phase
     property Item hoveredWorld: null
+    // The world whose detail card is open, from a right-click. Its orbit holds still while it is
+    property Item pinnedWorld: null
+    // The orbit being held, the phase it stopped at, and how far behind the system each orbit has
+    // fallen from earlier holds, so letting go carries on from where it stopped rather than jumping
+    property int heldOrbit: -1
+    property real heldPhase
+    property var orbitLag: [0, 0, 0, 0]
 
     // How long something that dropped out of a scan stays on the map, so one missed scan does not
     // make it blink out and back in. It fades for the last stretch before it goes
@@ -188,6 +198,121 @@ Item {
         return (((to - from) % 360) + 540) % 360 - 180;
     }
 
+    function channelOf(freq: int): int {
+        if (freq === 2484)
+            return 14;
+        if (freq >= 2412 && freq < 2484)
+            return (freq - 2407) / 5;
+        if (freq >= 5955)
+            return (freq - 5950) / 5;
+        if (freq >= 5000)
+            return (freq - 5000) / 5;
+        return 0;
+    }
+
+    // What the detail card lists for a world, as label and value pairs
+    function detailRows(node: var): var {
+        if (!node?.target)
+            return [];
+        const t = node.target;
+        const rows = [];
+        if (wifi) {
+            rows.push([Tr.tr("Signal"), Tr.tr("%1%").arg(t.strength)]);
+            const band = bandOf(t.frequency);
+            const ch = channelOf(t.frequency);
+            if (band)
+                rows.push([Tr.tr("Band"), ch > 0 ? Tr.tr("%1 · channel %2").arg(band).arg(ch) : band]);
+            if (t.frequency > 0)
+                rows.push([Tr.tr("Frequency"), Tr.tr("%1 MHz").arg(t.frequency)]);
+            rows.push([Tr.tr("Security"), t.isSecure ? t.security : Tr.tr("Open")]);
+            if (t.bssid)
+                rows.push([Tr.tr("BSSID"), t.bssid]);
+            rows.push([Tr.tr("Saved"), node.saved ? Tr.tr("Yes") : Tr.tr("No")]);
+            return rows;
+        }
+        rows.push([Tr.tr("Address"), t.address]);
+        if (t.deviceName && t.deviceName !== t.name)
+            rows.push([Tr.tr("Device name"), t.deviceName]);
+        if (t.connected && t.batteryAvailable)
+            rows.push([Tr.tr("Battery"), Tr.tr("%1%").arg(Math.round(t.battery * 100))]);
+        rows.push([Tr.tr("Paired"), t.paired ? Tr.tr("Yes") : Tr.tr("No")]);
+        if (t.paired)
+            rows.push([Tr.tr("Trusted"), t.trusted ? Tr.tr("Yes") : Tr.tr("No")]);
+        return rows;
+    }
+
+    // What can be done to a world from its card: { text, primary, run }
+    function detailActions(node: var): var {
+        if (!node?.target || node.stale)
+            return [];
+        const t = node.target;
+        const out = [];
+        if (wifi) {
+            if (node.active) {
+                out.push({
+                    text: Tr.tr("Disconnect"),
+                    primary: true,
+                    run: () => Nmcli.disconnectFromNetwork()
+                });
+                if (networkDetailsPage >= 0)
+                    out.push({
+                        text: Tr.tr("Details"),
+                        run: () => {
+                            nState.selectedNetworkSsid = node.name;
+                            nState.networkDetailsFromSaved = false;
+                            pinnedWorld = null;
+                            nState.openSubPage(networkDetailsPage);
+                        }
+                    });
+            } else {
+                out.push({
+                    text: Tr.tr("Connect"),
+                    primary: true,
+                    run: () => NetworkConnection.handleConnect(t)
+                });
+            }
+            if (node.saved)
+                out.push({
+                    text: Tr.tr("Forget"),
+                    run: () => {
+                        Nmcli.forgetNetwork(node.name);
+                        pinnedWorld = null;
+                    }
+                });
+            return out;
+        }
+        if (!t.paired)
+            out.push({
+                text: Tr.tr("Pair"),
+                primary: true,
+                run: () => t.pair()
+            });
+        else
+            out.push({
+                text: t.connected ? Tr.tr("Disconnect") : Tr.tr("Connect"),
+                primary: true,
+                run: () => t.connected = !t.connected
+            });
+        if (t.paired && deviceDetailsPage >= 0)
+            out.push({
+                text: Tr.tr("Details"),
+                run: () => {
+                    nState.selectedBtDevice = t;
+                    pinnedWorld = null;
+                    nState.openSubPage(deviceDetailsPage);
+                }
+            });
+        if (t.paired)
+            out.push({
+                text: Tr.tr("Forget"),
+                run: () => {
+                    t.forget();
+                    pinnedWorld = null;
+                }
+            });
+        return out;
+    }
+
     function bandOf(freq: int): string {
         if (freq >= 5925)
             return "6 GHz";
@@ -216,6 +341,31 @@ Item {
 
     function radiusOf(orbit: int): real {
         return rInner + (rOuter - rInner) * orbit / (orbits - 1);
+    }
+
+    // An open card keeps its world's orbit held even with the pointer elsewhere, so the card stays
+    // beside it
+    function updateHold(): void {
+        const w = pinnedWorld ?? hoveredWorld;
+        // The orbit it is drawn on, which can trail the one it belongs on while its ring is held
+        const o = w ? w.laneOrbit : -1;
+        if (o === heldOrbit)
+            return;
+        if (heldOrbit >= 0) {
+            const lag = orbitLag.slice();
+            lag[heldOrbit] = phase - heldPhase;
+            orbitLag = lag;
+        }
+        if (o >= 0)
+            heldPhase = phase - orbitLag[o];
+        heldOrbit = o;
+    }
+
+    // Where an orbit has got to: the system's phase less what it lost while held, or fixed while it
+    // is held now. The lag can come out at a whole turn off after the phase wraps, which only moves a
+    // world by whole turns of its own, so nothing visibly jumps
+    function phaseOf(orbit: int): real {
+        return orbit === heldOrbit ? heldPhase : phase - (orbitLag[orbit] ?? 0);
     }
 
     // Further out is slower, in whole turns per cycle so nothing jumps when the phase wraps
@@ -255,6 +405,13 @@ Item {
 
     implicitHeight: Math.max(420, width * 0.62)
 
+    onHoveredWorldChanged: updateHold()
+    onPinnedWorldChanged: {
+        updateHold();
+        if (pinnedWorld)
+            detail.forceActiveFocus();
+    }
+
     onModeChanged: {
         hoveredWorld = null;
         lastSeen = {};
@@ -276,7 +433,6 @@ Item {
         duration: 160000
         loops: Animation.Infinite
         running: root.visible && PowerSaving.animations
-        paused: running && root.hoveredWorld !== null
     }
 
     Timer {
@@ -304,6 +460,15 @@ Item {
             anchors.fill: parent
             radius: root.skyRadius
             color: Colours.tPalette.m3surfaceContainerLow
+        }
+
+        // A click on the open sky puts an open detail card away. Under the worlds, so clicking
+        // another world still acts on that one
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.pinnedWorld !== null
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: root.pinnedWorld = null
         }
 
         // Deep sky, lifted towards the accent where the star sits. Rounded like the sky, since
@@ -547,25 +712,45 @@ Item {
                         count: 1
                     })
                 readonly property bool hovered: root.hoveredWorld === world
+                readonly property bool pinned: root.pinnedWorld === world
                 readonly property bool busy: root.wifi && !info.active && Nmcli.connectingSsid() === info.name
 
                 // Where on its orbit it should be, relative to the orbit's own turning
                 readonly property real spread: (slot.slot / Math.max(1, slot.count) + root.scatter(orbit, 5)) * 360
-                property real r: root.radiusOf(orbit)
+                property real r: root.radiusOf(laneOrbit)
                 // The angle is phase * speed + offset. Speed is only changed together with offset,
                 // so moving orbit keeps the world exactly where it is, then it glides the short way
                 // round to its new place instead of snapping or spinning the long way
                 property int speed: root.speedOf(orbit)
                 property real offset: spread
+                // The orbit its speed and offset were worked out for, which trails `orbit` until
+                // retarget catches up, so the angle stays continuous across a change of orbit. Set
+                // when placed rather than bound, so it never runs ahead
+                property int laneOrbit
                 property bool placed
-                readonly property real a: (root.phase * speed + offset) * Math.PI / 180
+                readonly property real a: (root.phaseOf(laneOrbit) * speed + offset) * Math.PI / 180
+
+                // On the ring being held, nothing moves: a world joining or leaving it would
+                // otherwise re-space the rest and slide the one under the pointer out from under it.
+                // The move is put off until the ring is let go
+                readonly property bool frozen: root.heldOrbit >= 0 && laneOrbit === root.heldOrbit
+                // Behind the star for half of every turn, which is what sells the plane
+                readonly property real depth: Math.sin(a)
+                property bool appeared
+                // Only the fade and the hover growth are animated. The depth shading changes every
+                // frame as the world turns, and a Behavior on a value that moves every frame restarts
+                // every frame and never gets past the start of its curve, which left every world dim
+                // and small until hovering stopped the system and let it catch up
+                property real fade: appeared && !info.gone ? (info.stale ? 0.55 : 1) : 0
+                property real grow: hovered ? 1.22 : 1
 
                 function retarget(): void {
-                    if (!placed)
+                    if (!placed || frozen)
                         return;
-                    const now = root.phase * speed + offset;
+                    const now = root.phaseOf(laneOrbit) * speed + offset;
                     speed = root.speedOf(orbit);
-                    const from = now - root.phase * speed;
+                    laneOrbit = orbit;
+                    const from = now - root.phaseOf(laneOrbit) * speed;
                     slide.stop();
                     offset = from;
                     slide.from = from;
@@ -573,21 +758,25 @@ Item {
                     slide.start();
                 }
 
-                onOrbitChanged: retarget()
-                onSpreadChanged: retarget()
-                // Behind the star for half of every turn, which is what sells the plane
-                readonly property real depth: Math.sin(a)
-                property bool appeared
-
                 x: root.cx + r * Math.cos(a) - width / 2
                 y: root.cy + r * root.tilt * depth - height / 2
                 z: hovered ? 4 : depth > 0 ? 2 : 0
                 implicitWidth: info.active ? root.worldSize + 6 : root.worldSize
                 implicitHeight: implicitWidth
-                scale: (0.8 + 0.2 * depth) * (hovered ? 1.22 : 1)
-                opacity: appeared && !info.gone ? (0.7 + 0.3 * (depth + 1) / 2) * (info.stale ? 0.55 : 1) : 0
+                scale: (0.8 + 0.2 * depth) * grow
+                opacity: fade * (0.7 + 0.3 * (depth + 1) / 2)
 
+                onOrbitChanged: retarget()
+                onSpreadChanged: retarget()
+                onFrozenChanged: {
+                    // A glide already under way stops where it is, and finishes once let go
+                    if (frozen)
+                        slide.stop();
+                    else
+                        retarget();
+                }
                 Component.onCompleted: {
+                    laneOrbit = orbit;
                     speed = root.speedOf(orbit);
                     offset = spread;
                     placed = true;
@@ -596,6 +785,8 @@ Item {
                 Component.onDestruction: {
                     if (root.hoveredWorld === world)
                         root.hoveredWorld = null;
+                    if (root.pinnedWorld === world)
+                        root.pinnedWorld = null;
                 }
 
                 // The halo on whatever is under the pointer, and a ring round the connected one
@@ -605,9 +796,9 @@ Item {
                     implicitHeight: implicitWidth
                     radius: width / 2
                     color: "transparent"
-                    border.width: world.hovered ? 1.5 : 1
-                    border.color: Qt.alpha(Colours.palette.m3primary, world.hovered ? 0.75 : 0.45)
-                    opacity: world.hovered || world.info.active ? 1 : 0
+                    border.width: world.hovered || world.pinned ? 1.5 : 1
+                    border.color: Qt.alpha(Colours.palette.m3primary, world.hovered || world.pinned ? 0.75 : 0.45)
+                    opacity: world.hovered || world.pinned || world.info.active ? 1 : 0
 
                     Behavior on opacity {
                         Anim {
@@ -667,13 +858,19 @@ Item {
                     anchors.margins: -6
                     enabled: !world.info.gone
                     hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onEntered: root.hoveredWorld = world
                     onExited: {
                         if (root.hoveredWorld === world)
                             root.hoveredWorld = null;
                     }
-                    onClicked: root.activate(world.info)
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton)
+                            root.pinnedWorld = root.pinnedWorld === world ? null : world;
+                        else
+                            root.activate(world.info);
+                    }
                 }
 
                 Anim {
@@ -690,13 +887,13 @@ Item {
                     }
                 }
 
-                Behavior on scale {
+                Behavior on grow {
                     Anim {
                         type: Anim.FastSpatial
                     }
                 }
 
-                Behavior on opacity {
+                Behavior on fade {
                     Anim {
                         type: Anim.DefaultEffects
                     }
@@ -708,7 +905,8 @@ Item {
         StyledRect {
             id: tip
 
-            readonly property Item world: root.hoveredWorld
+            // Not for the world whose card is open, which already says all of this and more
+            readonly property Item world: root.hoveredWorld !== root.pinnedWorld ? root.hoveredWorld : null
             readonly property real wx: world ? world.x + world.width / 2 : 0
             readonly property real wy: world ? world.y + world.height / 2 : 0
             readonly property bool below: wy < root.cy
@@ -758,6 +956,167 @@ Item {
                 }
             }
         }
+
+        // The detail card, beside the world it is about and on whichever side has the room
+        StyledRect {
+            id: detail
+
+            readonly property Item world: root.pinnedWorld
+            readonly property var node: world?.info ?? null
+            readonly property real wx: world ? world.x + world.width / 2 : 0
+            readonly property real wy: world ? world.y + world.height / 2 : 0
+            readonly property bool leftSide: wx > root.cx
+            readonly property real gap: root.worldSize / 2 + 16
+            readonly property var rows: root.detailRows(node)
+            readonly property var actions: root.detailActions(node)
+
+            x: Math.max(Tokens.padding.medium, Math.min(sky.width - width - Tokens.padding.medium, leftSide ? wx - gap - width : wx + gap))
+            y: Math.max(Tokens.padding.medium, Math.min(sky.height - height - Tokens.padding.medium, wy - height / 2))
+            z: 7
+            implicitWidth: 280
+            implicitHeight: detailLayout.implicitHeight + Tokens.padding.large * 2
+            radius: Tokens.rounding.large
+            color: Colours.palette.m3surfaceContainerHighest
+            opacity: world ? 1 : 0
+            scale: world ? 1 : 0.92
+            visible: opacity > 0
+            transformOrigin: leftSide ? Item.Right : Item.Left
+
+            Keys.onEscapePressed: root.pinnedWorld = null
+
+            // Keeps a click on the card itself from reaching the sky behind it and closing it
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+            }
+
+            ColumnLayout {
+                id: detailLayout
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: Tokens.padding.large
+                spacing: Tokens.spacing.medium
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.medium
+
+                    StyledRect {
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        radius: width / 2
+                        color: detail.node?.active ? Colours.palette.m3primary : Colours.palette.m3surfaceContainer
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            text: detail.node?.icon ?? "circle"
+                            color: detail.node?.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                            fill: 1
+                            fontStyle: Tokens.font.icon.medium
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: detail.node?.name ?? ""
+                            color: Colours.palette.m3onSurface
+                            font: Tokens.font.title.small
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: {
+                                const n = detail.node;
+                                if (!n)
+                                    return "";
+                                if (n.stale)
+                                    return Tr.tr("Out of range");
+                                if (n.active)
+                                    return Tr.tr("Connected");
+                                if (root.wifi)
+                                    return n.saved ? Tr.tr("Saved") : Tr.tr("Not saved");
+                                return n.saved ? Tr.tr("Paired") : Tr.tr("Not paired");
+                            }
+                            color: detail.node?.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.medium
+                        }
+                    }
+
+                    IconButton {
+                        Layout.alignment: Qt.AlignTop
+                        icon: "close"
+                        type: IconButton.Text
+                        isRound: true
+                        padding: Tokens.padding.extraSmall
+                        onClicked: root.pinnedWorld = null
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: Tokens.spacing.medium
+                    rowSpacing: Tokens.spacing.extraSmall
+
+                    Repeater {
+                        model: detail.rows.length * 2
+
+                        StyledText {
+                            required property int index
+
+                            readonly property bool isValue: index % 2 === 1
+
+                            Layout.fillWidth: isValue
+                            horizontalAlignment: isValue ? Text.AlignRight : Text.AlignLeft
+                            elide: Text.ElideRight
+                            text: detail.rows[Math.floor(index / 2)]?.[isValue ? 1 : 0] ?? ""
+                            color: isValue ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.medium
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: detail.actions.length > 0
+                    spacing: Tokens.spacing.small
+
+                    Repeater {
+                        model: detail.actions
+
+                        TextButton {
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            isRound: true
+                            type: modelData.primary ? TextButton.Filled : TextButton.Tonal
+                            text: modelData.text
+                            onClicked: modelData.run()
+                        }
+                    }
+                }
+            }
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.FastEffects
+                }
+            }
+
+            Behavior on scale {
+                Anim {
+                    type: Anim.FastSpatial
+                }
+            }
+        }
     }
 
     // A rescan, in the top corner. Which radio the map shows is fixed by the page it is on
@@ -783,7 +1142,7 @@ Item {
         }
     }
 
-    // How many, and how to read the sky, in the corners
+    // How many, in the corner
     StyledText {
         anchors.top: parent.top
         anchors.left: parent.left
@@ -800,16 +1159,5 @@ Item {
         }
         color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.large
-    }
-
-    StyledText {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.margins: Tokens.padding.large
-        z: 6
-        visible: root.radioOn
-        text: root.wifi ? Tr.tr("Closer orbits, stronger signal") : Tr.tr("Inner orbit: connected · outer: new devices to pair")
-        color: Colours.palette.m3outline
-        font: Tokens.font.label.small
     }
 }

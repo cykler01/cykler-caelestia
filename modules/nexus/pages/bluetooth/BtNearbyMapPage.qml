@@ -20,6 +20,7 @@ PageBase {
             anchors.fill: parent
             nState: root.nState
             mode: "bluetooth"
+            deviceDetailsPage: 1
         }
     }
 }
