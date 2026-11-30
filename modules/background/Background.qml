@@ -4,7 +4,9 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Caelestia
 import Caelestia.Config
+import Caelestia.I18n
 import qs.components
 import qs.components.containers
 import qs.services
@@ -65,10 +67,35 @@ Variants {
                 return hideWithWindows ? 1 - occupiedProg : 1;
             }
 
+            // Rearranging only makes sense on a desktop that can be seen. The surface sits under
+            // every window, so a window opening over it would otherwise leave the mode running
+            // unseen behind it, still holding the keyboard for its Escape
+            onOccupiedChanged: {
+                const state = widgetsLoader.screenState;
+                if (occupied && state?.widgetEdit)
+                    state.widgetEdit = false;
+            }
+
             Behavior on occupiedProg {
                 Anim {
                     type: Anim.DefaultEffects
                 }
+            }
+        }
+
+        // The same from the other side: asked for (from the launcher) while windows cover the
+        // desktop, the mode is turned straight back down rather than opened where nobody can see it
+        Connections {
+            target: widgetsLoader.screenState
+            ignoreUnknownSignals: true
+
+            function onWidgetEditChanged(): void {
+                const state = widgetsLoader.screenState;
+                if (!state?.widgetEdit || !insets.occupied)
+                    return;
+
+                state.widgetEdit = false;
+                Toaster.toast(Tr.tr("Desktop is covered"), Tr.tr("Clear the windows off this workspace to rearrange widgets"), "widgets", Toast.Info);
             }
         }
 
