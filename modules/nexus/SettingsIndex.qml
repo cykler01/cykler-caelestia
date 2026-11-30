@@ -2224,6 +2224,14 @@ QtObject {
             page: "bluetooth",
             path: [2],
             title: Tr.tr("Pair new device"),
+            label: Tr.tr("Hide unnamed devices"),
+            subtext: Tr.tr("Leave out devices that do not report a name"),
+            keywords: "hide unnamed unknown bluetooth devices"
+        },
+        {
+            page: "bluetooth",
+            path: [2],
+            title: Tr.tr("Pair new device"),
             label: Tr.tr("Pair a device"),
             subtext: Tr.tr("Scan for and pair a new Bluetooth device"),
             keywords: "connect new bluetooth scan"

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
@@ -102,7 +103,7 @@ Item {
             if (here.has(key))
                 continue;
             const age = now - seen[key].seen;
-            if (!radioOn || age > graceMs + fadeMs) {
+            if (!radioOn || age > graceMs + fadeMs || (!wifi && GlobalConfig.nexus.hideUnnamedBluetoothDevices && BluetoothDevices.isUnnamed(seen[key].node.target))) {
                 delete seen[key];
                 delete orbitMemo[key];
                 continue;
@@ -143,9 +144,9 @@ Item {
         }
         // What is actually here: connected devices, and new ones in range. A paired device that is
         // not connected is most likely not around at all
-        return Bluetooth.devices.values.filter(d => (d.name || d.deviceName) && (d.connected || !d.paired)).map(d => ({
+        return Bluetooth.devices.values.filter(d => (d.connected || !d.paired) && !(GlobalConfig.nexus.hideUnnamedBluetoothDevices && BluetoothDevices.isUnnamed(d))).map(d => ({
                     key: `b:${d.address}`,
-                    name: d.name || d.deviceName,
+                    name: BluetoothDevices.nameOf(d),
                     detail: d.connected ? (d.batteryAvailable ? Tr.tr("Connected · %1%").arg(Math.round(d.battery * 100)) : Tr.tr("Connected")) : Tr.tr("Not paired · click to pair"),
                     icon: Icons.getBluetoothIcon(d.icon ?? ""),
                     // New devices are shared out over the outer orbits so a busy room still fits
@@ -1160,6 +1161,20 @@ Item {
         anchors.margins: Tokens.padding.large
         z: 6
         spacing: Tokens.spacing.small
+
+        // Bluetooth only: leave out the devices that have not reported a name
+        IconButton {
+            isToggle: true
+            icon: checked ? "visibility_off" : "visibility"
+            type: IconButton.Text
+            isRound: true
+            padding: Tokens.padding.small
+            visible: !root.wifi
+            checked: GlobalConfig.nexus.hideUnnamedBluetoothDevices
+            ToolTip.visible: hovered
+            ToolTip.text: Tr.tr("Hide unnamed devices")
+            onClicked: GlobalConfig.nexus.hideUnnamedBluetoothDevices = !GlobalConfig.nexus.hideUnnamedBluetoothDevices
+        }
 
         IconButton {
             icon: "refresh"
