@@ -51,9 +51,9 @@ PAGES: dict[str, list[str]] = {
     "services": ["ServicesPage", "NotificationsPage", "DiscordPage", "NotificationSourcesPage"],
     "network": [
         "NetworkPage", "EthernetDetailPage", "AddNetworkPage", "NetworkDetailPage",
-        "AddVpnPage", "AllNetworksPage", "SavedNetworksPage",
+        "AddVpnPage", "AllNetworksPage", "SavedNetworksPage", "NearbyMapPage",
     ],
-    "bluetooth": ["BluetoothPage", "BtDeviceInfo", "BluetoothPairing"],
+    "bluetooth": ["BluetoothPage", "BtDeviceInfo", "BluetoothPairing", "BtNearbyMapPage"],
     "display": ["MonitorsPane", "MonitorDetail"],
     "audio": ["AudioPage", "AppVolumes"],
     "input": ["InputPage"],
@@ -137,6 +137,12 @@ MANUAL_ENTRIES: dict[str, list[tuple[str, str, str, str]]] = {
     ],
     "SavedNetworksPage": [
         ("", "Saved networks", "Wi-Fi networks already stored, and forgetting them", "wifi known forget stored"),
+    ],
+    "NearbyMapPage": [
+        ("", "Nearby map", "The Wi-Fi networks in reach, mapped round this computer by signal strength", "wifi radar map signal strength scan"),
+    ],
+    "BtNearbyMapPage": [
+        ("", "Nearby map", "The Bluetooth devices in reach, mapped round this computer", "bluetooth radar map devices scan"),
     ],
 }
 

@@ -65,7 +65,9 @@ PageBase {
             font: Tokens.font.body.medium
             horizontalPadding: Tokens.padding.largeIncreased
             checked: Nmcli.wifiEnabled
+            actionIcon: Nmcli.wifiEnabled ? "radar" : ""
             onToggled: Nmcli.enableWifi(checked)
+            onActionClicked: root.nState.openSubPage(7) // Nearby map sub-page
         }
 
         NetworkList {
@@ -96,6 +98,14 @@ PageBase {
                     type: Anim.DefaultEffects
                 }
             }
+        }
+
+        RowButton {
+            icon: "radar"
+            text: Tr.tr("Nearby map")
+            trailingIcon: "chevron_right"
+            disabled: !Nmcli.wifiEnabled
+            onClicked: root.nState.openSubPage(7) // Nearby map sub-page
         }
 
         // Saved networks button

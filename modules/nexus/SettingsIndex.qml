@@ -2017,6 +2017,12 @@ QtObject {
             page: "network",
             path: [],
             title: Tr.tr("Network"),
+            label: Tr.tr("Nearby map")
+        },
+        {
+            page: "network",
+            path: [],
+            title: Tr.tr("Network"),
             label: Tr.tr("Saved networks")
         },
         {
@@ -2151,11 +2157,26 @@ QtObject {
         },
 
         {
+            page: "network",
+            path: [7],
+            title: Tr.tr("Nearby"),
+            label: Tr.tr("Nearby map"),
+            subtext: Tr.tr("The Wi-Fi networks in reach, mapped round this computer by signal strength"),
+            keywords: "wifi radar map signal strength scan"
+        },
+
+        {
             page: "bluetooth",
             path: [],
             title: Tr.tr("Connected devices"),
             label: Tr.tr("Bluetooth"),
             keywords: "bt pair headphones earbuds"
+        },
+        {
+            page: "bluetooth",
+            path: [],
+            title: Tr.tr("Connected devices"),
+            label: Tr.tr("Nearby map")
         },
         {
             page: "bluetooth",
@@ -2206,6 +2227,15 @@ QtObject {
             label: Tr.tr("Pair a device"),
             subtext: Tr.tr("Scan for and pair a new Bluetooth device"),
             keywords: "connect new bluetooth scan"
+        },
+
+        {
+            page: "bluetooth",
+            path: [3],
+            title: Tr.tr("Nearby"),
+            label: Tr.tr("Nearby map"),
+            subtext: Tr.tr("The Bluetooth devices in reach, mapped round this computer"),
+            keywords: "bluetooth radar map devices scan"
         },
 
         {

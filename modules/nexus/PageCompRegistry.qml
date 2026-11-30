@@ -226,6 +226,9 @@ QtObject {
                 Component {
                     SavedNetworksPage {}
                 }
+                Component {
+                    NearbyMapPage {}
+                }
             }
         },
         Component {
@@ -239,6 +242,9 @@ QtObject {
                 }
                 Component {
                     BluetoothPairing {}
+                }
+                Component {
+                    BtNearbyMapPage {}
                 }
             }
         },

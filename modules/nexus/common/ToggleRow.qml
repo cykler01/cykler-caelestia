@@ -9,9 +9,13 @@ StyledSwitch {
     id: root
 
     property string subtext
+    // An optional icon button just left of the switch, e.g. a shortcut to a related page
+    property string actionIcon
     property alias first: bg.first
     property alias last: bg.last
     readonly property alias bg: bg
+
+    signal actionClicked
 
     Layout.fillWidth: true
 
@@ -44,7 +48,7 @@ StyledSwitch {
 
     contentItem: Item {
         anchors.left: parent.left
-        anchors.right: root.indicator.left
+        anchors.right: action.visible ? action.left : root.indicator.left
         anchors.leftMargin: root.horizontalPadding
         anchors.rightMargin: Tokens.spacing.medium
 
@@ -81,5 +85,19 @@ StyledSwitch {
                 elide: Text.ElideRight
             }
         }
+    }
+
+    IconButton {
+        id: action
+
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: root.indicator.left
+        anchors.rightMargin: Tokens.spacing.medium
+        visible: root.actionIcon !== ""
+        icon: root.actionIcon
+        type: IconButton.Text
+        isRound: true
+        padding: Tokens.padding.small
+        onClicked: root.actionClicked()
     }
 }

@@ -33,6 +33,8 @@ PageBase {
             font: Tokens.font.body.medium
             horizontalPadding: Tokens.padding.largeIncreased
             checked: root.btEnabled
+            actionIcon: root.btEnabled ? "radar" : ""
+            onActionClicked: root.nState.openSubPage(3) // Nearby map sub-page
             onToggled: {
                 if (root.adapter)
                     root.adapter.enabled = checked;
@@ -182,6 +184,14 @@ PageBase {
                     }
                 }
             }
+        }
+
+        RowButton {
+            icon: "radar"
+            text: Tr.tr("Nearby map")
+            trailingIcon: "chevron_right"
+            disabled: !root.btEnabled
+            onClicked: root.nState.openSubPage(3)
         }
 
         RowButton {
