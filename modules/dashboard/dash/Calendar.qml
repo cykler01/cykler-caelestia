@@ -46,6 +46,16 @@ CustomMouseArea {
     property Item hoveredDay: null
     property Item shownDay: null
     readonly property int hoverLimit: 3
+    // Whether this card is currently counted in CalendarEvents.appWarmers. Tracked rather than
+    // inferred from warmsApp, which can flip before onCompleted runs and get counted twice
+    property bool countsWarm: false
+
+    function syncWarm(): void {
+        if (warmsApp === countsWarm)
+            return;
+        CalendarEvents.appWarmers += warmsApp ? 1 : -1;
+        countsWarm = warmsApp;
+    }
 
     function onWheel(event: WheelEvent): void {
         if (event.angleDelta.y > 0)
@@ -65,14 +75,14 @@ CustomMouseArea {
     onNonAnimCurrYearChanged: CalendarEvents.focusMonth(nonAnimCurrYear, nonAnimCurrMonth)
     Component.onCompleted: {
         CalendarEvents.focusMonth(nonAnimCurrYear, nonAnimCurrMonth);
-        if (warmsApp)
-            CalendarEvents.appWarmers++;
+        syncWarm();
     }
     Component.onDestruction: {
-        if (warmsApp)
+        if (countsWarm)
             CalendarEvents.appWarmers--;
+        countsWarm = false;
     }
-    onWarmsAppChanged: CalendarEvents.appWarmers += warmsApp ? 1 : -1
+    onWarmsAppChanged: syncWarm()
     onHoveredDayChanged: {
         if (!hoveredDay) {
             hoverHideTimer.restart();
