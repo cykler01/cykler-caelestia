@@ -32,6 +32,8 @@ StyledWindow {
     property string capturePath
     // Where the save button writes its copy of the capture to.
     property string savePath
+    // Fraction of the timeout still left, shown as a draining bar under the capture.
+    property real remaining: 1
 
     function capture(path: string, target: ShellScreen): void {
         // Clear any capture still being previewed before taking over.
@@ -41,13 +43,13 @@ StyledWindow {
         root.screen = target;
         root.capturePath = path;
         root.visible = true;
-        timer.restart();
+        countdown.restart();
         enterAnim.restart();
     }
 
     // Put the preview away and clear the capture's temporary file.
     function dismiss(): void {
-        timer.stop();
+        countdown.stop();
         root.visible = false;
 
         if (root.capturePath)
@@ -62,7 +64,7 @@ StyledWindow {
         if (!path)
             return;
 
-        timer.stop();
+        countdown.stop();
         root.visible = false;
         root.capturePath = "";
         // Parented to a plain object rather than this window, so it outlives the
@@ -79,7 +81,7 @@ StyledWindow {
             return;
 
         // Hold off the timeout so the copy can't be cleared part way through.
-        timer.stop();
+        countdown.stop();
 
         root.savePath = `${Paths.desktop}/Screenshot ${Qt.formatDateTime(new Date(), "yyyy-MM-dd HH.mm.ss")}.png`;
         saveProcess.command = ["sh", "-c", "mkdir -p \"$1\" && cp -- \"$2\" \"$3\"", "sh", Paths.desktop, root.capturePath, root.savePath];
@@ -116,11 +118,17 @@ StyledWindow {
         ScreenshotEditor {}
     }
 
-    Timer {
-        id: timer
+    // Drains the countdown bar and discards the capture once it runs out. Stopping
+    // it (to edit or save) doesn't count as finishing, so only a lapse dismisses.
+    NumberAnimation {
+        id: countdown
 
-        interval: root.timeout
-        onTriggered: root.dismiss()
+        target: root
+        property: "remaining"
+        from: 1
+        to: 0
+        duration: root.timeout
+        onFinished: root.dismiss()
     }
 
     Process {
@@ -131,7 +139,7 @@ StyledWindow {
         onExited: code => { // qmllint disable signal-handler-parameters
             if (code !== 0) {
                 Toaster.toast(Tr.tr("Failed to save screenshot"), Paths.shortenHome(root.savePath), "error", Toast.Error);
-                timer.restart();
+                countdown.restart();
                 return;
             }
 
@@ -231,6 +239,15 @@ StyledWindow {
                 asynchronous: true
                 fillMode: Image.PreserveAspectFit
                 source: root.capturePath ? Qt.resolvedUrl(root.capturePath) : ""
+            }
+
+            // Shows how long is left before the capture is discarded.
+            StyledRect {
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                implicitWidth: parent.width * root.remaining
+                implicitHeight: 3
+                color: Colours.palette.m3primary
             }
 
             // Tapping the capture opens it in the editor, the same as the edit button.
