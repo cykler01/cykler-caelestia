@@ -36,7 +36,6 @@ class LauncherConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(QString, specialPrefix, u"@"_s)
     CONFIG_GLOBAL_PROPERTY(QString, actionPrefix, u">"_s)
     CONFIG_GLOBAL_PROPERTY(bool, enableDangerousActions, false)
-    CONFIG_GLOBAL_PROPERTY(bool, enableSupergfxctl, false)
     // AI search (">ai "): the service to ask, its key and model, and an endpoint
     // override for OpenAI-compatible ones. The provider ids and their defaults live
     // in modules/launcher/services/Ai.qml

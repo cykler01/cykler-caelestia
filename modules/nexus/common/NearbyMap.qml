@@ -42,7 +42,8 @@ Item {
     readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
     readonly property bool wifi: mode === "wifi"
     readonly property bool radioOn: wifi ? Nmcli.wifiEnabled : (adapter?.enabled ?? false)
-    readonly property bool scanning: wifi ? Nmcli.scanning : (adapter?.discovering ?? false)
+    // NOTE(fork): in Demo the map shows Demo's made-up networks and devices instead (utils/Demo.qml)
+    readonly property bool scanning: Demo.on ? Demo.scanning : wifi ? Nmcli.scanning : (adapter?.discovering ?? false)
 
     // How far the plane is tipped away: 1 would be face on, 0 edge on
     readonly property real tilt: 0.42
@@ -123,7 +124,7 @@ Item {
             return [];
         if (wifi) {
             const best = new Map();
-            for (const ap of Nmcli.networks) {
+            for (const ap of (Demo.on ? Demo.wifiNets : Nmcli.networks)) {
                 if (!ap.ssid)
                     continue;
                 const have = best.get(ap.ssid);
@@ -137,14 +138,14 @@ Item {
                         icon: Icons.getNetworkIcon(ap.strength),
                         orbit: orbitFor(`w:${ap.ssid}`, ap.strength),
                         active: ap.active,
-                        saved: Nmcli.hasSavedProfile(ap.ssid),
+                        saved: Demo.on ? Demo.savedWifi.includes(ap.ssid) : Nmcli.hasSavedProfile(ap.ssid),
                         secure: ap.isSecure,
                         target: ap
                     }));
         }
         // What is actually here: connected devices, and new ones in range. A paired device that is
         // not connected is most likely not around at all
-        return Bluetooth.devices.values.filter(d => (d.connected || !d.paired) && !(GlobalConfig.nexus.hideUnnamedBluetoothDevices && BluetoothDevices.isUnnamed(d))).map(d => ({
+        return (Demo.on ? Demo.btDevices : Bluetooth.devices.values).filter(d => (d.connected || !d.paired) && !(GlobalConfig.nexus.hideUnnamedBluetoothDevices && BluetoothDevices.isUnnamed(d))).map(d => ({
                     key: `b:${d.address}`,
                     name: BluetoothDevices.nameOf(d),
                     detail: d.connected ? (d.batteryAvailable ? Tr.tr("Connected · %1%").arg(Math.round(d.battery * 100)) : Tr.tr("Connected")) : Tr.tr("Not paired · click to pair"),
@@ -253,6 +254,8 @@ Item {
     function detailActions(node: var): var {
         if (!node?.target || node.stale)
             return [];
+        if (Demo.on)
+            return demoActions(node);
         const t = node.target;
         const out = [];
         if (wifi) {
@@ -405,9 +408,55 @@ Item {
         return orbits - orbit;
     }
 
+    // Demo's stand-ins answer to Demo, and have no details page to open
+    function demoActions(node: var): var {
+        const t = node.target;
+        if (wifi) {
+            const out = [node.active ? {
+                    text: Tr.tr("Disconnect"),
+                    primary: true,
+                    run: () => Demo.disconnectWifi()
+                } : {
+                    text: Tr.tr("Connect"),
+                    primary: true,
+                    run: () => Demo.connectWifi(t.ssid)
+                }];
+            if (node.saved)
+                out.push({
+                    text: Tr.tr("Forget"),
+                    run: () => {
+                        Demo.forgetWifi(t.ssid);
+                        pinnedWorld = null;
+                    }
+                });
+            return out;
+        }
+        const out = [{
+                text: !t.paired ? Tr.tr("Pair") : t.connected ? Tr.tr("Disconnect") : Tr.tr("Connect"),
+                primary: true,
+                run: () => Demo.toggleDevice(t.address)
+            }];
+        if (t.paired)
+            out.push({
+                text: Tr.tr("Forget"),
+                run: () => {
+                    Demo.forgetDevice(t.address);
+                    pinnedWorld = null;
+                }
+            });
+        return out;
+    }
+
     function activate(node: var): void {
         if (!node?.target || node.stale)
             return;
+        if (Demo.on) {
+            if (wifi && !node.active)
+                Demo.connectWifi(node.target.ssid);
+            else if (!wifi)
+                Demo.toggleDevice(node.target.address);
+            return;
+        }
         if (wifi) {
             if (node.active) {
                 if (networkDetailsPage >= 0) {
@@ -442,6 +491,18 @@ Item {
         updateHold();
         if (pinnedWorld)
             detail.forceActiveFocus();
+    }
+
+    // Whatever was on the map before a switch would otherwise linger through its grace period
+    Connections {
+        target: Demo
+
+        function onOnChanged(): void {
+            root.pinnedWorld = null;
+            root.hoveredWorld = null;
+            root.lastSeen = {};
+            root.orbitMemo = {};
+        }
     }
 
     onModeChanged: {
@@ -479,7 +540,7 @@ Item {
         repeat: true
         triggeredOnStart: true
         interval: GlobalConfig.nexus.networkRescanInterval
-        onTriggered: Nmcli.rescanWifi()
+        onTriggered: Demo.on ? Demo.rescan() : Nmcli.rescanWifi()
     }
 
     Item {
@@ -1183,7 +1244,9 @@ Item {
             padding: Tokens.padding.small
             disabled: !root.radioOn
             onClicked: {
-                if (root.wifi)
+                if (Demo.on)
+                    Demo.rescan();
+                else if (root.wifi)
                     Nmcli.rescanWifi();
                 else if (root.adapter?.enabled)
                     root.adapter.discovering = true;

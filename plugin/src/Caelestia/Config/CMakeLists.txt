@@ -25,6 +25,7 @@ qml_module(caelestia-config
         notifsconfig.hpp
         osdconfig.hpp
         overviewconfig.hpp
+        pluginsconfig.hpp
         serviceconfig.hpp
         sessionconfig.hpp
         sidebarconfig.hpp

@@ -38,7 +38,7 @@ WidgetCard {
     readonly property var ethernet: Nmcli.activeEthernet
     readonly property bool wired: !net.accessPoint && !!net.ethernet
     readonly property bool online: !!net.accessPoint || !!net.ethernet
-    readonly property string connectionName: net.accessPoint?.ssid ?? net.ethernet?.connection ?? ""
+    readonly property string connectionName: Demo.ssid(net.accessPoint?.ssid ?? "") || (net.ethernet?.connection ?? "")
     readonly property string address: (net.wired ? Nmcli.ethernetDeviceDetails?.ipAddress : Nmcli.wirelessDeviceDetails?.ipAddress) ?? ""
 
     function band(mhz: int): string {

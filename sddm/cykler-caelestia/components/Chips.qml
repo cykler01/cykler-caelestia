@@ -142,6 +142,13 @@ Row {
 
             }
         }
+        // demo=true in theme.conf (see sddm/preview.sh): a stand-in network name, for filming,
+        // whether or not the probe is there to know the real one
+        if (String(config.demo) === "true" && wifi) {
+            name = "ubiquity";
+            if (level < 0)
+                level = 0.8;
+        }
         chips.ssid = name;
         chips.signalLevel = level;
     }

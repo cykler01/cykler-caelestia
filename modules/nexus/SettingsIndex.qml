@@ -662,14 +662,6 @@ QtObject {
             path: [3],
             title: Tr.tr("Launcher"),
             section: Tr.tr("Behaviour"),
-            label: Tr.tr("Enable Supergfxctl"),
-            subtext: Tr.tr("Show GPU mode switching for ASUS laptops")
-        },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
-            section: Tr.tr("Behaviour"),
             label: Tr.tr("Enable AI search"),
             subtext: Tr.tr("Ask the configured AI service questions from the launcher with the AI action")
         },
@@ -2754,6 +2746,16 @@ QtObject {
             section: Tr.tr("Repository"),
             label: Tr.tr("Branch"),
             keywords: "git channel version update"
+        },
+
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: Tr.tr("Available plugins"),
+            label: Tr.tr("GPU mode switching"),
+            subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher"),
+            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux"
         },
 
         {

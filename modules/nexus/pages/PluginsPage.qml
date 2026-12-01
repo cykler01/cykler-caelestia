@@ -87,6 +87,22 @@ PageBase {
 
         SectionHeader {
             first: true
+            text: Tr.tr("Available plugins")
+        }
+
+        // Off unless switched on here: supergfxctl only exists on some laptops, so the launcher
+        // leaves its ">gpu" action out until it is asked for
+        ToggleRow {
+            // SEARCH: gpu graphics supergfxctl asus hybrid integrated dedicated mux
+            first: true
+            last: true
+            text: Tr.tr("GPU mode switching")
+            subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher")
+            checked: Config.plugins.supergfxctl.enabled
+            onToggled: GlobalConfig.plugins.supergfxctl.enabled = checked
+        }
+
+        SectionHeader {
             text: Tr.tr("Background daemon fix")
         }
 

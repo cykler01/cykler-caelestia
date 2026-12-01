@@ -57,7 +57,7 @@ RowLayout {
             return {
                 shown: true,
                 icon: root.hasEthernet ? "cable" : root.wifi ? Icons.getNetworkIcon(root.wifi.strength) : "wifi_off",
-                text: root.wifi ? root.wifi.ssid : root.hasEthernet ? Tr.tr("Wired") : Nmcli.wifiEnabled ? Tr.tr("Not connected") : Tr.tr("Wi-Fi off")
+                text: root.wifi ? Demo.ssid(root.wifi.ssid) : root.hasEthernet ? Tr.tr("Wired") : Nmcli.wifiEnabled ? Tr.tr("Not connected") : Tr.tr("Wi-Fi off")
             };
         case "bluetooth":
             {

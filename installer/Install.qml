@@ -76,7 +76,8 @@ Singleton {
                 return;
             events.path = root.dir + "/events.jsonl";
             // -- first: the flags past it are install.sh's, not the runner's
-            runner.command = ["python3", "-I", Qt.resolvedUrl("runner.py").toString().replace("file://", ""), "--src", root.src, "--dir", root.dir, "--"].concat(wipe.argsAfter);
+            // NOTE(fork): CYKLER_INSTALLER_DEMO=1 plays back a made-up install instead, for filming
+            runner.command = ["python3", "-I", Qt.resolvedUrl(Quickshell.env("CYKLER_INSTALLER_DEMO") === "1" ? "demo-runner.py" : "runner.py").toString().replace("file://", ""), "--src", root.src, "--dir", root.dir, "--"].concat(wipe.argsAfter);
             runner.running = true;
         }
     }

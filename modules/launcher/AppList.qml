@@ -35,7 +35,8 @@ StyledListView {
             if (GlobalConfig.launcher.enableAiSearch && (text === `${prefix}ai` || text.startsWith(`${prefix}ai `)))
                 return "ai";
 
-            if (text === `${prefix}gpu` || text.startsWith(`${prefix}gpu `))
+            // GPU switching is an opt-in plugin, so ">gpu" stays an ordinary search until it is on
+            if (GlobalConfig.plugins.supergfxctl.enabled && (text === `${prefix}gpu` || text.startsWith(`${prefix}gpu `)))
                 return "gpu";
 
             if (text === `${prefix}ssh` || text.startsWith(`${prefix}ssh `))

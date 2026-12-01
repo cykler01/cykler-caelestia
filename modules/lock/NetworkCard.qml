@@ -18,7 +18,7 @@ StyledRect {
     readonly property Nmcli.EthernetDevice ethernet: Nmcli.activeEthernet
     readonly property bool hasWifi: !!wifi
     readonly property bool hasEthernet: !!ethernet && ethernet.connected
-    readonly property string title: hasWifi ? wifi.ssid : hasEthernet ? Tr.tr("Wired") : Nmcli.wifiEnabled ? Tr.tr("Not connected") : Tr.tr("Wi-Fi off")
+    readonly property string title: hasWifi ? Demo.ssid(wifi.ssid) : hasEthernet ? Tr.tr("Wired") : Nmcli.wifiEnabled ? Tr.tr("Not connected") : Tr.tr("Wi-Fi off")
     // 0..100 signal strength, shown only on wireless
     readonly property int strength: wifi?.strength ?? 0
 

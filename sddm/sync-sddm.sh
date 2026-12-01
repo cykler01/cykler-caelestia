@@ -49,8 +49,15 @@ current_theme() {
     printf '%s' "$name"
 }
 
-THEME=$(current_theme)
-DIR="$THEMES/$THEME"
+# SDDM_THEME_DIR paints a theme somewhere else instead, whatever sddm is set to:
+# preview.sh's throwaway copy, on a machine that may not run sddm at all
+if [[ -n ${SDDM_THEME_DIR:-} ]]; then
+    DIR=$SDDM_THEME_DIR
+    THEME=$(basename "$DIR")
+else
+    THEME=$(current_theme)
+    DIR="$THEMES/$THEME"
+fi
 
 if [[ -z $THEME || ! -f "$DIR/theme.conf" ]]; then
     [[ $CHECK -eq 1 ]] && echo notheme

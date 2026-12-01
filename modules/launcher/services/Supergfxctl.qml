@@ -21,8 +21,17 @@ Searcher {
         return search.slice(`${GlobalConfig.launcher.actionPrefix}gpu `.length);
     }
 
+    readonly property bool enabled: GlobalConfig.plugins.supergfxctl.enabled
+
     function reload(): void {
         getModes.running = false;
+        // Nothing to show while the plugin is off, and no reason to run supergfxctl
+        if (!root.enabled) {
+            root.modeData = [];
+            root.modeRevision++;
+            return;
+        }
+
         root.modeData = root.fallbackModes.map(root.createMode);
         root.modeRevision++;
         getModes.running = true;
@@ -103,11 +112,11 @@ Searcher {
     Component.onCompleted: root.reload()
 
     Connections {
-        function onEnableSupergfxctlChanged(): void {
+        function onEnabledChanged(): void {
             root.reload();
         }
 
-        target: Config.launcher
+        target: GlobalConfig.plugins.supergfxctl
     }
 
     Process {
