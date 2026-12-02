@@ -165,6 +165,14 @@ PageBase {
             onToggled: GlobalConfig.launcher.enableAiSearch = checked
         }
 
+        ToggleRow {
+            last: true
+            text: Tr.tr("Enable clipboard history")
+            subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
+            checked: GlobalConfig.launcher.enableClipboard
+            onToggled: GlobalConfig.launcher.enableClipboard = checked
+        }
+
         // Fuzzy search
         SectionHeader {
             text: Tr.tr("Fuzzy search")

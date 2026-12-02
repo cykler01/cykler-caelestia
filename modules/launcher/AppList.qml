@@ -27,6 +27,7 @@ StyledListView {
     }
 
     function stateForText(text: string): string {
+        if (screenState.launcherClipboardMode) return "clip";
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}calc `))
@@ -65,6 +66,10 @@ StyledListView {
             return SSH.search(text);
         case "browser":
             return [0];
+        case "clip": {
+            if (screenState.launcherClipboardMode) { Clipboard.search = text; } else { const prefix = `${GlobalConfig.launcher.actionPrefix}clip`; Clipboard.search = text.startsWith(`${prefix} `) ? text.slice(prefix.length + 1) : ""; }
+            return [];
+        }
         default:
             return Apps.search(text);
         }
@@ -85,7 +90,8 @@ StyledListView {
     // The AI answer is one tall wrapping row, so its real content height is
     // used there; every other delegate is a fixed-height row, still capped by
     // maxShown. ContentList clamps the whole thing to maxHeight either way.
-    implicitHeight: state === "ai" ? contentHeight : (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(Config.launcher.maxShown, count) - spacing
+    readonly property int maxVisibleRows: screenState.launcherClipboardMode ? Math.min(Config.launcher.maxShown, 5) : Config.launcher.maxShown
+    implicitHeight: state === "ai" ? contentHeight : state === "clip" ? Math.min(contentHeight, (Tokens.sizes.launcher.itemHeight + spacing) * maxVisibleRows - spacing) : (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(maxVisibleRows, count) - spacing
 
     preferredHighlightBegin: 0
     preferredHighlightEnd: height
@@ -158,6 +164,14 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: sshItem
+            }
+        },
+        State {
+            name: "clip"
+
+            PropertyChanges {
+                root.model: Clipboard.model
+                root.delegate: clipItem
             }
         },
         State {
@@ -323,6 +337,14 @@ StyledListView {
         id: sshItem
 
         ActionItem {
+            list: root
+        }
+    }
+
+    Component {
+        id: clipItem
+
+        ClipItem {
             list: root
         }
     }

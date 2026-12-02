@@ -40,6 +40,7 @@ Searcher {
                 return;
 
             if (command[0] === "autocomplete" && command.length > 1) {
+                if (command[1] === "clip" && !GlobalConfig.launcher.enableClipboard) return;
                 list.search.text = `${GlobalConfig.launcher.actionPrefix}${command[1]} `;
             } else if (command[0] === "widgets") {
                 // Hands the desktop over to its own rearrange mode rather than running anything

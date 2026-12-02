@@ -40,6 +40,10 @@ class LauncherConfig : public settings::ObjectNode {
     // override for OpenAI-compatible ones. The provider ids and their defaults live
     // in modules/launcher/services/Ai.qml
     CONFIG_GLOBAL_PROPERTY(bool, enableAiSearch, false)
+    CONFIG_GLOBAL_PROPERTY(bool, enableClipboard, true)
+    CONFIG_GLOBAL_PROPERTY(int, clipboardMaxItems, 100)
+    CONFIG_GLOBAL_PROPERTY(bool, clipboardExpire24h, true)
+    CONFIG_GLOBAL_PROPERTY(int, clipboardMaxBytes, 524288)
     CONFIG_GLOBAL_PROPERTY(QString, aiProvider, u"gemini"_s)
     CONFIG_GLOBAL_PROPERTY(QString, aiApiKey, u""_s)
     CONFIG_GLOBAL_PROPERTY(QString, aiBaseUrl, u""_s)
@@ -52,6 +56,12 @@ class LauncherConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(LauncherUseFuzzy, useFuzzy)
     CONFIG_GLOBAL_PROPERTY(QVariantList, actions,
         DEFAULT_ARG({
+            vmap({
+                { u"name"_s, markCtx(u"Clipboard"_s, u"launcher action"_s) },
+                { u"icon"_s, u"content_paste"_s },
+                { u"description"_s, mark(u"Search clipboard history"_s) },
+                { u"command"_s, QStringList{ u"autocomplete"_s, u"clip"_s } },
+            }),
             vmap({
                 { u"name"_s, markCtx(u"Calculator"_s, u"launcher action"_s) },
                 { u"icon"_s, u"calculate"_s },

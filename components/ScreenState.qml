@@ -37,6 +37,8 @@ PersistentProperties {
     // so it is a request, not a setting
     property string launcherSearchRequest
 
+    property bool launcherClipboardMode
+
     // Which tab the sidebar's top card is showing, as one of the enabled tab keys (see
     // services/SidebarTabs.qml). Kept as a key rather than an index so turning a tab off doesn't
     // make the remembered position point at whichever tab took its place. Kept here so it

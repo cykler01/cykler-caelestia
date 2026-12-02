@@ -240,6 +240,14 @@ Scope {
         // qmllint enable unresolved-type
         // Same script the launcher's own "ocr"/"lens" action runs (see
         // modules/launcher/services/Actions.qml), just reachable without opening the launcher first
+        name: "clipboard"
+        description: "Toggle clipboard history popup"
+        onPressed: { if (root.hasFullscreen || !GlobalConfig.launcher.enableClipboard) return; const screenState = ShellState.forActive(); if (screenState.launcher && screenState.launcherClipboardMode) { screenState.launcher = false; return; } screenState.launcherSearchRequest = ""; screenState.launcherClipboardMode = true; screenState.launcher = true; }
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
         name: "ocr"
         description: "Run OCR"
         onPressed: Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`])

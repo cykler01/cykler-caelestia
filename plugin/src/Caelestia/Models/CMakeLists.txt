@@ -5,6 +5,7 @@ qml_module(caelestia-models
         appdb.cpp
         musictags.cpp
         musiccovers.cpp
+        clipboardmodel.cpp
     LIBRARIES
         Qt::Gui
         Qt::Multimedia
