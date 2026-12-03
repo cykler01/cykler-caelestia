@@ -126,6 +126,8 @@ ShellRoot {
     UsageTracker {}
     OffscreenRescue {}
     NotchDemo {}
+    // NOTE(fork): keeps the greetd login screen in this account's look, once it's installed
+    GreeterSync {}
     MonitorIdentifier {
         id: monitorIdentifier
     }
