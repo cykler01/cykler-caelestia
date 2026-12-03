@@ -41,11 +41,12 @@ MODULES=""
 # prints from them and the installer window builds its switches from that, so a
 # new add-on needs no second list anywhere. Not the same thing as the "extras"
 # build module, which is part of the shell itself.
-ADDONS=(login-screen)
+ADDONS=(login-screen greetd-login)
 
 addon_label() {
     case "$1" in
         login-screen) echo "SDDM login screen" ;;
+        greetd-login) echo "greetd login screen" ;;
         *) echo "$1" ;;
     esac
 }
@@ -53,6 +54,7 @@ addon_label() {
 addon_summary() {
     case "$1" in
         login-screen) echo "The SDDM theme, in your colours, from your next login" ;;
+        greetd-login) echo "The lock screen as a greetd greeter, in your layout and colours" ;;
         *) echo "" ;;
     esac
 }
@@ -61,6 +63,7 @@ addon_summary() {
 addon_paths() {
     case "$1" in
         login-screen) echo "/usr/share/sddm/themes/cykler-caelestia, /etc/sddm.conf.d, /etc/systemd/system/caelestia-sddm-net.{service,timer}" ;;
+        greetd-login) echo "/usr/lib/caelestia-greeter, /etc/greetd/caelestia, /etc/greetd/config.toml, /var/lib/caelestia-greeter" ;;
         *) echo "" ;;
     esac
 }
@@ -73,6 +76,13 @@ addon_run() {
             # paint it in this account's colours straight away, rather than leaving
             # the greeter on the shipped default until the next wallpaper change
             "$SRC/sddm/sync-sddm.sh" || true
+            ;;
+        greetd-login)
+            echo "==> Installing the greetd login screen"
+            sudo "$SRC/greetd/install-greeter.sh" --current
+            # hand it this account's look now, rather than the shell's defaults
+            "$SRC/greetd/sync-greeter.sh" || true
+            echo "    greetd is set up but not switched on: see greetd/README.md"
             ;;
         *)
             echo "No such add-on: $1" >&2

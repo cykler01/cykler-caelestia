@@ -78,11 +78,15 @@ if("shell" IN_LIST ENABLE_MODULES)
     # the calendar's event reader, the Claude limits reader, and the system updater); the dev-only scripts beside them stay out of
     # the install
     install(PROGRAMS scripts/caelestia-process-monitor.py scripts/caelestia-calendar.py scripts/caelestia-claude-limits.py scripts/caelestia-updater.py DESTINATION "${INSTALL_QSCONFDIR}/scripts")
+    # Run by daemons/GreeterSync.qml to keep the greetd login screen in this account's look
+    install(PROGRAMS greetd/sync-greeter.sh DESTINATION "${INSTALL_QSCONFDIR}/scripts")
 
     file(READ shell.qml SHELL_QML)
     string(REPLACE "settings.watchFiles: true" "settings.watchFiles: false" SHELL_QML "${SHELL_QML}")
     file(WRITE "${CMAKE_BINARY_DIR}/qml/shell.qml" "${SHELL_QML}")
     install(FILES "${CMAKE_BINARY_DIR}/qml/shell.qml" DESTINATION "${INSTALL_QSCONFDIR}")
+    # The greetd login screen, run as its own config beside the shell (greetd/README.md)
+    install(FILES greeter.qml DESTINATION "${INSTALL_QSCONFDIR}")
 
     install(FILES LICENSE DESTINATION "${INSTALL_QSCONFDIR}")
 endif()
