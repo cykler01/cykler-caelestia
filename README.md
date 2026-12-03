@@ -110,6 +110,7 @@ are grouped by area below; the smaller additions are listed after them.
 | **AI search & chat** | Ask from the launcher or chat in the sidebar, with Gemini, OpenAI, Anthropic, Ollama and more | Launcher `>ai`, *Sidebar* | [▶](https://cykler.dev/caelestia/demos/launcher-ai) |
 | **Timers, stopwatch & alarms** | A countdown, a stopwatch with laps and alarms that ring with the panel shut | *Utilities → Timer* | [▶](https://cykler.dev/caelestia/demos/timer) |
 | **SSH hosts** | Connect to a host from your `~/.ssh/config` | Launcher `>ssh` | [▶](https://cykler.dev/caelestia/demos/launcher-ssh) |
+| **Clipboard history** | Search recent copies and paste one into the window you came from | Launcher `>clip` (off by default) | — |
 
 ### Devices & connectivity
 
@@ -234,6 +235,8 @@ This fork is only worth anything because of the people below.
   [@devalentineomonya](https://github.com/devalentineomonya).
 - **KDE-Connect card** - based on [PR #4](https://github.com/cykler01/cykler-caelestia/pull/4) by
   [@Mestane](https://github.com/Mestane).
+- **Clipboard history** - from [PR #55](https://github.com/cykler01/cykler-caelestia/pull/55) by
+  [@obedjoshua](https://github.com/obedjoshua).
 - **workspace preview** and **proccess list** - based on [caelestia](https://github.com/luca-saggese/caelestia) by [@luca-saggese](https://github.com/luca-saggese)
 - **Widgets Inspiration** - based on [lucid](https://github.com/Sn3akyy1/lucid) by [@Sn3akyy1](https://github.com/Sn3akyy1)
 
