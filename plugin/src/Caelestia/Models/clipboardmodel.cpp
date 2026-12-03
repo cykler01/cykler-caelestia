@@ -589,9 +589,8 @@ QString ClipboardModel::makePreview(const QByteArray& bytes, bool isImage) {
         return QStringLiteral("Image");
     }
 
-    QString text = QString::fromUtf8(bytes)
-                       .replace(QRegularExpression(QStringLiteral("[\\r\\n\\t]+")), QStringLiteral(" "))
-                       .trimmed();
+    static const QRegularExpression whitespaceRe(QStringLiteral("[\\r\\n\\t]+"));
+    QString text = QString::fromUtf8(bytes).replace(whitespaceRe, QStringLiteral(" ")).trimmed();
     if (text.isEmpty()) {
         return QStringLiteral("Empty");
     }
