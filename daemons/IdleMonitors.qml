@@ -38,9 +38,9 @@ Scope {
         else if (action === "dpms off") {
             // Return action ("dpms on") always runs; only the forward one is gated
             if (!IdleInhibitor.preventSleep)
-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.dpms({ action = "disable" })` : action);
+                Hypr.dispatch(`hl.dsp.dpms({ action = "disable" })`);
         } else if (action === "dpms on")
-            Hypr.dispatch(Hypr.usingLua ? `hl.dsp.dpms({ action = "enable" })` : action);
+            Hypr.dispatch(`hl.dsp.dpms({ action = "enable" })`);
         else if (typeof action === "string")
             Hypr.dispatch(action);
         else if (!IdleInhibitor.preventSleep && !SessionManager.exec(action))

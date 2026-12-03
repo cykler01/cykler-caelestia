@@ -15,15 +15,14 @@ Singleton {
     readonly property var toplevels: Hyprland.toplevels
     readonly property var workspaces: Hyprland.workspaces
     readonly property var monitors: Hyprland.monitors
-    readonly property bool usingLua: Hyprland.usingLua
 
-    readonly property HyprlandToplevel activeToplevel: {
-        const t = Hyprland.activeToplevel;
-        return t?.workspace?.name.startsWith("special:") || Hyprland.focusedWorkspace?.toplevels.values.length > 0 ? t : null;
-    }
     readonly property HyprlandWorkspace focusedWorkspace: Hyprland.focusedWorkspace
     readonly property HyprlandMonitor focusedMonitor: Hyprland.focusedMonitor
-    readonly property int activeWsId: focusedWorkspace?.id ?? 1
+    readonly property int activeWsNumber: Math.max(0, Number(focusedWorkspace?.address) || 0)
+    readonly property HyprlandToplevel activeToplevel: {
+        const t = Hyprland.activeToplevel;
+        return isSpecialWorkspace(t?.workspace ?? null) || focusedWorkspace?.toplevels.values.length > 0 ? t : null;
+    }
 
     readonly property HyprKeyboard keyboard: extras.devices.keyboards.find(kb => kb.main) ?? null
     readonly property bool capsLock: keyboard?.capsLock ?? false
@@ -37,7 +36,15 @@ Singleton {
     readonly property alias options: extras.options
     readonly property alias devices: extras.devices
 
-    property string lastSpecialWorkspace: ""
+    readonly property HyprlandWorkspace focusedSpecialWorkspace: specialWorkspaceFor(focusedMonitor)
+    property HyprlandWorkspace lastSpecialWorkspace
+
+    // Whether a screen of the shell has no monitor of Hyprland's tracked for it. That happens when a display is plugged in
+    // while the shell is running and its add is missed: nothing then knows which workspace the screen is on, so the notch
+    // takes the screen for an empty desktop and the bar's workspaces have nothing to click. Reads the monitor list itself
+    // (not monitorFor) so it is re-worked out when the list changes
+    readonly property bool untrackedScreen: Quickshell.screens.some(s => !Hyprland.monitors.values.some(m => m.name === s.name))
+    property int resyncAttempts
 
     signal configReloaded
 
@@ -45,24 +52,41 @@ Singleton {
         Hyprland.dispatch(request);
     }
 
+    function workspaceByAddress(ws: string): HyprlandWorkspace {
+        return ws ? workspaces.values.find(w => w.address === ws) ?? null : null;
+    }
+
+    function isSpecialWorkspace(ws: HyprlandWorkspace): bool {
+        return ws?.lastIpcObject.type === "special";
+    }
+
+    function specialWorkspaceFor(mon: HyprlandMonitor): HyprlandWorkspace {
+        return workspaceByAddress(mon?.lastIpcObject.specialWorkspace?.address ?? "");
+    }
+
+    // Defensive escaping since Hyprland doesn't perform sanitization
+    function luaString(value: string): string {
+        return '"' + value.replace(/[\x00-\x1f\\"]/g, c => "\\" + c.charCodeAt(0).toString().padStart(3, "0")) + '"';
+    }
+
     function focusWorkspace(ws: var): void {
-        dispatch(usingLua ? `hl.dsp.focus({ workspace = "${ws}" })` : `workspace ${ws}`);
+        dispatch(`hl.dsp.focus({ workspace = ${luaString(String(ws))} })`);
     }
 
     // Shows a workspace on a given monitor rather than wherever it already is: with one bar per monitor, a click on a
     // workspace in a bar belongs to that bar's screen. Plain focusWorkspace would send the focus off to whichever monitor
     // holds the workspace, so on the second screen a click on another monitor's workspace seemed to do nothing
     function focusWorkspaceOnMonitor(ws: var, monitorName: string): void {
-        dispatch(usingLua ? `hl.dsp.focus({ monitor = "${monitorName}" })` : `focusmonitor ${monitorName}`);
-        dispatch(usingLua ? `hl.dsp.focus({ workspace = "${ws}", on_current_monitor = true })` : `focusworkspaceoncurrentmonitor ${ws}`);
+        dispatch(`hl.dsp.focus({ monitor = ${luaString(monitorName)} })`);
+        dispatch(`hl.dsp.focus({ workspace = ${luaString(String(ws))}, on_current_monitor = true })`);
     }
 
     function focusMonitor(monitorName: string): void {
-        dispatch(usingLua ? `hl.dsp.focus({ monitor = "${monitorName}" })` : `focusmonitor ${monitorName}`);
+        dispatch(`hl.dsp.focus({ monitor = ${luaString(monitorName)} })`);
     }
 
     function toggleSpecial(name: string): void {
-        dispatch(usingLua ? `hl.dsp.workspace.toggle_special("${name}")` : `togglespecialworkspace ${name}`);
+        dispatch(`hl.dsp.workspace.toggle_special(${luaString(trimWsName(name))})`);
     }
 
     // The address as exposed by HyprlandToplevel.address (hex, without the 0x prefix)
@@ -70,7 +94,7 @@ Singleton {
         if (!address)
             return;
 
-        dispatch(usingLua ? `hl.dsp.focus({ window = "address:0x${address}" })` : `focuswindow address:0x${address}`);
+        dispatch(`hl.dsp.focus({ window = "address:0x${address}" })`);
     }
 
     // Moves a window to a workspace without following it there
@@ -78,7 +102,7 @@ Singleton {
         if (!address)
             return;
 
-        dispatch(usingLua ? `hl.dsp.window.move({ workspace = ${ws}, follow = false, window = "address:0x${address}" })` : `movetoworkspacesilent ${ws},address:0x${address}`);
+        dispatch(`hl.dsp.window.move({ workspace = ${ws}, follow = false, window = "address:0x${address}" })`);
     }
 
     // Moves a window to a workspace, splitting it in on the given side (l/r/u/d) of whatever it
@@ -94,13 +118,13 @@ Singleton {
         if (!address || !dir)
             return;
 
-        const previous = root.activeWsId;
-        dispatch(usingLua ? `hl.dsp.focus({ workspace = "${ws}" })` : `workspace ${ws}`);
+        const previous = root.focusedWorkspace?.name ?? "1";
+        root.focusWorkspace(ws);
         if (besideAddress)
             root.focusWindow(besideAddress);
-        dispatch(usingLua ? `hl.dsp.layout("preselect ${dir}")` : `layoutmsg preselect ${dir}`);
+        dispatch(`hl.dsp.layout("preselect ${dir}")`);
         root.moveWindowToWorkspace(address, ws);
-        dispatch(usingLua ? `hl.dsp.focus({ workspace = "${previous}" })` : `workspace ${previous}`);
+        root.focusWorkspace(previous);
     }
 
     // Trades the places of two windows in a workspace's layout
@@ -108,36 +132,28 @@ Singleton {
         if (!address || !other)
             return;
 
-        if (usingLua) {
-            dispatch(`hl.dsp.window.swap({ window = "address:0x${address}", target = "address:0x${other}" })`);
-        } else {
-            // The old dispatcher swaps the focused window with the target
-            dispatch(`focuswindow address:0x${address}`);
-            dispatch(`swapwindow address:0x${other}`);
-        }
+        dispatch(`hl.dsp.window.swap({ window = "address:0x${address}", target = "address:0x${other}" })`);
     }
 
     function cycleSpecialWorkspace(direction: string): void {
-        const openSpecials = workspaces.values.filter(w => w.name.startsWith("special:") && w.lastIpcObject.windows > 0);
+        const openSpecials = workspaces.values.filter(w => isSpecialWorkspace(w) && w.lastIpcObject.windows > 0);
 
         if (openSpecials.length === 0)
             return;
 
-        const activeSpecial = focusedMonitor.lastIpcObject.specialWorkspace.name ?? "";
+        const activeSpecial = focusedSpecialWorkspace?.address;
 
         if (!activeSpecial) {
-            if (lastSpecialWorkspace) {
-                const workspace = workspaces.values.find(w => w.name === lastSpecialWorkspace);
-                if (workspace && workspace.lastIpcObject.windows > 0) {
-                    focusWorkspace(lastSpecialWorkspace);
-                    return;
-                }
+            if (lastSpecialWorkspace && lastSpecialWorkspace.lastIpcObject.windows > 0) {
+                focusWorkspace(lastSpecialWorkspace.name);
+                return;
             }
+
             focusWorkspace(openSpecials[0].name);
             return;
         }
 
-        const currentIndex = openSpecials.findIndex(w => w.name === activeSpecial);
+        const currentIndex = openSpecials.findIndex(w => w.address === activeSpecial);
         let nextIndex = 0;
 
         if (currentIndex !== -1) {
@@ -150,10 +166,6 @@ Singleton {
         focusWorkspace(openSpecials[nextIndex].name);
     }
 
-    function monitorNames(): list<string> {
-        return monitors.values.map(e => e.name);
-    }
-
     function monitorFor(screen: ShellScreen): HyprlandMonitor {
         return Hyprland.monitorFor(screen);
     }
@@ -162,8 +174,8 @@ Singleton {
         return name.startsWith("special:") ? name.slice("special:".length) : name;
     }
 
-    function toplevelsForWs(ws: int, ignoredTags = []): list<HyprlandToplevel> {
-        return toplevels.values.filter(t => t.workspace && t.workspace.id === ws && !isToplevelIgnored(t, ignoredTags));
+    function toplevelsForWs(ws: string, ignoredTags = []): list<HyprlandToplevel> {
+        return ws ? toplevels.values.filter(t => t.workspace?.address === ws && !isToplevelIgnored(t, ignoredTags)) : [];
     }
 
     function isToplevelIgnored(toplevel: HyprlandToplevel, ignoredTags = []): bool {
@@ -185,42 +197,34 @@ Singleton {
     property bool gesturesRegistered
 
     function reloadDynamicConfs(): void {
-        if (usingLua) {
-            // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
-            // or each run stacks another copy of the same bind
-            const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
-            if (!gesturesRegistered) {
-                gesturesRegistered = true;
+        // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
+        // or each run stacks another copy of the same bind
+        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        if (!gesturesRegistered) {
+            gesturesRegistered = true;
 
-                if (GlobalConfig.notifPopout.gestures) {
-                    const fingers = GlobalConfig.notifPopout.gestureFingers;
-                    // Left opens the popout, or moves it between its tabs once it is open;
-                    // right closes it whichever tab it is showing
-                    confs.push(gestureConf(fingers, "left", "notifPopoutOpenOrNextTab"), gestureConf(fingers, "right", "notifPopoutClose"));
-                }
-
-                if (GlobalConfig.overview.gestures) {
-                    const fingers = GlobalConfig.overview.gestureFingers;
-                    confs.push(gestureConf(fingers, "up", "overviewOpen"), gestureConf(fingers, "down", "overviewClose"));
-                }
+            if (GlobalConfig.notifPopout.gestures) {
+                const fingers = GlobalConfig.notifPopout.gestureFingers;
+                // Left opens the popout, or moves it between its tabs once it is open;
+                // right closes it whichever tab it is showing
+                confs.push(gestureConf(fingers, "left", "notifPopoutOpenOrNextTab"), gestureConf(fingers, "right", "notifPopoutClose"));
             }
-            extras.batchMessage(confs);
-        } else {
-            extras.batchMessage(["keyword bindlni ,Caps_Lock,global,caelestia:refreshDevices", "keyword bindlni ,Num_Lock,global,caelestia:refreshDevices", "keyword bindlni ,code:66,global,caelestia:refreshDevices"]);
+
+            if (GlobalConfig.overview.gestures) {
+                const fingers = GlobalConfig.overview.gestureFingers;
+                confs.push(gestureConf(fingers, "up", "overviewOpen"), gestureConf(fingers, "down", "overviewClose"));
+            }
         }
+        extras.batchMessage(confs);
     }
 
-    onUsingLuaChanged: reloadDynamicConfs()
+    onFocusedSpecialWorkspaceChanged: {
+        if (focusedSpecialWorkspace)
+            lastSpecialWorkspace = focusedSpecialWorkspace;
+    }
+    onUntrackedScreenChanged: resyncAttempts = 0
     Component.onCompleted: reloadDynamicConfs()
 
-    // Whether a screen of the shell has no monitor of Hyprland's tracked for it. That happens when a display is plugged in
-    // while the shell is running and its add is missed: nothing then knows which workspace the screen is on, so the notch
-    // takes the screen for an empty desktop and the bar's workspaces have nothing to click. Reads the monitor list itself
-    // (not monitorFor) so it is re-worked out when the list changes
-    readonly property bool untrackedScreen: Quickshell.screens.some(s => !Hyprland.monitors.values.some(m => m.name === s.name))
-    property int resyncAttempts
-
-    onUntrackedScreenChanged: resyncAttempts = 0
 
     Timer {
         interval: 800
@@ -263,18 +267,6 @@ Singleton {
         }
 
         target: Hyprland
-    }
-
-    Connections {
-        function onLastIpcObjectChanged(): void {
-            const specialName = root.focusedMonitor.lastIpcObject.specialWorkspace.name;
-
-            if (specialName && specialName.startsWith("special:")) {
-                root.lastSpecialWorkspace = specialName;
-            }
-        }
-
-        target: root.focusedMonitor
     }
 
     FileView {
@@ -320,7 +312,7 @@ Singleton {
         }
 
         function listSpecialWorkspaces(): string {
-            return root.workspaces.values.filter(w => w.name.startsWith("special:") && w.lastIpcObject.windows > 0).map(w => w.name).join("\n");
+            return root.workspaces.values.filter(w => root.isSpecialWorkspace(w) && w.lastIpcObject.windows > 0).map(w => w.name).join("\n");
         }
 
         target: "hypr"
@@ -337,7 +329,5 @@ Singleton {
 
     HyprExtras {
         id: extras
-
-        usingLua: Hyprland.usingLua
     }
 }

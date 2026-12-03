@@ -20,7 +20,7 @@ Singleton {
     }
 
     function moveWindow(address: string, workspaceId: int): void {
-        Hypr.dispatch(Hypr.usingLua ? `hl.dsp.window.move({ window = "address:${address}", workspace = ${workspaceId}, follow = false })` : `movetoworkspacesilent ${workspaceId},address:${address}`);
+        Hypr.dispatch(`hl.dsp.window.move({ window = "address:${address}", workspace = ${workspaceId}, follow = false })`);
     }
 
     // The workspace a window pulled out of a special workspace should land on

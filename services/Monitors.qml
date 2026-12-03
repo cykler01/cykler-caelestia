@@ -601,19 +601,6 @@ Singleton {
     // Hyprland remembers `disabled` between commands, so every enabled monitor
     // has to say so explicitly or one turned off earlier silently stays off.
     function monitorCommand(spec: var): string {
-        if (!Hypr.usingLua) {
-            if (spec.disabled)
-                return `keyword monitor ${spec.name},disable`;
-
-            const mode = `${spec.resolution}@${spec.refreshRate.toFixed(3)}`;
-            const position = `${Math.round(spec.x)}x${Math.round(spec.y)}`;
-            let keyword = `keyword monitor ${spec.name},${mode},${position},${spec.scale}`;
-            keyword += `,transform,${spec.transform}`;
-            if (spec.mirror)
-                keyword += `,mirror,${spec.mirror}`;
-            return keyword;
-        }
-
         if (spec.disabled)
             return `eval hl.monitor({ output = ${root.luaString(spec.name)}, disabled = true })`;
 

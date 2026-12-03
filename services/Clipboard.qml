@@ -84,14 +84,10 @@ Singleton {
             const mods = isTerm ? "CTRL SHIFT" : "CTRL";
             const windowSelector = addr ? `address:0x${addr.replace(/^0x/, "")}` : "";
 
-            if (Hypr.usingLua) {
-                if (windowSelector)
-                    Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V", window = "${windowSelector}" })`);
-                else
-                    Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V" })`);
-            } else {
-                Hypr.dispatch(windowSelector ? `sendshortcut ${mods}, V, ${windowSelector}` : `sendshortcut ${mods}, V`);
-            }
+            if (windowSelector)
+                Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V", window = "${windowSelector}" })`);
+            else
+                Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V" })`);
         }
     }
 }

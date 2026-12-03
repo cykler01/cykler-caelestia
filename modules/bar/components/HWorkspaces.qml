@@ -75,7 +75,7 @@ StyledRect {
                 required property int modelData
 
                 readonly property int ws: modelData
-                readonly property list<HyprlandToplevel> toplevels: Hypr.toplevelsForWs(ws, GlobalConfig.bar.workspaces.ignoredTags)
+                readonly property list<HyprlandToplevel> toplevels: Hypr.toplevelsForWs(String(ws), GlobalConfig.bar.workspaces.ignoredTags)
                 readonly property bool occupied: toplevels.length > 0
                 readonly property bool focused: ws === root.activeWsId
                 readonly property bool hasWindows: occupied && root.showWindows

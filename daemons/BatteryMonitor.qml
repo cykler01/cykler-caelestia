@@ -182,10 +182,7 @@ Scope {
             // not data.x/data.y/data.scale here - those are Quickshell's own cached IPC snapshot,
             // which can go stale (e.g. report 520,1440 as 0,0) and silently corrupt the monitor's
             // position/scale, or stop the mode change applying at all, if trusted directly
-            if (Hypr.usingLua)
-                Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${targetRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
-            else
-                Hypr.extras.message(`keyword monitor ${data.name},${data.width}x${data.height}@${targetRate},${data.x}x${data.y},${data.scale}`);
+            Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${targetRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
         }
     }
 
@@ -327,10 +324,7 @@ Scope {
                 const originalRate = root.originalSettings.refreshRates[data.name];
 
                 // See applyRefreshRate() for why position/scale are looked up fresh here
-                if (Hypr.usingLua)
-                    Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${originalRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
-                else
-                    Hypr.extras.message(`keyword monitor ${data.name},${data.width}x${data.height}@${originalRate},${data.x}x${data.y},${data.scale}`);
+                Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${originalRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
             }
         }
     }

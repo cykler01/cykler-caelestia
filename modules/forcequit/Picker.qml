@@ -42,13 +42,12 @@ MouseArea {
         if (!mon)
             return [];
 
-        const special = mon.lastIpcObject?.specialWorkspace;
-        const wsId = special?.name ? special.id : mon.activeWorkspace?.id;
-        if (wsId === undefined)
+        const wsAddress = Hypr.specialWorkspaceFor(mon)?.address ?? mon.activeWorkspace?.address;
+        if (!wsAddress)
             return [];
 
         // Roughly front to back: pinned, then fullscreen, then floating, then tiled
-        return Hypr.toplevelsForWs(wsId).sort((a, b) => {
+        return Hypr.toplevelsForWs(wsAddress).sort((a, b) => {
             const ac = a?.lastIpcObject;
             const bc = b?.lastIpcObject;
             if (!ac || !bc)

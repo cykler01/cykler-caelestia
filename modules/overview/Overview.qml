@@ -20,17 +20,11 @@ Scope {
             return;
         rulesApplied = true;
 
-        let rule, on;
-        if (Hypr.usingLua) {
-            rule = `eval hl.layer_rule({ match = { namespace = "${namespaceMatch}" }, %1 = %2 })`;
-            on = true;
-        } else {
-            rule = `keyword layerrule %1 %2, match:namespace ${namespaceMatch}`;
-            on = 1;
-        }
+        const rule = `eval hl.layer_rule({ match = { namespace = "${namespaceMatch}" }, %1 = %2 })`;
+        const on = true;
         // Blur the scrim even though it is mostly transparent. Hyprland's own fade is kept: the
         // blur can only be faded by the compositor, so without it the blur would pop in and out.
-        Hypr.extras.batchMessage([rule.arg("blur").arg(on), rule.arg("ignore_alpha").arg(0.02), rule.arg("animation").arg(Hypr.usingLua ? '"fade"' : "fade")]);
+        Hypr.extras.batchMessage([rule.arg("blur").arg(on), rule.arg("ignore_alpha").arg(0.02), rule.arg("animation").arg('"fade"')]);
     }
 
     function setActive(open: bool): void {

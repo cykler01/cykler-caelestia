@@ -156,7 +156,7 @@ RowLayout {
         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
             const mon = Hypr.monitorFor(screen);
             if (angleDelta.y < 0 || mon.activeWorkspace?.id > 1)
-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "r${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace r${angleDelta.y > 0 ? "-" : "+"}1`);
+                Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
         } else if (x < screen.width / 2 && Config.bar.scrollActions.volume) {
             // Volume scroll on the left half
             if (angleDelta.y > 0)

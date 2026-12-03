@@ -86,7 +86,7 @@ ClippingRectangle {
 
     readonly property var windows: {
         const windows = [];
-        const list = Hypr.toplevelsForWs(root.wsId, GlobalConfig.bar.workspaces.ignoredTags);
+        const list = Hypr.toplevelsForWs(String(root.wsId), GlobalConfig.bar.workspaces.ignoredTags);
         for (let i = 0; i < list.length; ++i)
             windows.push(list[i]);
 
