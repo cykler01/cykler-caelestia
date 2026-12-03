@@ -18,7 +18,7 @@ class ClipboardModel : public QAbstractListModel {
 
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(int maxItems READ maxItems WRITE setMaxItems NOTIFY maxItemsChanged)
-    Q_PROPERTY(bool expire24h READ expire24h WRITE setExpire24h NOTIFY expire24hChanged)
+    Q_PROPERTY(int expireHours READ expireHours WRITE setExpireHours NOTIFY expireHoursChanged)
     Q_PROPERTY(int maxBytes READ maxBytes WRITE setMaxBytes NOTIFY maxBytesChanged)
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -50,8 +50,8 @@ public:
     int maxItems() const;
     void setMaxItems(int maxItems);
 
-    bool expire24h() const;
-    void setExpire24h(bool expire24h);
+    int expireHours() const;
+    void setExpireHours(int expireHours);
 
     int maxBytes() const;
     void setMaxBytes(int maxBytes);
@@ -70,7 +70,7 @@ public:
 signals:
     void enabledChanged();
     void maxItemsChanged();
-    void expire24hChanged();
+    void expireHoursChanged();
     void maxBytesChanged();
     void searchChanged();
     void countChanged();
@@ -87,7 +87,6 @@ private:
         QByteArray hash;
     };
 
-    static constexpr qint64 kTtlSeconds = 24 * 60 * 60;
     static constexpr int kTickIntervalMs = 60 * 1000;
     static constexpr int kWatcherRestartMs = 2000;
 
@@ -106,7 +105,11 @@ private:
 
     static QString makePreview(const QByteArray& bytes, bool isImage);
     static QString formatAge(qint64 createdAt, qint64 now);
-    static QString formatTtl(qint64 createdAt, qint64 now);
+    static QString formatTtl(qint64 createdAt, qint64 now, qint64 ttlSeconds);
+
+    qint64 expireSeconds() const {
+        return static_cast<qint64>(m_expireHours) * 60 * 60;
+    }
 
     QString m_dbConnName;
     QString m_stateDir;
@@ -114,7 +117,7 @@ private:
 
     bool m_enabled = false;
     int m_maxItems = 100;
-    bool m_expire24h = true;
+    int m_expireHours = 24;
     int m_maxBytes = 524288;
     QString m_search;
 

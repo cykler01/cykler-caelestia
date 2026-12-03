@@ -43,7 +43,8 @@ class LauncherConfig : public settings::ObjectNode {
     // Clipboard history (">clip " or shortcut): off by default until opted in
     CONFIG_GLOBAL_PROPERTY(bool, enableClipboard, false)
     CONFIG_GLOBAL_PROPERTY(int, clipboardMaxItems, 100)
-    CONFIG_GLOBAL_PROPERTY(bool, clipboardExpire24h, true)
+    // Hours before an unpinned entry is pruned, 0 keeps every entry
+    CONFIG_GLOBAL_PROPERTY(int, clipboardExpireHours, 24)
     CONFIG_GLOBAL_PROPERTY(int, clipboardMaxBytes, 524288)
     CONFIG_GLOBAL_PROPERTY(QString, aiProvider, u"gemini"_s)
     CONFIG_GLOBAL_PROPERTY(QString, aiApiKey, u""_s)

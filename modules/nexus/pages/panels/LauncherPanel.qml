@@ -173,7 +173,7 @@ PageBase {
         ToggleRow {
             first: true
             text: Tr.tr("Enable clipboard history")
-            subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
+            subtext: Tr.tr("Record text and image clipboard entries with pinning and an optional expiry")
             checked: GlobalConfig.launcher.enableClipboard
             onToggled: GlobalConfig.launcher.enableClipboard = checked
         }
@@ -188,11 +188,14 @@ PageBase {
             onMoved: v => GlobalConfig.launcher.clipboardMaxItems = v
         }
 
-        ToggleRow {
-            text: Tr.tr("Expire after 24 hours")
-            subtext: Tr.tr("Automatically remove unpinned entries older than 24 hours")
-            checked: Config.launcher.clipboardExpire24h
-            onToggled: GlobalConfig.launcher.clipboardExpire24h = checked
+        StepperRow {
+            label: Tr.tr("Clear after (hours)")
+            subtext: Tr.tr("Remove unpinned entries older than this, 0 keeps them until you clear them")
+            value: Config.launcher.clipboardExpireHours
+            from: 0
+            to: 720
+            stepSize: 1
+            onMoved: v => GlobalConfig.launcher.clipboardExpireHours = v
         }
 
         StepperRow {

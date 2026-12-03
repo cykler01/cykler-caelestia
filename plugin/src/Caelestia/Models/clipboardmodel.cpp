@@ -81,10 +81,10 @@ QVariant ClipboardModel::data(const QModelIndex& index, int role) const {
     case AgeTextRole:
         return formatAge(e.createdAt, now);
     case TtlTextRole:
-        if (e.pinned || !m_expire24h) {
+        if (e.pinned || m_expireHours <= 0) {
             return QString();
         }
-        return formatTtl(e.createdAt, now);
+        return formatTtl(e.createdAt, now, expireSeconds());
     case FilePathRole:
         return payloadPathFor(e.id);
     default:
@@ -143,17 +143,19 @@ void ClipboardModel::setMaxItems(int maxItems) {
     rebuildFiltered();
 }
 
-bool ClipboardModel::expire24h() const {
-    return m_expire24h;
+int ClipboardModel::expireHours() const {
+    return m_expireHours;
 }
 
-void ClipboardModel::setExpire24h(bool expire24h) {
-    if (m_expire24h == expire24h) {
+void ClipboardModel::setExpireHours(int expireHours) {
+    // Negative and zero both mean the history is kept until it is cleared by hand
+    const int clamped = std::max(0, expireHours);
+    if (m_expireHours == clamped) {
         return;
     }
 
-    m_expire24h = expire24h;
-    emit expire24hChanged();
+    m_expireHours = clamped;
+    emit expireHoursChanged();
     pruneExpired();
     rebuildFiltered();
 }
@@ -513,11 +515,11 @@ void ClipboardModel::trimUnpinnedOverflow() {
 }
 
 void ClipboardModel::pruneExpired() {
-    if (!m_expire24h) {
+    if (m_expireHours <= 0) {
         return;
     }
 
-    const qint64 cutoff = QDateTime::currentSecsSinceEpoch() - kTtlSeconds;
+    const qint64 cutoff = QDateTime::currentSecsSinceEpoch() - expireSeconds();
     QSqlDatabase db = QSqlDatabase::database(m_dbConnName, false);
     bool changed = false;
 
@@ -679,12 +681,15 @@ QString ClipboardModel::formatAge(qint64 createdAt, qint64 now) {
     return QStringLiteral("%1d").arg(diff / 86400);
 }
 
-QString ClipboardModel::formatTtl(qint64 createdAt, qint64 now) {
-    const qint64 rem = std::max<qint64>(0, (createdAt + kTtlSeconds) - now);
+QString ClipboardModel::formatTtl(qint64 createdAt, qint64 now, qint64 ttlSeconds) {
+    const qint64 rem = std::max<qint64>(0, (createdAt + ttlSeconds) - now);
     if (rem < 3600) {
         return QStringLiteral("%1m left").arg(std::max<qint64>(1, rem / 60));
     }
-    return QStringLiteral("%1h left").arg(rem / 3600);
+    if (rem < 86400) {
+        return QStringLiteral("%1h left").arg(rem / 3600);
+    }
+    return QStringLiteral("%1d left").arg(rem / 86400);
 }
 
 } // namespace caelestia::shell::models

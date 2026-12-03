@@ -63,7 +63,7 @@ Singleton {
 
         enabled: GlobalConfig.launcher.enableClipboard
         maxItems: GlobalConfig.launcher.clipboardMaxItems
-        expire24h: GlobalConfig.launcher.clipboardExpire24h
+        expireHours: GlobalConfig.launcher.clipboardExpireHours
         maxBytes: GlobalConfig.launcher.clipboardMaxBytes
 
         onCopyFinished: success => {
