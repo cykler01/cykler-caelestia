@@ -114,7 +114,11 @@ StyledRect {
             Repeater {
                 model: Audio.streams
 
-                AppVolumeBand {}
+                AppVolumeBand {
+                    id: band
+
+                    onMoved: volume => Audio.setStreamVolume(band.modelData, volume)
+                }
             }
         }
     }
