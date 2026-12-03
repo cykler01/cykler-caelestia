@@ -46,12 +46,13 @@ MODULES=""
 # prints from them and the installer window builds its switches from that, so a
 # new add-on needs no second list anywhere. Not the same thing as the "extras"
 # build module, which is part of the shell itself.
-ADDONS=(login-screen keybinds)
+ADDONS=(login-screen keybinds greetd-login)
 
 addon_label() {
     case "$1" in
         login-screen) echo "SDDM login screen" ;;
         keybinds) echo "Hyprland keybinds" ;;
+        greetd-login) echo "greetd login screen" ;;
         *) echo "$1" ;;
     esac
 }
@@ -60,6 +61,7 @@ addon_summary() {
     case "$1" in
         login-screen) echo "The SDDM theme, in your colours, from your next login" ;;
         keybinds) echo "The Caelestia Hyprland config, so the keys work and the Keybinds page fills" ;;
+        greetd-login) echo "The lock screen as a greetd greeter, in your layout and colours" ;;
         *) echo "" ;;
     esac
 }
@@ -69,6 +71,7 @@ addon_paths() {
     case "$1" in
         login-screen) echo "/usr/share/sddm/themes/cykler-caelestia, /etc/sddm.conf.d, /etc/systemd/system/caelestia-sddm-net.{service,timer}" ;;
         keybinds) echo "~/.config/hypr, ~/.config/caelestia" ;;
+        greetd-login) echo "/usr/lib/caelestia-greeter, /etc/greetd/caelestia, /etc/greetd/config.toml, /var/lib/caelestia-greeter" ;;
         *) echo "" ;;
     esac
 }
@@ -141,6 +144,13 @@ addon_run() {
             "$SRC/sddm/sync-sddm.sh" || true
             ;;
         keybinds) install_keybinds ;;
+        greetd-login)
+            echo "==> Installing the greetd login screen"
+            sudo "$SRC/greetd/install-greeter.sh" --current
+            # hand it this account's look now, rather than the shell's defaults
+            "$SRC/greetd/sync-greeter.sh" || true
+            echo "    greetd is set up but not switched on: see greetd/README.md"
+            ;;
         *)
             echo "No such add-on: $1" >&2
             return 1
