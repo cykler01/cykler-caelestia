@@ -56,7 +56,8 @@ Item {
     x: (element.x ?? 0.5) * screenW - ax * width + liveOffset.x
     y: (element.y ?? 0.5) * screenH - ay * height + liveOffset.y
 
-    visible: element.enabled ?? true
+    // The login screen leaves out whatever needs a session to show (ElementCatalog.sessionOnly)
+    visible: (element.enabled ?? true) && !(lock?.greeter && ElementCatalog.sessionOnly(element.id))
     opacity: (element.opacity ?? 1) * shown
     // Hidden by the curtain it's out of reach too. Never for the password field: a disabled item
     // can't hold the keyboard, and the field has to keep it to catch the key that lifts the curtain

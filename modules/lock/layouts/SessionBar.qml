@@ -15,6 +15,9 @@ StyledRect {
     id: root
 
     property real uiScale: 1
+    // NOTE(fork): a fixed list of action ids, shown whatever the lock's own list and switch say.
+    // The login screen's power buttons (modules/greeter), where logging out means nothing
+    property var only: null
 
     readonly property var builtinActions: ({
             logout: {
@@ -34,9 +37,11 @@ StyledRect {
                 command: Config.session.commands.reboot
             }
         })
-    readonly property var actions: GlobalConfig.lock.entries.values.filter(e => e.enabled && root.builtinActions[e.id])
+    readonly property var actions: root.only ? root.only.map(id => ({
+                id
+            })) : GlobalConfig.lock.entries.values.filter(e => e.enabled && root.builtinActions[e.id])
 
-    visible: GlobalConfig.lock.enableSessionControls && root.actions.length > 0
+    visible: (!!root.only || GlobalConfig.lock.enableSessionControls) && root.actions.length > 0
     implicitWidth: row.implicitWidth + Tokens.padding.medium * 2 * root.uiScale
     implicitHeight: row.implicitHeight + Tokens.padding.medium * 2 * root.uiScale
     radius: Tokens.rounding.full

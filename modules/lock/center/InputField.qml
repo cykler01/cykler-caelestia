@@ -13,7 +13,8 @@ Item {
     id: root
 
     required property real centerScale
-    required property Pam pam
+    // The lock's Pam, or the greeter's stand-in for it (modules/greeter/GreeterAuth.qml)
+    required property var pam
     readonly property alias placeholder: placeholder
     readonly property alias placeholderWidth: nonAnimPlaceholder.width
     property string buffer

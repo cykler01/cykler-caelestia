@@ -969,6 +969,13 @@ Singleton {
         return root.kinds.find(k => k.id === id) ?? null;
     }
 
+    // NOTE(fork): kinds that only mean something inside a signed-in session: what's playing, the
+    // notifications, the desktop's widgets, and logging out. The login screen (modules/greeter)
+    // leaves them out of the account's layout rather than showing them empty
+    function sessionOnly(id: string): bool {
+        return ["media", "widgets", "equalizer", "session"].includes(id) || (id ?? "").startsWith("widget:");
+    }
+
     function isSized(id: string): bool {
         return root.kind(id)?.sized ?? false;
     }
