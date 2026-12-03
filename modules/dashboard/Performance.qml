@@ -16,17 +16,27 @@ Item {
     required property ShellScreen screen
 
     property bool processesExpanded
+    readonly property ScreenState screenState: ShellState.forScreen(screen)
 
-    readonly property real processListHeight: Math.max(96, Math.min(240, screen.height - content.implicitHeight - 260))
+    readonly property real processListHeight: Math.max(150, Math.min(340, screen.height - content.implicitHeight - 320))
     // Space the card keeps clear at its top for the control above it
     readonly property real cardInset: processesButton.implicitHeight + Tokens.spacing.small
-
-    implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : Math.max(content.implicitWidth, processesExpanded ? processList.implicitWidth : 0)
-    implicitHeight: (placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight) + (processesExpanded ? Tokens.spacing.small + processList.implicitHeight : 0)
 
     // The battery card, always the last card on the right in either layout, has an empty top right corner, so
     // the button sits there whenever it is shown rather than over the first card's contents
     readonly property bool buttonOnRight: UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
+
+    implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : Math.max(content.implicitWidth, processesExpanded ? processList.implicitWidth : 0)
+    implicitHeight: (placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight) + (processesExpanded ? Tokens.spacing.small + processList.implicitHeight : 0)
+
+    onProcessesExpandedChanged: {
+        if (screenState)
+            screenState.processList = processesExpanded;
+    }
+    Component.onDestruction: {
+        if (screenState)
+            screenState.processList = false;
+    }
 
     // A small control inside the card's top corner, like the media tab's equalizer button, so
     // opening the list neither takes a row out of the tab nor moves the graphs down

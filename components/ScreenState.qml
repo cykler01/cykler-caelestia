@@ -30,6 +30,10 @@ PersistentProperties {
     // drawer knows to take the keyboard for it
     property bool dinoGame
 
+    // The dashboard's process list is open, so the drawer takes the keyboard for its search field
+    // (see modules/dashboard/Performance.qml). Cleared as the list closes or its tab goes away
+    property bool processList
+
     // The desktop's widget layout is being rearranged: the cards are draggable and snap to the grid
     property bool widgetEdit
 
