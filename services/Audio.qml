@@ -218,7 +218,9 @@ Singleton {
                 } else if (node.audio) {
                     newSources.push(node);
                 }
-            } else if (node.audio) {
+            } else if (node.audio && !AudioMirror.isMirrorNode(node)) {
+                // The loopbacks playing to extra devices are the shell's own plumbing, kept at the
+                // output's level by AudioMirror, so they are not listed as apps with a volume of their own
                 newStreams.push(node);
             }
         }

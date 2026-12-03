@@ -1,7 +1,7 @@
 pragma Singleton
 
-import QtQml
 import QtQuick
+import QtQml
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -20,9 +20,12 @@ import qs.utils
 //     virtual sink that has taken the output's place
 //   - the equalizer is upstream. While it is on, the default sink is its filter chain, so a mirror
 //     carries the equalized sound rather than slipping past it
+//   - the mirrors follow the output's volume and mute. They copy the output's monitor, which is
+//     taken before its volume, so each mirror's stream is kept at the output's level instead
 //   - nothing of ours outlives the shell. A loaded module would stay loaded after a crash, with
-//     audio quietly going somewhere nobody asked for; these are processes we own, and each one is
-//     wrapped in a watch on its own stdin so it goes when the shell does, however the shell goes
+//     audio quietly going somewhere nobody asked for; these are processes we own, each started with
+//     a parent-death signal so it goes when the shell does, however the shell goes. Any left from
+//     an older shell are cleared before the first one starts
 //
 // Devices are remembered by name, so one that comes back (a dock, a speaker that was asleep) is
 // picked up again on its own.
@@ -65,6 +68,20 @@ Singleton {
     // a switch on with nothing behind it
     readonly property int waitingCount: root.targets.filter(name => name !== root.deviceName && name !== root.primaryName && !Audio.sinks.some(n => n.name === name)).length
 
+    readonly property string nodePrefix: "caelestia-mirror"
+    // Set once the loopbacks of an earlier shell have been cleared, so none is started before then
+    property bool cleared
+
+    // pw-loopback names its two ends "input.<name>" and "output.<name>"
+    function nodeNameFor(target: string): string {
+        return `${root.nodePrefix}-${target.replace(/[^A-Za-z0-9_.-]/g, "_")}`;
+    }
+
+    function isMirrorNode(node: PwNode): bool {
+        const name = node?.name ?? "";
+        return name.startsWith(`input.${root.nodePrefix}`) || name.startsWith(`output.${root.nodePrefix}`);
+    }
+
     function isMirrored(node: PwNode): bool {
         return !!node && root.targets.includes(node.name);
     }
@@ -93,25 +110,83 @@ Singleton {
         saveTimer.restart();
     }
 
+    // Loopbacks left by an earlier shell keep playing: the ones started by the old wrapper outlived
+    // it whenever it was killed outright, and stacked up a copy each time a device was switched off
+    // and on again. They are cleared before any of ours start
+    Process {
+        command: ["pkill", "-f", `^pw-loopback -n ${root.nodePrefix}`]
+        running: true
+        onExited: root.cleared = true
+    }
+
     // One loopback per mirror, each its own process
     Instantiator {
+        active: root.cleared
         model: root.mirrors
 
-        Process {
-            id: loopback
+        Scope {
+            id: mirror
 
             required property string modelData
-            readonly property var pair: loopback.modelData.split("\u0001")
+            readonly property var pair: mirror.modelData.split("\u0001")
+            readonly property string nodeName: root.nodeNameFor(mirror.pair[1])
+            // The loopback's playback end, the stream whose level is the mirror's volume
+            readonly property PwNode stream: Pipewire.nodes.values.find(n => n.name === `output.${mirror.nodeName}`) ?? null
+            readonly property bool streamReady: !!mirror.stream?.ready && !!mirror.stream?.audio
 
-            // The wrapper is what ties the loopback's life to the shell's: it reads the stdin pipe
-            // the shell holds open and kills the loopback the moment that pipe closes, which is
-            // what happens when the shell exits - including the ways it never gets to run any
-            // teardown of its own. The trap covers the ordinary case, a Process stopped from here
-            command: ["sh", "-c", "pw-loopback \"$@\" & p=$!; trap 'kill $p 2>/dev/null' EXIT TERM INT; cat >/dev/null 2>&1; kill $p 2>/dev/null", "sh", "-n", "caelestia-mirror", "-i", `stream.capture.sink=true target.object="${loopback.pair[0]}" node.description="Caelestia mirror"`, "-o", `target.object="${loopback.pair[1]}" node.description="Caelestia mirror"`]
-            stdinEnabled: true
-            running: true
+            // Kept at the output's level: set as the stream comes up, on every change to the output, and
+            // whenever the stream's own level moves, since the session manager puts back the level it
+            // last saved for a stream of that name just after the stream appears
+            function follow(): void {
+                if (!mirror.streamReady)
+                    return;
+                const audio = mirror.stream.audio;
+                if (Math.abs(audio.volume - Audio.volume) > 0.005)
+                    audio.volume = Audio.volume;
+                if (audio.muted !== Audio.muted)
+                    audio.muted = Audio.muted;
+            }
 
-            Component.onDestruction: loopback.running = false
+            onStreamReadyChanged: mirror.follow()
+
+            PwObjectTracker {
+                objects: mirror.stream ? [mirror.stream] : []
+            }
+
+            Connections {
+                function onVolumeChanged(): void {
+                    mirror.follow();
+                }
+
+                function onMutedChanged(): void {
+                    mirror.follow();
+                }
+
+                target: Audio
+            }
+
+            Connections {
+                function onVolumeChanged(): void {
+                    mirror.follow();
+                }
+
+                function onMutedChanged(): void {
+                    mirror.follow();
+                }
+
+                target: mirror.streamReady ? mirror.stream.audio : null
+            }
+
+            Process {
+                id: loopback
+
+                // Run straight rather than under a shell, so stopping the Process stops the loopback
+                // itself. The parent-death signal ends it if the shell dies without stopping it
+                command: ["setpriv", "--pdeathsig", "TERM", "pw-loopback", "-n", mirror.nodeName, "-i", `stream.capture.sink=true target.object="${mirror.pair[0]}" node.description="Caelestia mirror"`, "-o", `target.object="${mirror.pair[1]}" node.description="Caelestia mirror"`]
+                running: true
+
+                Component.onDestruction: loopback.running = false
+            }
         }
     }
 
