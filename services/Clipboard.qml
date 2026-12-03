@@ -13,12 +13,16 @@ Singleton {
     readonly property alias count: clipModel.count
     property alias search: clipModel.search
     property string targetWindowAddress: ""
+    property string targetWindowClass: ""
     readonly property var terminalClasses: ["kitty", "alacritty", "foot", "wezterm", "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty", "konsole", "gnome-terminal"]
 
     function captureTargetWindow(): void {
-        const addr = Hypr.activeToplevel?.address ?? "";
-        if (addr)
+        const top = Hypr.activeToplevel;
+        const addr = top?.address ?? "";
+        if (addr) {
             root.targetWindowAddress = addr;
+            root.targetWindowClass = (top?.lastIpcObject?.class ?? "").toLowerCase();
+        }
     }
 
     function copyItem(id: string): void {
@@ -28,14 +32,14 @@ Singleton {
     function pasteItem(id: string): void {
         clipModel.copyItem(id);
         const addr = root.targetWindowAddress;
+        const cls = root.targetWindowClass || (Hypr.activeToplevel?.lastIpcObject?.class ?? "").toLowerCase();
         root.targetWindowAddress = "";
-        if (addr)
-            Hypr.focusWindow(addr);
+        root.targetWindowClass = "";
 
-        const cls = (Hypr.activeToplevel?.lastIpcObject?.class ?? "").toLowerCase();
         const isTerm = root.terminalClasses.some(t => cls.includes(t));
-        // Dispatch a single command string without a window selector so Hyprland targets the active/focused window
-        Hypr.dispatch(isTerm ? "sendshortcut CTRL SHIFT, V" : "sendshortcut CTRL, V");
+        const mods = isTerm ? "CTRL SHIFT" : "CTRL";
+        const selector = addr ? `, address:0x${addr.replace(/^0x/, "")}` : "";
+        Hypr.dispatch(`sendshortcut ${mods}, V${selector}`);
     }
 
     function togglePin(id: string): void {
