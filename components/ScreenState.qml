@@ -40,7 +40,7 @@ PersistentProperties {
     property string launcherSearchRequest
 
     // Transient toggle for the compact clipboard popup in the launcher; cleared whenever the
-    // launcher closes or reloads so it never reopens after a crash
+    // launcher closes so it does not reopen in clipboard mode next time
     property bool launcherClipboardMode
 
     // Which tab the sidebar's top card is showing, as one of the enabled tab keys (see
@@ -59,11 +59,6 @@ PersistentProperties {
     signal overviewPageRequested(int delta)
 
     onLauncherChanged: {
-        if (!root.launcher)
-            root.launcherClipboardMode = false;
-    }
-
-    Component.onCompleted: {
         if (!root.launcher)
             root.launcherClipboardMode = false;
     }
