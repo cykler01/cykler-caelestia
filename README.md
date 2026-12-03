@@ -72,7 +72,7 @@ are grouped by area below; the smaller additions are listed after them.
 | **Taskbar on any edge** | Put the bar on any edge; its middle is cut away on empty workspaces | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/bar) |
 | **Window overview** | Every workspace and window in one grid, to jump to or drag between | 4-finger swipe up / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
 | **Workspace window previews** | Hover a window's icon in the taskbar for a live preview | Taskbar | [▶](https://cykler.dev/caelestia/demos/window-previews) |
-| **Customisable control centre** | Choose, order and resize the utilities cards in a live preview | *Nexus → Panels → Utilities* | — |
+| **Customisable control centre** | Choose, order and resize the utilities cards in a live preview | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
 | **Rearrangeable dashboard** | Put any cards on the dashboard's home page, in your order | *Nexus → Panels → Dashboard* | [▶](https://cykler.dev/caelestia/demos/dashboard-layout) |
 | **Hot corners** | Give each screen corner its own action | *Nexus → Panels → Hot corners* | [▶](https://cykler.dev/caelestia/demos/hot-corners) |
 
@@ -89,10 +89,10 @@ are grouped by area below; the smaller additions are listed after them.
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
 | **Music player & library** | Play your local music in the shell, with a queue and library browser | *Notif popout → Library* | [▶](https://cykler.dev/caelestia/demos/media-player) |
-| **Per-app volume** | Set each app's volume on its own | *Dashboard → Media*, *Nexus → Audio* | — |
-| **Play on several devices** | Play through several outputs at once, like speakers and a headset | *Nexus → Audio*, bar audio popout | — |
+| **Per-app volume** | Set each app's volume on its own | *Dashboard → Media*, *Nexus → Audio* | [▶](https://cykler.dev/caelestia/demos/per-app-volume) |
+| **Play on several devices** | Play through several outputs at once, like speakers and a headset | *Nexus → Audio*, bar audio popout | [▶](https://cykler.dev/caelestia/demos/multiple-outputs) |
 | **System-wide equalizer** | A ten-band equalizer with presets for everything you hear | *Nexus → Audio* | [▶](https://cykler.dev/caelestia/demos/equalizer) |
-| **Floor & ceiling visualiser** | A spectrum along the bottom or top of the screen, with styles, colours and response curves | *Nexus → Panels* | — |
+| **Floor & ceiling visualiser** | A spectrum along the bottom or top of the screen, with styles, colours and response curves | *Nexus → Panels* | [▶](https://cykler.dev/caelestia/demos/floor-visualiser) |
 
 ### Notifications
 
@@ -110,7 +110,7 @@ are grouped by area below; the smaller additions are listed after them.
 | **AI search & chat** | Ask from the launcher or chat in the sidebar, with Gemini, OpenAI, Anthropic, Ollama and more | Launcher `>ai`, *Sidebar* | [▶](https://cykler.dev/caelestia/demos/launcher-ai) |
 | **Timers, stopwatch & alarms** | A countdown, a stopwatch with laps and alarms that ring with the panel shut | *Utilities → Timer* | [▶](https://cykler.dev/caelestia/demos/timer) |
 | **SSH hosts** | Connect to a host from your `~/.ssh/config` | Launcher `>ssh` | [▶](https://cykler.dev/caelestia/demos/launcher-ssh) |
-| **Clipboard history** | Search recent copies and paste one into the window you came from | Launcher `>clip` (off by default) | — |
+| **Clipboard history** | Search recent copies and paste one into the window you came from | Launcher `>clip` (off by default) | [▶](https://cykler.dev/caelestia/demos/clipboard-history) |
 
 ### Devices & connectivity
 
