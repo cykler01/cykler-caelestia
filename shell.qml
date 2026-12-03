@@ -22,6 +22,7 @@ import Caelestia
 import Caelestia.Config
 import qs.services
 import qs.modules.areapicker
+import qs.modules.forcequit
 import qs.modules.background
 import qs.modules.bottomtext
 import qs.modules.drawers
@@ -73,6 +74,8 @@ ShellRoot {
     TextOverlay {}
     Drawers {}
     AreaPicker {}
+    // NOTE(fork): click a window to force quit it; see modules/forcequit
+    ForceQuit {}
     NotifPopout {}
     Overview {}
     TodoPopout {}
