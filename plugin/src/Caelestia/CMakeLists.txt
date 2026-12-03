@@ -8,7 +8,6 @@ qml_module(caelestia-core
         scrollgain.cpp
         toaster.cpp
         circularbuffer.cpp
-        clipboardmodel.cpp
     LIBRARIES
         Qt::Gui
         Qt::Quick
