@@ -19,7 +19,9 @@ StyledListView {
     property string displayText
     // Latch clip mode while closing so the list does not flip back to apps mid-animation
     property bool closingClip
+    property int savedClipIndex: 0
 
+    readonly property int maxVisibleRows: Config.launcher.maxShown
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
 
@@ -132,6 +134,8 @@ StyledListView {
             Supergfxctl.reload();
         else if (state === "ssh")
             SSH.reload();
+        else if (state === "clip")
+            root.currentIndex = 0;
     }
 
     Component.onCompleted: displayText = search.text
@@ -371,6 +375,20 @@ StyledListView {
         BrowserItem {
             list: root
         }
+    }
+
+    Connections {
+        function onModelAboutToBeReset() {
+            root.savedClipIndex = Math.max(0, root.currentIndex);
+        }
+
+        function onModelReset() {
+            if (root.count > 0)
+                root.currentIndex = Math.min(root.savedClipIndex, root.count - 1);
+        }
+
+        enabled: root.state === "clip"
+        target: Clipboard.model
     }
 
     Connections {

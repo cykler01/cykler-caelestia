@@ -14,6 +14,9 @@ Singleton {
     property alias search: clipModel.search
     property string targetWindowAddress: ""
     property string targetWindowClass: ""
+    property bool pendingPaste: false
+    property string pendingPasteAddress: ""
+    property string pendingPasteClass: ""
     readonly property var terminalClasses: ["kitty", "alacritty", "foot", "wezterm", "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty", "konsole", "gnome-terminal"]
 
     function captureTargetWindow(): void {
@@ -26,20 +29,17 @@ Singleton {
     }
 
     function copyItem(id: string): void {
+        root.pendingPaste = false;
         clipModel.copyItem(id);
     }
 
     function pasteItem(id: string): void {
-        clipModel.copyItem(id);
-        const addr = root.targetWindowAddress;
-        const cls = root.targetWindowClass || (Hypr.activeToplevel?.lastIpcObject?.class ?? "").toLowerCase();
+        root.pendingPaste = true;
+        root.pendingPasteAddress = root.targetWindowAddress;
+        root.pendingPasteClass = root.targetWindowClass;
         root.targetWindowAddress = "";
         root.targetWindowClass = "";
-
-        const isTerm = root.terminalClasses.some(t => cls.includes(t));
-        const mods = isTerm ? "CTRL SHIFT" : "CTRL";
-        const selector = addr ? `, address:0x${addr.replace(/^0x/, "")}` : "";
-        Hypr.dispatch(`sendshortcut ${mods}, V${selector}`);
+        clipModel.copyItem(id);
     }
 
     function togglePin(id: string): void {
@@ -65,5 +65,33 @@ Singleton {
         maxItems: GlobalConfig.launcher.clipboardMaxItems
         expire24h: GlobalConfig.launcher.clipboardExpire24h
         maxBytes: GlobalConfig.launcher.clipboardMaxBytes
+
+        onCopyFinished: success => {
+            if (!root.pendingPaste)
+                return;
+
+            const addr = root.pendingPasteAddress;
+            const storedCls = root.pendingPasteClass;
+            root.pendingPaste = false;
+            root.pendingPasteAddress = "";
+            root.pendingPasteClass = "";
+
+            if (!success)
+                return;
+
+            const cls = storedCls || (Hypr.activeToplevel?.lastIpcObject?.class ?? "").toLowerCase();
+            const isTerm = root.terminalClasses.some(t => cls.includes(t));
+            const mods = isTerm ? "CTRL SHIFT" : "CTRL";
+            const windowSelector = addr ? `address:0x${addr.replace(/^0x/, "")}` : "";
+
+            if (Hypr.usingLua) {
+                if (windowSelector)
+                    Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V", window = "${windowSelector}" })`);
+                else
+                    Hypr.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "V" })`);
+            } else {
+                Hypr.dispatch(windowSelector ? `sendshortcut ${mods}, V, ${windowSelector}` : `sendshortcut ${mods}, V`);
+            }
+        }
     }
 }

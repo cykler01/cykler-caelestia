@@ -74,6 +74,7 @@ signals:
     void maxBytesChanged();
     void searchChanged();
     void countChanged();
+    void copyFinished(bool success);
 
 private:
     struct Entry {
@@ -88,6 +89,7 @@ private:
 
     static constexpr qint64 kTtlSeconds = 24 * 60 * 60;
     static constexpr int kTickIntervalMs = 60 * 1000;
+    static constexpr int kWatcherRestartMs = 2000;
 
     void applyStrictPermissions(const QString& path, bool isDir) const;
     void initStorage();
@@ -97,7 +99,7 @@ private:
     void startWatcher();
     void stopWatcher();
     void fetchPayloadForMime(const QString& chosenMime, bool isImage);
-    void storePayload(const QByteArray& bytes, const QString& mimeType, bool isImage);
+    void storePayload(const QByteArray& bytes, const QByteArray& hash, const QString& mimeType, bool isImage);
     void trimUnpinnedOverflow();
     void pruneExpired();
     QString payloadPathFor(const QString& id) const;
@@ -110,10 +112,10 @@ private:
     QString m_stateDir;
     QString m_itemsDir;
 
-    bool m_enabled = true;
-    int m_maxItems = 50;
+    bool m_enabled = false;
+    int m_maxItems = 100;
     bool m_expire24h = true;
-    int m_maxBytes = 5 * 1024 * 1024;
+    int m_maxBytes = 524288;
     QString m_search;
 
     bool m_captureInFlight = false;
@@ -121,6 +123,7 @@ private:
     QByteArray m_ignoreNextHash;
 
     QProcess* m_watcher = nullptr;
+    QTimer* m_watcherRestartTimer = nullptr;
     QTimer* m_tickTimer = nullptr;
 
     QList<Entry> m_allEntries;

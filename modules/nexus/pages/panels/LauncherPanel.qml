@@ -200,7 +200,7 @@ PageBase {
             label: Tr.tr("Max entry size (KB)")
             subtext: Tr.tr("Skip storing clipboard items larger than this limit")
             value: Math.round(Config.launcher.clipboardMaxBytes / 1024)
-            from: 1
+            from: 64
             to: 4096
             stepSize: 64
             onMoved: v => GlobalConfig.launcher.clipboardMaxBytes = v * 1024

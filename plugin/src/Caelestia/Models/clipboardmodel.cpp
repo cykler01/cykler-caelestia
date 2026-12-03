@@ -16,11 +16,20 @@ namespace caelestia::shell::models {
 ClipboardModel::ClipboardModel(QObject* parent)
     : QAbstractListModel(parent)
     , m_dbConnName(QStringLiteral("caelestia_clipboard_%1").arg(QUuid::createUuid().toString(QUuid::Id128)))
+    , m_watcherRestartTimer(new QTimer(this))
     , m_tickTimer(new QTimer(this)) {
     initStorage();
     loadFromDb();
     pruneExpired();
     rebuildFiltered();
+
+    m_watcherRestartTimer->setSingleShot(true);
+    m_watcherRestartTimer->setInterval(kWatcherRestartMs);
+    connect(m_watcherRestartTimer, &QTimer::timeout, this, [this]() {
+        if (m_enabled) {
+            startWatcher();
+        }
+    });
 
     m_tickTimer->setInterval(kTickIntervalMs);
     connect(m_tickTimer, &QTimer::timeout, this, [this]() {
@@ -278,22 +287,43 @@ void ClipboardModel::refreshDynamicRoles() {
 }
 
 void ClipboardModel::startWatcher() {
-    if (m_watcher) {
+    if (m_watcher || !m_enabled) {
         return;
     }
 
     // Use `cat` so wl-paste emits a stdout event on each new clipboard selection
-    m_watcher = new QProcess(this);
-    m_watcher->setProgram(QStringLiteral("wl-paste"));
-    m_watcher->setArguments({ QStringLiteral("--watch"), QStringLiteral("cat") });
-    connect(m_watcher, &QProcess::readyReadStandardOutput, this, [this]() {
-        m_watcher->readAllStandardOutput();
+    auto* proc = new QProcess(this);
+    m_watcher = proc;
+    proc->setProgram(QStringLiteral("wl-paste"));
+    proc->setArguments({ QStringLiteral("--watch"), QStringLiteral("cat") });
+
+    connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc]() {
+        proc->readAllStandardOutput();
         captureNow();
     });
-    m_watcher->start();
+
+    auto handleWatcherDown = [this, proc]() {
+        if (m_watcher == proc) {
+            m_watcher = nullptr;
+        }
+        proc->deleteLater();
+        if (m_enabled && !m_watcherRestartTimer->isActive()) {
+            m_watcherRestartTimer->start();
+        }
+    };
+
+    connect(proc, &QProcess::finished, this, [handleWatcherDown](int, QProcess::ExitStatus) {
+        handleWatcherDown();
+    });
+    connect(proc, &QProcess::errorOccurred, this, [handleWatcherDown](QProcess::ProcessError) {
+        handleWatcherDown();
+    });
+
+    proc->start();
 }
 
 void ClipboardModel::stopWatcher() {
+    m_watcherRestartTimer->stop();
     if (!m_watcher) {
         return;
     }
@@ -311,6 +341,14 @@ void ClipboardModel::captureNow() {
 
     m_captureInFlight = true;
     auto* listProc = new QProcess(this);
+
+    connect(listProc, &QProcess::errorOccurred, this, [this, listProc](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            m_captureInFlight = false;
+            listProc->deleteLater();
+        }
+    });
+
     connect(listProc, &QProcess::finished, this, [this, listProc](int exitCode, QProcess::ExitStatus exitStatus) {
         const QByteArray rawOut = listProc->readAllStandardOutput();
         listProc->deleteLater();
@@ -347,16 +385,24 @@ void ClipboardModel::captureNow() {
             fetchPayloadForMime(chosenMime, isImage);
         }
     });
+
     listProc->start(QStringLiteral("wl-paste"), { QStringLiteral("--list-types") });
 }
 
 void ClipboardModel::fetchPayloadForMime(const QString& chosenMime, bool isImage) {
     auto* dataProc = new QProcess(this);
+
+    connect(dataProc, &QProcess::errorOccurred, this, [dataProc](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            dataProc->deleteLater();
+        }
+    });
+
     connect(dataProc, &QProcess::finished, this, [this, dataProc, chosenMime, isImage](int exitCode, QProcess::ExitStatus exitStatus) {
         const QByteArray bytes = dataProc->readAllStandardOutput();
         dataProc->deleteLater();
 
-        if (exitStatus != QProcess::NormalExit || exitCode != 0 || bytes.isEmpty() || bytes.size() > m_maxBytes) {
+        if (!m_enabled || exitStatus != QProcess::NormalExit || exitCode != 0 || bytes.isEmpty() || bytes.size() > m_maxBytes) {
             return;
         }
 
@@ -373,13 +419,13 @@ void ClipboardModel::fetchPayloadForMime(const QString& chosenMime, bool isImage
         }
 
         m_lastCapturedHash = hash;
-        storePayload(bytes, chosenMime, isImage);
+        storePayload(bytes, hash, chosenMime, isImage);
     });
+
     dataProc->start(QStringLiteral("wl-paste"), { QStringLiteral("--type"), chosenMime });
 }
 
-void ClipboardModel::storePayload(const QByteArray& bytes, const QString& mimeType, bool isImage) {
-    const QByteArray hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+void ClipboardModel::storePayload(const QByteArray& bytes, const QByteArray& hash, const QString& mimeType, bool isImage) {
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     QSqlDatabase db = QSqlDatabase::database(m_dbConnName, false);
     if (!db.isOpen()) {
@@ -500,6 +546,7 @@ void ClipboardModel::copyItem(const QString& id) {
         if (e.id == id) {
             QFile f(payloadPathFor(id));
             if (!f.open(QIODevice::ReadOnly)) {
+                emit copyFinished(false);
                 return;
             }
             const QByteArray bytes = f.readAll();
@@ -507,7 +554,24 @@ void ClipboardModel::copyItem(const QString& id) {
 
             m_ignoreNextHash = e.hash;
             auto* copyProc = new QProcess(this);
-            connect(copyProc, &QProcess::finished, copyProc, &QObject::deleteLater);
+
+            connect(copyProc, &QProcess::errorOccurred, this, [this, copyProc](QProcess::ProcessError error) {
+                if (error == QProcess::FailedToStart) {
+                    m_ignoreNextHash.clear();
+                    copyProc->deleteLater();
+                    emit copyFinished(false);
+                }
+            });
+
+            connect(copyProc, &QProcess::finished, this, [this, copyProc](int exitCode, QProcess::ExitStatus exitStatus) {
+                copyProc->deleteLater();
+                const bool ok = exitStatus == QProcess::NormalExit && exitCode == 0;
+                if (!ok) {
+                    m_ignoreNextHash.clear();
+                }
+                emit copyFinished(ok);
+            });
+
             copyProc->setProgram(QStringLiteral("wl-copy"));
             copyProc->setArguments({ QStringLiteral("--type"), e.mimeType });
             connect(copyProc, &QProcess::started, copyProc, [copyProc, bytes]() {
@@ -518,6 +582,7 @@ void ClipboardModel::copyItem(const QString& id) {
             return;
         }
     }
+    emit copyFinished(false);
 }
 
 void ClipboardModel::togglePin(const QString& id) {

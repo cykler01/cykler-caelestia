@@ -96,7 +96,7 @@ Item {
                         Wallpapers.previewColourLock = true;
                     Wallpapers.setWallpaper(currentItem.modelData.path);
                     root.screenState.launcher = false;
-                } else if (root.screenState.launcherClipboardMode) {
+                } else if (root.screenState.launcherClipboardMode || list.currentList?.state === "clip") {
                     currentItem.onClicked();
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `) || ["ai", "browser"].includes(list.currentList?.state))
@@ -116,10 +116,22 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
-            if (list.currentList?.state === "clip" && event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier)) {
-                Clipboard.clearUnpinned();
-                event.accepted = true;
-                return;
+            if (list.currentList?.state === "clip") {
+                const currentItem = list.currentList?.currentItem;
+                if (event.key === Qt.Key_Delete) {
+                    if (event.modifiers & Qt.ShiftModifier)
+                        Clipboard.clearUnpinned();
+                    else if (currentItem?.entryId)
+                        Clipboard.removeItem(currentItem.entryId);
+                    event.accepted = true;
+                    return;
+                }
+                if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_P) {
+                    if (currentItem?.entryId)
+                        Clipboard.togglePin(currentItem.entryId);
+                    event.accepted = true;
+                    return;
+                }
             }
 
             // NOTE(fork): the wallpaper list is laid out horizontally, so plain left/right

@@ -1,4 +1,4 @@
-﻿pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
@@ -41,20 +41,6 @@ Item {
     implicitHeight: root.hasThumbnail ? Math.round(Tokens.sizes.launcher.itemHeight * 1.65) : Tokens.sizes.launcher.itemHeight
     anchors.left: parent?.left
     anchors.right: parent?.right
-
-    Keys.enabled: root.isCurrent
-    Keys.onPressed: event => {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.onClicked();
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Delete) {
-            Clipboard.removeItem(root.entryId);
-            event.accepted = true;
-        } else if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_P) {
-            Clipboard.togglePin(root.entryId);
-            event.accepted = true;
-        }
-    }
 
     StateLayer {
         id: stateLayer
