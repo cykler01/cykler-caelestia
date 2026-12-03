@@ -1,6 +1,8 @@
 import Quickshell
 
 PersistentProperties {
+    id: root
+
     required property ShellScreen modelData
 
     // Drawer visibilities
@@ -37,6 +39,10 @@ PersistentProperties {
     // so it is a request, not a setting
     property string launcherSearchRequest
 
+    // Transient toggle for the compact clipboard popup in the launcher; cleared whenever the
+    // launcher closes so it does not reopen in clipboard mode next time
+    property bool launcherClipboardMode
+
     // Which tab the sidebar's top card is showing, as one of the enabled tab keys (see
     // services/SidebarTabs.qml). Kept as a key rather than an index so turning a tab off doesn't
     // make the remembered position point at whichever tab took its place. Kept here so it
@@ -51,4 +57,9 @@ PersistentProperties {
 
     // Asks the overview to turn its page (-1 back, 1 forward), for the swipe gestures
     signal overviewPageRequested(int delta)
+
+    onLauncherChanged: {
+        if (!root.launcher)
+            root.launcherClipboardMode = false;
+    }
 }

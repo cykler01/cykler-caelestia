@@ -77,7 +77,16 @@ Item {
         topPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
-        placeholderText: Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+        placeholderText: root.screenState.launcherClipboardMode ? Tr.tr("Search clipboard history...") : Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+
+        onTextChanged: {
+            if (!GlobalConfig.launcher.enableClipboard)
+                return;
+
+            const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+            if (text === prefix || text.startsWith(`${prefix} `))
+                Clipboard.captureTargetWindow();
+        }
 
         onAccepted: {
             const currentItem = list.currentList?.currentItem;
@@ -87,6 +96,8 @@ Item {
                         Wallpapers.previewColourLock = true;
                     Wallpapers.setWallpaper(currentItem.modelData.path);
                     root.screenState.launcher = false;
+                } else if (root.screenState.launcherClipboardMode || list.currentList?.state === "clip") {
+                    currentItem.onClicked();
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `) || ["ai", "browser"].includes(list.currentList?.state))
                         currentItem.onClicked();
@@ -105,6 +116,24 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
+            if (list.currentList?.state === "clip") {
+                const currentItem = list.currentList?.currentItem;
+                if (event.key === Qt.Key_Delete) {
+                    if (event.modifiers & Qt.ShiftModifier)
+                        Clipboard.clearUnpinned();
+                    else if (currentItem?.entryId)
+                        Clipboard.removeItem(currentItem.entryId);
+                    event.accepted = true;
+                    return;
+                }
+                if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_P) {
+                    if (currentItem?.entryId)
+                        Clipboard.togglePin(currentItem.entryId);
+                    event.accepted = true;
+                    return;
+                }
+            }
+
             // NOTE(fork): the wallpaper list is laid out horizontally, so plain left/right
             // browse it alongside up/down and the scroll wheel. This is handled through
             // onPressed rather than onLeftPressed/onRightPressed because the per-key
@@ -144,6 +173,8 @@ Item {
         }
 
         Component.onCompleted: {
+            if (root.screenState.launcherClipboardMode)
+                Clipboard.captureTargetWindow();
             forceActiveFocus();
             search.takeSearchRequest();
         }
@@ -154,8 +185,10 @@ Item {
             }
 
             function onLauncherChanged(): void {
-                if (!root.screenState.launcher)
+                if (!root.screenState.launcher) {
                     search.text = "";
+                    root.screenState.launcherClipboardMode = false;
+                }
             }
 
             function onSessionChanged(): void {

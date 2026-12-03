@@ -17,7 +17,11 @@ StyledListView {
     required property ScreenState screenState
 
     property string displayText
+    // Latch clip mode while closing so the list does not flip back to apps mid-animation
+    property bool closingClip
+    property int savedClipIndex: 0
 
+    readonly property int maxVisibleRows: Config.launcher.maxShown
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
 
@@ -26,7 +30,18 @@ StyledListView {
             displayText = search.text;
     }
 
+    function isClipPrefixText(text: string): bool {
+        if (!GlobalConfig.launcher.enableClipboard)
+            return false;
+
+        const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+        return text === prefix || text.startsWith(`${prefix} `);
+    }
+
     function stateForText(text: string): string {
+        if (screenState.launcherClipboardMode || root.closingClip || isClipPrefixText(text))
+            return "clip";
+
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}calc `))
@@ -65,6 +80,15 @@ StyledListView {
             return SSH.search(text);
         case "browser":
             return [0];
+        case "clip": {
+            if (screenState.launcherClipboardMode) {
+                Clipboard.search = text;
+            } else {
+                const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+                Clipboard.search = text.startsWith(`${prefix} `) ? text.slice(prefix.length + 1) : "";
+            }
+            return [];
+        }
         default:
             return Apps.search(text);
         }
@@ -82,10 +106,7 @@ StyledListView {
 
     spacing: Tokens.spacing.small
     orientation: Qt.Vertical
-    // The AI answer is one tall wrapping row, so its real content height is
-    // used there; every other delegate is a fixed-height row, still capped by
-    // maxShown. ContentList clamps the whole thing to maxHeight either way.
-    implicitHeight: state === "ai" ? contentHeight : (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(Config.launcher.maxShown, count) - spacing
+    implicitHeight: state === "ai" ? contentHeight : state === "clip" ? Math.min(contentHeight, (Tokens.sizes.launcher.itemHeight + spacing) * maxVisibleRows - spacing) : (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(maxVisibleRows, count) - spacing
 
     preferredHighlightBegin: 0
     preferredHighlightEnd: height
@@ -113,6 +134,8 @@ StyledListView {
             Supergfxctl.reload();
         else if (state === "ssh")
             SSH.reload();
+        else if (state === "clip")
+            root.currentIndex = 0;
     }
 
     Component.onCompleted: displayText = search.text
@@ -161,6 +184,14 @@ StyledListView {
             }
         },
         State {
+            name: "clip"
+
+            PropertyChanges {
+                root.model: Clipboard.model
+                root.delegate: clipItem
+            }
+        },
+        State {
             name: "browser"
 
             PropertyChanges {
@@ -195,7 +226,10 @@ StyledListView {
                 value: null
             }
             ScriptAction {
-                script: root.displayText = root.search.text
+                script: {
+                    root.displayText = root.search.text;
+                    root.closingClip = false;
+                }
             }
             PropertyAction {
                 target: root
@@ -328,11 +362,33 @@ StyledListView {
     }
 
     Component {
+        id: clipItem
+
+        ClipItem {
+            list: root
+        }
+    }
+
+    Component {
         id: browserItem
 
         BrowserItem {
             list: root
         }
+    }
+
+    Connections {
+        function onModelAboutToBeReset() {
+            root.savedClipIndex = Math.max(0, root.currentIndex);
+        }
+
+        function onModelReset() {
+            if (root.count > 0)
+                root.currentIndex = Math.min(root.savedClipIndex, root.count - 1);
+        }
+
+        enabled: root.state === "clip"
+        target: Clipboard.model
     }
 
     Connections {
@@ -345,6 +401,8 @@ StyledListView {
 
     Connections {
         function onLauncherChanged() {
+            if (!root.screenState.launcher && root.state === "clip")
+                root.closingClip = true;
             root.syncDisplayText();
         }
 
