@@ -669,6 +669,38 @@ QtObject {
             page: "panels",
             path: [3],
             title: Tr.tr("Launcher"),
+            section: Tr.tr("Clipboard"),
+            label: Tr.tr("Enable clipboard history"),
+            subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("Clipboard"),
+            label: Tr.tr("Max history items"),
+            subtext: Tr.tr("Maximum number of entries kept in clipboard history")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("Clipboard"),
+            label: Tr.tr("Expire after 24 hours"),
+            subtext: Tr.tr("Automatically remove unpinned entries older than 24 hours")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("Clipboard"),
+            label: Tr.tr("Max entry size (KB)"),
+            subtext: Tr.tr("Skip storing clipboard items larger than this limit")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
             section: Tr.tr("Fuzzy search"),
             label: Tr.tr("Apps")
         },

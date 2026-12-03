@@ -8,10 +8,12 @@ qml_module(caelestia-core
         scrollgain.cpp
         toaster.cpp
         circularbuffer.cpp
+        clipboardmodel.cpp
     LIBRARIES
         Qt::Gui
         Qt::Quick
         Qt::Concurrent
+        Qt::Sql
         PkgConfig::Qalculate
 )
 target_link_libraries(caelestia-core PUBLIC caelestia-util)

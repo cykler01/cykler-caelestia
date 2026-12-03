@@ -40,7 +40,8 @@ class LauncherConfig : public settings::ObjectNode {
     // override for OpenAI-compatible ones. The provider ids and their defaults live
     // in modules/launcher/services/Ai.qml
     CONFIG_GLOBAL_PROPERTY(bool, enableAiSearch, false)
-    CONFIG_GLOBAL_PROPERTY(bool, enableClipboard, true)
+    // Clipboard history (">clip " or shortcut): off by default until opted in
+    CONFIG_GLOBAL_PROPERTY(bool, enableClipboard, false)
     CONFIG_GLOBAL_PROPERTY(int, clipboardMaxItems, 100)
     CONFIG_GLOBAL_PROPERTY(bool, clipboardExpire24h, true)
     CONFIG_GLOBAL_PROPERTY(int, clipboardMaxBytes, 524288)

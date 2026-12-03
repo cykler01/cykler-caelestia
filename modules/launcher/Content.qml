@@ -79,6 +79,15 @@ Item {
 
         placeholderText: root.screenState.launcherClipboardMode ? Tr.tr("Search clipboard history...") : Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
 
+        onTextChanged: {
+            if (!GlobalConfig.launcher.enableClipboard)
+                return;
+
+            const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+            if (text === prefix || text.startsWith(`${prefix} `))
+                Clipboard.captureTargetWindow();
+        }
+
         onAccepted: {
             const currentItem = list.currentList?.currentItem;
             if (currentItem) {
@@ -107,6 +116,12 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
+            if (list.currentList?.state === "clip" && event.key === Qt.Key_Delete && (event.modifiers & Qt.ShiftModifier)) {
+                Clipboard.clearUnpinned();
+                event.accepted = true;
+                return;
+            }
+
             // NOTE(fork): the wallpaper list is laid out horizontally, so plain left/right
             // browse it alongside up/down and the scroll wheel. This is handled through
             // onPressed rather than onLeftPressed/onRightPressed because the per-key
@@ -146,6 +161,8 @@ Item {
         }
 
         Component.onCompleted: {
+            if (root.screenState.launcherClipboardMode)
+                Clipboard.captureTargetWindow();
             forceActiveFocus();
             search.takeSearchRequest();
         }

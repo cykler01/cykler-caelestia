@@ -165,12 +165,45 @@ PageBase {
             onToggled: GlobalConfig.launcher.enableAiSearch = checked
         }
 
+        // Clipboard
+        SectionHeader {
+            text: Tr.tr("Clipboard")
+        }
+
         ToggleRow {
-            last: true
+            first: true
             text: Tr.tr("Enable clipboard history")
             subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
             checked: GlobalConfig.launcher.enableClipboard
             onToggled: GlobalConfig.launcher.enableClipboard = checked
+        }
+
+        StepperRow {
+            label: Tr.tr("Max history items")
+            subtext: Tr.tr("Maximum number of entries kept in clipboard history")
+            value: Config.launcher.clipboardMaxItems
+            from: 5
+            to: 500
+            stepSize: 5
+            onMoved: v => GlobalConfig.launcher.clipboardMaxItems = v
+        }
+
+        ToggleRow {
+            text: Tr.tr("Expire after 24 hours")
+            subtext: Tr.tr("Automatically remove unpinned entries older than 24 hours")
+            checked: Config.launcher.clipboardExpire24h
+            onToggled: GlobalConfig.launcher.clipboardExpire24h = checked
+        }
+
+        StepperRow {
+            last: true
+            label: Tr.tr("Max entry size (KB)")
+            subtext: Tr.tr("Skip storing clipboard items larger than this limit")
+            value: Math.round(Config.launcher.clipboardMaxBytes / 1024)
+            from: 1
+            to: 4096
+            stepSize: 64
+            onMoved: v => GlobalConfig.launcher.clipboardMaxBytes = v * 1024
         }
 
         // Fuzzy search

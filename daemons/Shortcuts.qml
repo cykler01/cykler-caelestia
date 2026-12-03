@@ -238,11 +238,24 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
-        // Same script the launcher's own "ocr"/"lens" action runs (see
-        // modules/launcher/services/Actions.qml), just reachable without opening the launcher first
+        // Open clipboard history directly in the launcher so auto-paste can return to the prior window
         name: "clipboard"
         description: "Toggle clipboard history popup"
-        onPressed: { if (root.hasFullscreen || !GlobalConfig.launcher.enableClipboard) return; const screenState = ShellState.forActive(); if (screenState.launcher && screenState.launcherClipboardMode) { screenState.launcher = false; return; } screenState.launcherSearchRequest = ""; screenState.launcherClipboardMode = true; screenState.launcher = true; }
+        onPressed: {
+            if (root.hasFullscreen || !GlobalConfig.launcher.enableClipboard)
+                return;
+
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && screenState.launcherClipboardMode) {
+                screenState.launcher = false;
+                return;
+            }
+
+            Clipboard.captureTargetWindow();
+            screenState.launcherSearchRequest = "";
+            screenState.launcherClipboardMode = true;
+            screenState.launcher = true;
+        }
     }
 
     // qmllint disable unresolved-type

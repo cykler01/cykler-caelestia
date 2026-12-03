@@ -17,6 +17,8 @@ StyledListView {
     required property ScreenState screenState
 
     property string displayText
+    // Latch clip mode while closing so the list does not flip back to apps mid-animation
+    property bool closingClip
 
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
@@ -26,8 +28,18 @@ StyledListView {
             displayText = search.text;
     }
 
+    function isClipPrefixText(text: string): bool {
+        if (!GlobalConfig.launcher.enableClipboard)
+            return false;
+
+        const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+        return text === prefix || text.startsWith(`${prefix} `);
+    }
+
     function stateForText(text: string): string {
-        if (screenState.launcherClipboardMode) return "clip";
+        if (screenState.launcherClipboardMode || root.closingClip || isClipPrefixText(text))
+            return "clip";
+
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}calc `))
@@ -67,7 +79,12 @@ StyledListView {
         case "browser":
             return [0];
         case "clip": {
-            if (screenState.launcherClipboardMode) { Clipboard.search = text; } else { const prefix = `${GlobalConfig.launcher.actionPrefix}clip`; Clipboard.search = text.startsWith(`${prefix} `) ? text.slice(prefix.length + 1) : ""; }
+            if (screenState.launcherClipboardMode) {
+                Clipboard.search = text;
+            } else {
+                const prefix = `${GlobalConfig.launcher.actionPrefix}clip`;
+                Clipboard.search = text.startsWith(`${prefix} `) ? text.slice(prefix.length + 1) : "";
+            }
             return [];
         }
         default:
@@ -87,10 +104,6 @@ StyledListView {
 
     spacing: Tokens.spacing.small
     orientation: Qt.Vertical
-    // The AI answer is one tall wrapping row, so its real content height is
-    // used there; every other delegate is a fixed-height row, still capped by
-    // maxShown. ContentList clamps the whole thing to maxHeight either way.
-    readonly property int maxVisibleRows: screenState.launcherClipboardMode ? Math.min(Config.launcher.maxShown, 5) : Config.launcher.maxShown
     implicitHeight: state === "ai" ? contentHeight : state === "clip" ? Math.min(contentHeight, (Tokens.sizes.launcher.itemHeight + spacing) * maxVisibleRows - spacing) : (Tokens.sizes.launcher.itemHeight + spacing) * Math.min(maxVisibleRows, count) - spacing
 
     preferredHighlightBegin: 0
@@ -209,7 +222,10 @@ StyledListView {
                 value: null
             }
             ScriptAction {
-                script: root.displayText = root.search.text
+                script: {
+                    root.displayText = root.search.text;
+                    root.closingClip = false;
+                }
             }
             PropertyAction {
                 target: root
@@ -367,6 +383,8 @@ StyledListView {
 
     Connections {
         function onLauncherChanged() {
+            if (!root.screenState.launcher && root.state === "clip")
+                root.closingClip = true;
             root.syncDisplayText();
         }
 
