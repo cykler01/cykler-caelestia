@@ -145,7 +145,7 @@ are grouped by area below; the smaller additions are listed after them.
 - **GPU modes**: switch `supergfxctl` modes from the launcher (`>gpu`, a plugin, [▶](https://cykler.dev/caelestia/demos/launcher-gpu))
 - **Settings search**: finds individual options, not just pages
 - **Window rounding, window opacity and animation speed** (*Nexus → Wallpaper & style*)
-- **Game mode**: one toggle that turns off animations, blur, gaps and mouse acceleration
+- **Game mode**: one toggle that turns off animations, blur, gaps and mouse acceleration, and pauses the shell's effects, visualisers, live wallpaper and frequent polling
 - **Bluetooth battery** in the bar's popout and as a widget
 - **Sidebar options**: full height and reveal on hover
 - **Screen recording** and a **VPN toggle** in the utilities card

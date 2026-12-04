@@ -22,6 +22,9 @@ Item {
     property string source: Wallpapers.current
     property ShaderEffectSource currentCapture: capture1
     property real transitionProgress: 1
+    // Freezes a live wallpaper without changing whether it is set to play, for game mode and
+    // Power Saver; the preview in the settings stays live
+    property bool paused
 
     onSourceChanged: {
         transitionAnim.stop();
@@ -86,7 +89,7 @@ Item {
         id: live
 
         anchors.fill: parent
-        playing: PersistentState.wallpaperPlaying
+        playing: PersistentState.wallpaperPlaying && !root.paused
         animate: false
         layer.enabled: true
 

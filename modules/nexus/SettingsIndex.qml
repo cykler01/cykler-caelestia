@@ -2590,8 +2590,8 @@ QtObject {
             path: [],
             title: Tr.tr("Power & battery"),
             section: Tr.tr("Power Saver"),
-            label: Tr.tr("Pause audio visualisers"),
-            subtext: Tr.tr("Stop audio capture for the notch, dashboard and wallpaper visualisers")
+            label: Tr.tr("Pause audio visualisers and live wallpaper"),
+            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
         },
         {
             page: "power",

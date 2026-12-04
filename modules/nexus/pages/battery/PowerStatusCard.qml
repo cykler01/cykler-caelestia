@@ -150,13 +150,19 @@ StyledRect {
         StyledText {
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.small
-            visible: PowerSaving.pauseGraph || PowerSaving.pauseVisualisers
+            visible: PowerSaving.pauseGraph || PowerSaving.pauseVisualisers || PowerSaving.pauseWallpaper
             text: {
                 const paused = [];
                 if (PowerSaving.pauseGraph)
                     paused.push(Tr.tr("performance graph"));
                 if (PowerSaving.pauseVisualisers)
                     paused.push(Tr.tr("audio visualisers"));
+                if (PowerSaving.pauseWallpaper)
+                    paused.push(Tr.tr("live wallpaper"));
+                if (PowerSaving.gameMode) {
+                    // TRANSLATORS: %1 = list of paused shell features
+                    return Tr.tr("Game mode is pausing: %1").arg(paused.join(", "));
+                }
                 // TRANSLATORS: %1 = list of paused shell features
                 return Tr.tr("Power Saver is pausing: %1").arg(paused.join(", "));
             }

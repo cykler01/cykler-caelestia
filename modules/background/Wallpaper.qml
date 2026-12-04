@@ -86,5 +86,6 @@ Item {
         id: impl
 
         anchors.fill: parent
+        paused: PowerSaving.pauseWallpaper
     }
 }

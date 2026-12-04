@@ -149,6 +149,28 @@ PageBase {
             }
         }
 
+        // Power Saver is a profile of its own, so these apply whenever it is active - picked by
+        // hand or switched to automatically - even with automatic power management off
+        SectionHeader {
+            text: Tr.tr("Power Saver")
+        }
+
+        ToggleRow {
+            first: true
+            text: Tr.tr("Pause the performance graph")
+            subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
+            checked: root.pm.pauseGraphInPowerSaver
+            onToggled: root.pm.pauseGraphInPowerSaver = checked
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Pause audio visualisers and live wallpaper")
+            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
+            checked: root.pm.pauseVisualisersInPowerSaver
+            onToggled: root.pm.pauseVisualisersInPowerSaver = checked
+        }
+
         // Everything in this block needs a battery, and only runs with automatic power
         // management on - the profile behaviours further down apply regardless of either
         ColumnLayout {
@@ -162,27 +184,6 @@ PageBase {
                 Anim {
                     type: Anim.DefaultEffects
                 }
-            }
-
-            // Power Saver
-            SectionHeader {
-                text: Tr.tr("Power Saver")
-            }
-
-            ToggleRow {
-                first: true
-                text: Tr.tr("Pause the performance graph")
-                subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
-                checked: root.pm.pauseGraphInPowerSaver
-                onToggled: root.pm.pauseGraphInPowerSaver = checked
-            }
-
-            ToggleRow {
-                last: true
-                text: Tr.tr("Pause audio visualisers")
-                subtext: Tr.tr("Stop audio capture for the notch, dashboard and wallpaper visualisers")
-                checked: root.pm.pauseVisualisersInPowerSaver
-                onToggled: root.pm.pauseVisualisersInPowerSaver = checked
             }
 
             // Plugged in: just which profile to switch to. What that profile actually does
