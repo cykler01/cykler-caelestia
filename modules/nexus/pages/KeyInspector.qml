@@ -43,6 +43,12 @@ ConnectedRect {
         const all = Keybinds.entries.filter(e => !e.prefix);
         return (q === "" ? all : all.filter(e => e.label.toLowerCase().includes(q))).slice(0, 60);
     }
+    // The shell's own shortcuts, which have no kb* variable to rebind: picking one writes a
+    // custom bind that fires the same global shortcut (see Keybinds.shellActions)
+    readonly property var shellActions: {
+        const q = root.actionQuery.trim().toLowerCase();
+        return Keybinds.shellActions.filter(a => (a.enabled ?? true) && (q === "" || a.label.toLowerCase().includes(q)));
+    }
     readonly property var apps: root.appQuery.trim() === "" ? [] : Apps.search(root.appQuery.trim()).slice(0, 12)
 
     // A desktop entry as a command line Hyprland can exec, with anything awkward quoted. The
@@ -59,9 +65,13 @@ ConnectedRect {
         if (!root.ready)
             return;
 
-        if (root.mode === "action")
-            Keybinds.addToEntry(root.actionId, root.combo);
-        else if (root.mode === "command")
+        if (root.mode === "action") {
+            const shellAction = Keybinds.shellActions.find(a => a.id === root.actionId);
+            if (shellAction)
+                Keybinds.addCustomBind(root.combo, shellAction.command);
+            else
+                Keybinds.addToEntry(root.actionId, root.combo);
+        } else if (root.mode === "command")
             Keybinds.addCustomBind(root.combo, root.command.trim());
         else
             Keybinds.addCustomBind(root.combo, root.appCommand(root.appEntry));
@@ -306,6 +316,53 @@ ConnectedRect {
                             anchors.centerIn: parent
                             text: actionChip.modelData.label
                             color: actionChip.on ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.label.small
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                Layout.topMargin: Tokens.spacing.extraSmall
+                visible: root.mode === "action" && root.shellActions.length > 0
+                text: Tr.tr("Shell shortcuts")
+                color: Colours.palette.m3outline
+                font: Tokens.font.label.small
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: root.mode === "action"
+                spacing: Tokens.spacing.extraSmall
+
+                Repeater {
+                    model: root.shellActions
+
+                    StyledRect {
+                        id: shellActionChip
+
+                        required property var modelData
+
+                        readonly property bool on: root.actionId === shellActionChip.modelData.id
+
+                        implicitWidth: shellActionLabel.implicitWidth + Tokens.padding.large * 2
+                        implicitHeight: shellActionLabel.implicitHeight + Tokens.padding.small * 2
+                        radius: Tokens.rounding.small
+                        color: shellActionChip.on ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainerHighest
+
+                        StateLayer {
+                            radius: parent.radius
+
+                            onClicked: root.actionId = shellActionChip.on ? "" : shellActionChip.modelData.id
+                        }
+
+                        StyledText {
+                            id: shellActionLabel
+
+                            anchors.centerIn: parent
+                            text: shellActionChip.modelData.label
+                            color: shellActionChip.on ? Colours.palette.m3OnPrimary : Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.label.small
                         }
                     }

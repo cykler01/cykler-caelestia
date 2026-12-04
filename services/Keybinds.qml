@@ -4,6 +4,8 @@ import "../utils/keybinds.js" as Lua
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia.Config
+import Caelestia.I18n
 import qs.utils
 
 // NOTE(fork): the keybinds of the Hyprland Lua config, for the Keybinds page in Nexus. The
@@ -42,6 +44,20 @@ Singleton {
         });
     }
     readonly property bool available: root.entries.length > 0
+
+    // Shortcuts the shell itself registers (daemons/Shortcuts.qml) rather than ones that come
+    // from variables.lua, so nothing above knows about them. Offered next to the keybinds in the
+    // key inspector; picking one writes a custom bind, since a custom bind can only run a
+    // command - `hyprctl dispatch global` fires the same global shortcut the shell listens for.
+    readonly property list<var> shellActions: [
+        {
+            id: "shell:clipboard",
+            label: Tr.tr("Clipboard history"),
+            command: "hyprctl dispatch global caelestia:clipboard",
+            // Nothing to open while the history is off, so the shortcut is not offered either
+            enabled: GlobalConfig.launcher.enableClipboard
+        },
+    ]
 
     // Arbitrary { combo, command } binds added from the settings page, on top of the fixed kb*
     // ids above - see the customBinds functions in keybinds.js for why they're parsed apart
