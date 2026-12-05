@@ -31,6 +31,9 @@ Singleton {
     // it drops to 15.
     readonly property int fps: onBattery ? 15 : 30
     readonly property int frameMs: Math.round(1000 / fps)
+    // The least time between steps of the audio-reactive visualisers. Plugged in they follow the music every
+    // frame, since anything slower reads as choppy and behind the beat; on battery they fall back to frameMs
+    readonly property int visualiserFrameMs: onBattery ? frameMs : 0
 
     // How many times slower the system readings (CPU, memory, disk, GPU, network) are polled on battery
     readonly property int pollSlowdown: onBattery ? 3 : 1

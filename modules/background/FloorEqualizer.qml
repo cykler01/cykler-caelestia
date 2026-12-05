@@ -11,8 +11,8 @@ import qs.modules.background.widgets
 
 // NOTE(fork): the floor equalizer - a large spectrum spanning the bottom edge of the screen,
 // where the wallpaper visualiser spreads across the wallpaper itself. Levels are sampled from
-// cava at the decorative rate the other visualisers use, and each bar eases between readings
-// through Behavior rather than the painted item's own smoothing.
+// cava every frame, and each bar eases towards them in step() rather than through a Behavior,
+// which restarted its whole animation on every reading and lagged the music.
 //
 // Config.background.floorEqualizer.position hangs it from the top instead ("ceiling"), and
 // .style swaps the bars for the wallpaper visualiser's wave ("wave") or just its outline
@@ -140,34 +140,73 @@ Item {
         service: PowerSaving.pauseVisualisers ? null : Audio.cava
     }
 
-    Timer {
-        interval: PowerSaving.frameMs
-        repeat: true
-        triggeredOnStart: true
+    // Stepped every frame (capped to PowerSaving.visualiserFrameMs on battery) rather than from a timer at the
+    // decorative rate: sampled at 30 a second, then eased over a few more of those ticks, the spectrum both
+    // stepped visibly and trailed the music by a good tenth of a second
+    FrameAnimation {
+        property real pending: 0
+
         running: root.visible && !PowerSaving.pauseVisualisers
 
         onTriggered: {
-            const values = Audio.cava.values;
-            const n = root.barCount;
-            // Spread across cava's bands, end to end. At the same count each lands on its own band
-            const stretch = n > 1 ? (root.sourceCount - 1) / (n - 1) : 0;
-            const next = new Array(n);
-            let loudest = 0;
-            for (let i = 0; i < n; i++) {
-                const raw = Math.min(1, Math.max(0, root.sample(values, i * stretch)));
-                // Silence is judged on the raw level, so the response curve can't change when it hides
-                loudest = Math.max(loudest, raw);
-                next[i] = Math.min(1, Math.max(0, root.shape(raw)));
-            }
+            pending += frameTime;
+            if (pending * 1000 < PowerSaving.visualiserFrameMs)
+                return;
+            const dt = Math.min(0.1, pending);
+            pending = 0;
+            root.step(dt);
+        }
+    }
+
+    // The bars' eased heights. The wave styles ease the raw levels themselves (VisualiserWave)
+    property var shown: []
+
+    function step(dt: real): void {
+        const values = Audio.cava.values;
+        const n = root.barCount;
+        // Spread across cava's bands, end to end. At the same count each lands on its own band
+        const stretch = n > 1 ? (root.sourceCount - 1) / (n - 1) : 0;
+        const next = new Array(n);
+        let loudest = 0;
+        let changed = root.levels.length !== n;
+        for (let i = 0; i < n; i++) {
+            const raw = Math.min(1, Math.max(0, root.sample(values, i * stretch)));
+            // Silence is judged on the raw level, so the response curve can't change when it hides
+            loudest = Math.max(loudest, raw);
+            next[i] = Math.min(1, Math.max(0, root.shape(raw)));
+            if (!changed && next[i] !== root.levels[i])
+                changed = true;
+        }
+        if (changed)
             root.levels = next;
 
-            if (root.colourMode === "chroma" && PowerSaving.animations)
-                root.hueShift = (root.hueShift + PowerSaving.frameMs / 20000) % 1;
-
-            if (loudest > root.silenceLevel) {
-                root.hearing = true;
-                silenceTimer.restart();
+        if (root.style === "bars") {
+            // Rates per second: quick to rise so a hit lands on the beat, slower to fall so it doesn't
+            // flicker. The smoothness setting stretches both, and 0 (or animations off) snaps
+            const snap = root.smoothness <= 0 || !PowerSaving.animations;
+            const up = snap ? 1 : 1 - Math.exp(-dt * 40 / root.smoothness);
+            const down = snap ? 1 : 1 - Math.exp(-dt * 14 / root.smoothness);
+            const prev = root.shown;
+            const eased = new Array(n);
+            let moving = prev.length !== n;
+            for (let i = 0; i < n; i++) {
+                const p = prev[i] ?? 0;
+                const t = next[i];
+                const v = p + (t - p) * (t > p ? up : down);
+                eased[i] = Math.abs(t - v) < 1e-3 ? t : v;
+                if (!moving && eased[i] !== p)
+                    moving = true;
             }
+            if (moving)
+                root.shown = eased;
+        }
+
+        if (root.colourMode === "chroma" && PowerSaving.animations)
+            root.hueShift = (root.hueShift + dt / 20) % 1;
+
+        if (loudest > root.silenceLevel) {
+            root.hearing = true;
+            silenceTimer.restart();
         }
     }
 
@@ -201,20 +240,9 @@ Item {
                     anchors.top: root.ceiling ? parent.top : undefined
                     width: parent.width
                     // A 2px floor keeps the row visible in a quiet room instead of collapsing
-                    height: Math.max(2, parent.height * (root.levels[index] ?? 0))
+                    height: Math.max(2, parent.height * (root.shown[index] ?? 0))
                     radius: root.square ? 0 : Math.min(width / 2, height / 2)
                     color: root.colourAt(root.barCount > 1 ? index / (root.barCount - 1) : 0, 0.85)
-
-                    Behavior on height {
-                        enabled: root.smoothness > 0
-
-                        Anim {
-                            type: Anim.FastSpatial
-                            // The type's own duration, stretched or shortened by the smoothness
-                            // (and still nothing with animations switched off)
-                            duration: PowerSaving.animations ? Tokens.anim.durations.expressiveFastSpatial * root.smoothness : 0
-                        }
-                    }
                 }
             }
         }

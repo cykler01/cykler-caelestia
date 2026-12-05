@@ -200,33 +200,44 @@ Item {
     implicitHeight: 110
     clip: true
 
-    // Fed at the shared decorative rate, like the card's sampling. With the analyser paused the curves
-    // hold where they are, the same as the bars do
-    Timer {
-        interval: PowerSaving.frameMs
-        repeat: true
-        triggeredOnStart: true
+    // Stepped every frame (capped to PowerSaving.visualiserFrameMs on battery): eased on a 30 a second timer,
+    // the curves both stepped and trailed the music. With the analyser paused they hold where they are
+    FrameAnimation {
+        property real pending: 0
+
         running: root.visible && !PowerSaving.pauseVisualisers
 
         onTriggered: {
+            pending += frameTime;
+            if (pending * 1000 < PowerSaving.visualiserFrameMs)
+                return;
+            const dt = Math.min(0.1, pending);
+            pending = 0;
+
             const n = root.barCount;
-            // Each rate is the share of the gap closed per tick. Raised to 1 / smoothing, so twice
-            // the smoothing takes twice as many ticks to close the same share
-            const ease = k => root.smoothing <= 0 ? 1 : 1 - Math.pow(1 - k, 1 / root.smoothing);
-            const kf = ease(0.45);
-            const kb = ease(0.12);
+            // Rates per second, divided by the smoothing so twice the smoothing takes twice as long to
+            // close the same share of the gap. The front follows closely; the back lags on purpose
+            const ease = rate => root.smoothing <= 0 ? 1 : 1 - Math.exp(-dt * rate / root.smoothing);
+            const kf = ease(30);
+            const kb = ease(3.8);
             const f = new Array(n);
             const b = new Array(n);
+            let moving = root.front.length !== n || root.back.length !== n;
             // A small floor, so a quiet room leaves a low swell along the bottom rather than nothing
             for (let i = 0; i < n; i++) {
                 const target = Math.max(0.03, root.levels[i] ?? 0);
                 const pf = root.front[i] ?? 0;
                 const pb = root.back[i] ?? 0;
-                f[i] = pf + (target - pf) * kf;
-                b[i] = pb + (target * 1.08 - pb) * kb;
+                f[i] = Math.abs(target - pf) < 1e-3 ? target : pf + (target - pf) * kf;
+                b[i] = Math.abs(target * 1.08 - pb) < 1e-3 ? target * 1.08 : pb + (target * 1.08 - pb) * kb;
+                if (!moving && (f[i] !== pf || b[i] !== pb))
+                    moving = true;
             }
-            root.front = f;
-            root.back = b;
+            // Left alone at rest, so a settled wave isn't rebuilt every frame
+            if (moving) {
+                root.front = f;
+                root.back = b;
+            }
         }
     }
 

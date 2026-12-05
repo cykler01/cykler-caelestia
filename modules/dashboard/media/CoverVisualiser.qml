@@ -28,8 +28,8 @@ Item {
     readonly property int barCount: GlobalConfig.services.visualiserBars
     // The bars read these snapshots rather than the analyser and the cover's rotation directly. Reading those
     // straight made every bar recompute (and the whole ring be rebuilt) on each analyser update and on every frame
-    // of the cover's spin; the timer refreshes the levels at the shared decorative rate, and the edge distances only
-    // when the cover has turned far enough for them to differ.
+    // of the cover's spin; the frame step below eases the levels, and the edge distances only change when the cover
+    // has turned far enough for them to differ.
 
     property var levels: Array(barCount).fill(1e-2)
 
@@ -49,20 +49,40 @@ Item {
         edges = next;
     }
 
-    Timer {
-        interval: PowerSaving.frameMs
-        repeat: true
-        triggeredOnStart: true
+    // Stepped every frame (capped to PowerSaving.visualiserFrameMs on battery). Set straight from cava at 30 a
+    // second, the ring jumped between readings and trailed the music; now each bar eases towards the latest
+    // reading, quick to rise and slower to fall, and the levels are only reassigned while something moves
+    FrameAnimation {
+        property real pending: 0
+
         running: root.visible
+
         onTriggered: {
+            pending += frameTime;
+            if (pending * 1000 < PowerSaving.visualiserFrameMs)
+                return;
+            const dt = Math.min(0.1, pending);
+            pending = 0;
+
             root.refreshEdges();
 
             const live = !PowerSaving.pauseVisualisers && PowerSaving.animations;
             const values = Audio.cava.values;
+            const up = 1 - Math.exp(-dt * 40);
+            const down = 1 - Math.exp(-dt * 14);
+            const prev = root.levels;
             const next = new Array(root.barCount);
-            for (let i = 0; i < root.barCount; i++)
-                next[i] = live ? Math.max(1e-2, Math.min(1, values[i] ?? 0)) : 1e-2;
-            root.levels = next;
+            let moving = prev.length !== root.barCount;
+            for (let i = 0; i < root.barCount; i++) {
+                const target = live ? Math.max(1e-2, Math.min(1, values[i] ?? 0)) : 1e-2;
+                const p = prev[i] ?? 1e-2;
+                const v = p + (target - p) * (target > p ? up : down);
+                next[i] = Math.abs(target - v) < 1e-3 ? target : v;
+                if (!moving && next[i] !== p)
+                    moving = true;
+            }
+            if (moving)
+                root.levels = next;
         }
     }
 

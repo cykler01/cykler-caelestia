@@ -58,7 +58,7 @@ WidgetCard {
         // decorative rate. The painted bars smooth themselves, and holding each reading for two or three
         // frames made the mirrored variant step at the analyser's rate under an easing that runs every
         // frame: the bars visibly ticked rather than flowed, next to a row that moved continuously
-        interval: visualiser.mirrored || visualiser.style === "wide" ? 16 : PowerSaving.frameMs
+        interval: visualiser.mirrored || visualiser.style !== "" ? 16 : PowerSaving.frameMs
         repeat: true
         triggeredOnStart: true
         running: visualiser.visible && !PowerSaving.pauseVisualisers
