@@ -14,8 +14,9 @@ import qs.utils
 // for a single settings page the tiles are laid out by hand: it is a grid of 256px Images at
 // whole-number offsets, which is all a slippy map is.
 //
-// Zoom is capped deliberately low. Picking the town the weather comes from does not need street
-// level detail, and every zoom step doubles the tiles asked of a volunteer-run tile server.
+// Zoom stops at 16, close enough to pick out streets and find a small village, and short of the
+// building level OpenStreetMap goes on to: every step doubles the tiles asked of a volunteer-run
+// tile server, and the weather for one street is the weather for the next.
 //
 // The tiles are downloaded by assets/fetch-tile.sh rather than loaded straight into the Images,
 // because OpenStreetMap's usage policy wants a User-Agent naming the application and Qt's image
@@ -36,7 +37,7 @@ Item {
     property int zoom: 9
 
     readonly property int minZoom: 2
-    readonly property int maxZoom: 12
+    readonly property int maxZoom: 16
     readonly property int tileSize: 256
 
     // The pin, in degrees. Negative latitude is a valid place, so a separate flag says whether one
