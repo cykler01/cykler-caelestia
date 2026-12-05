@@ -60,6 +60,7 @@ public:
     explicit ConfigRoot(const QString& path, ConfigRoot* fallback = nullptr, QObject* parent = nullptr);
 
     [[nodiscard]] const FontTokens* fontTokens() const;
+    [[nodiscard]] FontTokens* mutableFontTokens() const;
 
 private:
     // Binds computed values to the global token base values

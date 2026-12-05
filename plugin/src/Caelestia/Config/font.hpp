@@ -136,6 +136,8 @@ public:
     explicit FontTokens(QObject* parent = nullptr);
 
     void bindFont(AppearanceFont* font);
+    // NOTE(fork): the shell-wide size for this screen (Tokens' ShellScale), on top of the font scale. Runtime only
+    void setShellScale(qreal scale);
 
     [[nodiscard]] FontStyle* headline() const;
     [[nodiscard]] FontStyle* title() const;
@@ -155,6 +157,7 @@ private:
     void rebuildScale();
 
     AppearanceFont* m_font = nullptr;
+    qreal m_shellScale = 1;
     FontStyle* m_headline;
     FontStyle* m_title;
     FontStyle* m_body;

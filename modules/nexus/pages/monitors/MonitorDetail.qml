@@ -12,6 +12,7 @@ PageBase {
     id: root
 
     readonly property var mon: nState.selectedMonitor
+    readonly property real shellScale: mon ? (GlobalConfig.forScreen(mon.name).appearance.shellScale ?? 0) : 0
     readonly property var brightnessMon: mon ? Brightness.getMonitor(mon.name) : null
 
     readonly property string currentResolution: mon ? Monitors.modeResolution(mon) : ""
@@ -366,6 +367,40 @@ PageBase {
                 const idx = root.scaleItems.indexOf(item);
                 if (idx >= 0 && root.mon)
                     Monitors.setScale(root.mon.name, root.scaleValues[idx]);
+            }
+        }
+
+        // NOTE(fork): the shell's own size on this display, apart from the scale above that every app follows.
+        // Stored per display (appearance.shellScale in its monitor config), 0 meaning pick it from the resolution
+        ToggleRow {
+            Layout.fillWidth: true
+            visible: !root.isDisabled && !!root.mon
+            // SEARCH: shell size ui bar panel smaller bigger 1080p automatic auto scale
+            text: qsTr("Automatic shell size")
+            subtext: qsTr("Size the shell to fit the resolution (%1% here)").arg(Math.round(Tokens.autoShellScaleFor(root.mon?.name ?? "") * 100))
+            font: Tokens.font.body.medium
+            horizontalPadding: Tokens.padding.largeIncreased
+            checked: root.shellScale <= 0
+            onToggled: {
+                if (root.mon)
+                    GlobalConfig.forScreen(root.mon.name).appearance.shellScale = checked ? 0 : Math.round(Tokens.autoShellScaleFor(root.mon.name) * 20) / 20;
+            }
+        }
+
+        SliderRow {
+            Layout.fillWidth: true
+            visible: !root.isDisabled && !!root.mon && root.shellScale > 0
+            icon: "format_size"
+            // SEARCH: shell size ui bar panel smaller bigger scale
+            label: qsTr("Shell size")
+            valueLabel: `${Math.round(root.shellScale * 100)}%`
+            value: root.shellScale
+            from: 0.7
+            to: 1.3
+            stepSize: 0.05
+            onMoved: v => {
+                if (root.mon)
+                    GlobalConfig.forScreen(root.mon.name).appearance.shellScale = Math.round(v * 20) / 20;
             }
         }
 

@@ -256,8 +256,15 @@ void FontTokens::bindFont(AppearanceFont* font) {
     emit workspacesChanged();
 }
 
+void FontTokens::setShellScale(qreal scale) {
+    if (qFuzzyCompare(m_shellScale, scale))
+        return;
+    m_shellScale = scale;
+    rebuildScale();
+}
+
 void FontTokens::rebuildScale() {
-    const qreal s = m_font ? m_font->scale() : 1;
+    const qreal s = (m_font ? m_font->scale() : 1) * m_shellScale;
     m_headline->setScale(s);
     m_title->setScale(s);
     m_body->setScale(s);

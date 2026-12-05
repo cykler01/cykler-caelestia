@@ -45,10 +45,14 @@ public:
     [[nodiscard]] int extraExtraLarge() const;
     [[nodiscard]] int full() const;
 
+    // NOTE(fork): the shell-wide size for this screen (Tokens' ShellScale), on top of the scale above. Runtime only
+    void setShellScale(qreal scale);
+
 signals:
     void valuesChanged();
 
 private:
+    qreal m_shellScale = 1;
     RoundingTokens* m_tokens = nullptr;
 };
 
@@ -78,10 +82,14 @@ public:
     [[nodiscard]] int extraLargeIncreased() const;
     [[nodiscard]] int extraExtraLarge() const;
 
+    // NOTE(fork): the shell-wide size for this screen (Tokens' ShellScale), on top of the scale above. Runtime only
+    void setShellScale(qreal scale);
+
 signals:
     void valuesChanged();
 
 private:
+    qreal m_shellScale = 1;
     SpacingTokens* m_tokens = nullptr;
 };
 
@@ -111,10 +119,14 @@ public:
     [[nodiscard]] int extraLargeIncreased() const;
     [[nodiscard]] int extraExtraLarge() const;
 
+    // NOTE(fork): the shell-wide size for this screen (Tokens' ShellScale), on top of the scale above. Runtime only
+    void setShellScale(qreal scale);
+
 signals:
     void valuesChanged();
 
 private:
+    qreal m_shellScale = 1;
     PaddingTokens* m_tokens = nullptr;
 };
 
@@ -274,6 +286,9 @@ class AppearanceConfig : public settings::ObjectNode {
     CONFIG_NODE(AppearanceConfig, settings::ObjectNode)
 
     CONFIG_PROPERTY(qreal, deformScale, 1)
+    // NOTE(fork): how big the whole shell is drawn on this screen - fonts, padding, spacing, rounding and panel
+    // sizes together. 0 picks it from the screen's height, so a 1080p screen gets a smaller shell than a 1440p one
+    CONFIG_PROPERTY(qreal, shellScale, 0)
     CONFIG_SUBOBJECT(AppearanceRounding, rounding)
     CONFIG_SUBOBJECT(AppearanceSpacing, spacing)
     CONFIG_SUBOBJECT(AppearancePadding, padding)

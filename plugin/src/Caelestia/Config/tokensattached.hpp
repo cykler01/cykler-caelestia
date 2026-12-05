@@ -6,6 +6,7 @@
 
 #include "anim.hpp"
 #include "rootnodes.hpp"
+#include "scaledsizes.hpp"
 
 namespace caelestia::shell::config {
 
@@ -22,7 +23,7 @@ class Tokens : public QQuickAttachedPropertyPropagator, public QQmlParserStatus 
     Q_PROPERTY(const caelestia::shell::config::AppearancePadding* padding READ padding NOTIFY sourceChanged)
     Q_PROPERTY(
         const caelestia::shell::config::AppearanceTransparency* transparency READ transparency NOTIFY sourceChanged)
-    Q_PROPERTY(const caelestia::shell::config::SizeTokens* sizes READ sizes NOTIFY sourceChanged)
+    Q_PROPERTY(const caelestia::shell::config::ScaledSizes* sizes READ sizes NOTIFY sourceChanged)
     Q_PROPERTY(const caelestia::shell::config::FontTokens* font READ font NOTIFY sourceChanged)
     Q_PROPERTY(const caelestia::shell::config::AnimTokens* anim READ anim CONSTANT)
 
@@ -37,11 +38,14 @@ public:
     [[nodiscard]] const AppearancePadding* padding() const;
     [[nodiscard]] static const AppearanceTransparency* transparency();
 
-    [[nodiscard]] const SizeTokens* sizes() const;
+    [[nodiscard]] const ScaledSizes* sizes() const;
     [[nodiscard]] const FontTokens* font() const;
     [[nodiscard]] static const AnimTokens* anim();
 
     [[nodiscard]] Q_INVOKABLE static caelestia::shell::config::TokensRoot* forScreen(const QString& screen);
+    // NOTE(fork): the shell scale a screen is drawn at, and what it would be with appearance.shellScale on auto
+    [[nodiscard]] Q_INVOKABLE static qreal shellScaleFor(const QString& screen);
+    [[nodiscard]] Q_INVOKABLE static qreal autoShellScaleFor(const QString& screen);
 
     static Tokens* qmlAttachedProperties(QObject* object);
 
@@ -62,6 +66,7 @@ private:
     QString m_screen;
     ConfigRoot* m_config = nullptr;
     TokensRoot* m_tokens = nullptr;
+    ShellScale* m_shellScale = nullptr;
 };
 
 } // namespace caelestia::shell::config

@@ -64,6 +64,10 @@ const FontTokens* ConfigRoot::fontTokens() const {
     return m_fontTokens;
 }
 
+FontTokens* ConfigRoot::mutableFontTokens() const {
+    return m_fontTokens;
+}
+
 void ConfigRoot::bindTokens() {
     const auto* tokens = TokensSingleton::instance()->appearance();
     m_appearance->rounding()->bindTokens(tokens->rounding());

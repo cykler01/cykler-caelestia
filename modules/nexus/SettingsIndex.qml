@@ -2338,6 +2338,24 @@ QtObject {
             path: [],
             title: Tr.tr("Displays"),
             section: Tr.tr("Configuration"),
+            label: Tr.tr("Automatic shell size"),
+            subtext: Tr.tr("Size the shell to fit the resolution"),
+            keywords: "shell size ui bar panel smaller bigger 1080p automatic auto scale"
+        },
+        {
+            page: "display",
+            path: [],
+            title: Tr.tr("Displays"),
+            section: Tr.tr("Configuration"),
+            label: Tr.tr("Shell size"),
+            subtext: Tr.tr("How big the shell is drawn on this display"),
+            keywords: "shell size ui bar panel smaller bigger scale"
+        },
+        {
+            page: "display",
+            path: [],
+            title: Tr.tr("Displays"),
+            section: Tr.tr("Configuration"),
             label: Tr.tr("Refresh rate"),
             keywords: "hz hertz frequency vrr"
         },

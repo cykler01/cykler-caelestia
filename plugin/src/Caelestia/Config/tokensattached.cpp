@@ -42,9 +42,11 @@ void Tokens::inheritScreen(const QString& screen) {
     if (m_screen.isEmpty()) {
         m_config = nullptr;
         m_tokens = nullptr;
+        m_shellScale = nullptr;
     } else {
         m_config = ConfigSingleton::instance()->forScreen(m_screen);
         m_tokens = TokensSingleton::instance()->forScreen(m_screen);
+        m_shellScale = ShellScale::forScreen(m_screen);
     }
 
     propagateScreen();
@@ -84,12 +86,12 @@ const AppearanceTransparency* Tokens::transparency() {
     return ConfigSingleton::instance()->appearance()->transparency(); // Transparency is always global
 }
 
-const SizeTokens* Tokens::sizes() const {
-    if (m_tokens)
-        return m_tokens->sizes();
+const ScaledSizes* Tokens::sizes() const {
+    if (m_shellScale)
+        return m_shellScale->sizes();
     if ((m_complete || !qobject_cast<QQuickItem*>(parent())) && parent())
         qCWarning(lcConfig, "Tokens.sizes accessed without a screen set on %s", parent()->metaObject()->className());
-    return TokensSingleton::instance()->sizes();
+    return ShellScale::globalSizes();
 }
 
 const FontTokens* Tokens::font() const {
@@ -102,6 +104,14 @@ const AnimTokens* Tokens::anim() {
 
 TokensRoot* Tokens::forScreen(const QString& screen) {
     return TokensSingleton::instance()->forScreen(screen);
+}
+
+qreal Tokens::shellScaleFor(const QString& screen) {
+    return ShellScale::forScreen(screen)->scale();
+}
+
+qreal Tokens::autoShellScaleFor(const QString& screen) {
+    return ShellScale::autoFor(screen);
 }
 
 Tokens* Tokens::qmlAttachedProperties(QObject* object) {
