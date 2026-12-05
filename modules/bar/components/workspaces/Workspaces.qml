@@ -249,7 +249,10 @@ ClipRect {
                 // The handler reads in the strip's coordinates, the list itself is inset from them
                 const local = workspaces.mapFromItem(strip, point.position.x, point.position.y);
                 const item = workspaces.itemAt(local.x, local.y) as Workspace;
-                root.hoveredWs = item?.ws ?? "";
+                // The spacing between workspaces holds no item; keeping the last one there stops
+                // the pill snapping back to the active workspace on every crossing
+                if (item)
+                    root.hoveredWs = item.ws;
             }
         }
     }
