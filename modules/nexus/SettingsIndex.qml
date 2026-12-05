@@ -302,6 +302,15 @@ QtObject {
             page: "panels",
             path: [],
             title: Tr.tr("Panels"),
+            section: Tr.tr("Frame"),
+            label: Tr.tr("Unread dot"),
+            subtext: Tr.tr("A dot in the frame's top-right corner while there are notifications you haven't seen"),
+            keywords: "unread notification dot badge corner frame border"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
             section: Tr.tr("Wallpaper"),
             label: Tr.tr("Floor equalizer"),
             subtext: Tr.tr("A large audio spectrum across the bottom of the screen"),

@@ -14,6 +14,9 @@ class BorderConfig : public settings::ObjectNode {
     // Nexus keeps the two in step when the radius is changed there
     CONFIG_PROPERTY(int, rounding, 30)
     CONFIG_PROPERTY(int, smoothing, 20)
+    // NOTE(fork): a little dot in the frame's top-right corner while there are notifications you
+    // haven't opened the sidebar to see, like a watch face's unread dot
+    CONFIG_PROPERTY(bool, notifBadge, false)
 
     Q_PROPERTY(int minThickness READ minThickness CONSTANT)
     Q_PROPERTY(int clampedThickness READ clampedThickness NOTIFY thicknessChanged)
