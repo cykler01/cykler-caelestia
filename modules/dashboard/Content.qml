@@ -161,7 +161,7 @@ Item {
             Component {
                 id: dashComponent
 
-                Dash {
+                DashGrid {
                     screenState: root.screenState
                     facePicker: root.facePicker
                 }

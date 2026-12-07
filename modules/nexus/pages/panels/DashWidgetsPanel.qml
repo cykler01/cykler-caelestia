@@ -7,49 +7,14 @@ import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.modules.dashboard
 import qs.modules.nexus.common
 
-// Settings > Panels > Dashboard > Widgets: arranges the cards on the dashboard's home page
+// Settings > Panels > Dashboard > Widgets. The home page is a grid of tiles edited right on the
+// dashboard (modules/dashboard/DashGrid.qml); this only says how, and keeps the grid's size and a
+// way back to the default layout
 PageBase {
     id: root
-
-    readonly property var widgetNames: ({
-            weather: Tr.tr("Weather"),
-            clock: Tr.tr("Clock"),
-            profile: Tr.tr("Profile"),
-            calendar: Tr.tr("Calendar"),
-            events: Tr.tr("Calendar events"),
-            day: Tr.tr("Day progress"),
-            resources: Tr.tr("Resources"),
-            media: Tr.tr("Media")
-        })
-
-    readonly property var widgetIcons: ({
-            weather: "partly_cloudy_day",
-            clock: "schedule",
-            profile: "account_circle",
-            calendar: "calendar_month",
-            events: "event",
-            day: "timelapse",
-            resources: "monitoring",
-            media: "music_note"
-        })
-
-    // Mirrors the C++ defaults in dashboardconfig.hpp, for the reset button below
-    readonly property var defaults: ({
-            weather: "top",
-            profile: "top",
-            clock: "bottom",
-            calendar: "bottom",
-            resources: "bottom",
-            media: "right"
-        })
-
-    // Where a card goes when added back that is not on the page by default
-    readonly property var addZones: ({
-            events: "right",
-            day: "top"
-        })
 
     title: Tr.tr("Widgets")
     isSubPage: true
@@ -65,74 +30,70 @@ PageBase {
             text: Tr.tr("Layout")
         }
 
-        StyledText {
+        ConnectedRect {
             Layout.fillWidth: true
-            Layout.bottomMargin: Tokens.spacing.small
-            text: Tr.tr("This is the real page, just smaller. Drag a card into the row or column it should be in, or along a row to reorder it. Hover a card for the button that takes it off the page.")
-            color: Colours.palette.m3outline
-            font: Tokens.font.label.small
-            wrapMode: Text.WordWrap
-        }
+            first: true
+            last: true
+            implicitHeight: hint.implicitHeight + Tokens.padding.large * 2
 
-        DashPreview {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.small
-            Layout.bottomMargin: Tokens.spacing.medium
-            list: GlobalConfig.dashboard.widgets
-            names: root.widgetNames
-            icons: root.widgetIcons
-            nState: root.nState
-        }
+            RowLayout {
+                id: hint
 
-        TextButton {
-            Layout.alignment: Qt.AlignRight
-            text: Tr.tr("Reset layout")
-            type: TextButton.Tonal
-            onClicked: {
-                const list = GlobalConfig.dashboard.widgets;
-                for (const id in root.defaults) {
-                    const index = list.values.findIndex(e => e.id === id);
-                    if (index < 0)
-                        // Taken off the page entirely - put it back where it started
-                        list.insert({
-                            id: id,
-                            enabled: true,
-                            zone: root.defaults[id]
-                        });
-                    else
-                        list.at(index).zone = root.defaults[id];
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: Tokens.padding.large
+                spacing: Tokens.spacing.medium
+
+                MaterialIcon {
+                    text: "touch_app"
+                    color: Colours.palette.m3primary
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Tr.tr("Edit the home page right on the dashboard: hold any tile, or press the pencil on the shortcuts tile. Drag tiles to move them, drag a corner to resize, and drag new cards, quick toggles, sliders and widgets in from the tray underneath.")
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
                 }
             }
         }
 
-        DialogSelectButton {
-            rootParent: root.flickable
-            // Nothing connects to this button's top edge — the reset button
-            // above it is a right-aligned pill, not a row in the group — so it
-            // is the start of its own group and takes the full outer radius.
-            // Left unset it defaults to false and renders a 4px top with a 28px
-            // bottom, which reads as a row torn off the list above it.
+        SectionHeader {
+            text: Tr.tr("Grid")
+        }
+
+        StepperRow {
             first: true
-            icon: "add"
-            label: Tr.tr("Add widget")
-            header: Tr.tr("Add a widget")
-            acceptLabel: Tr.trCtx("Add", "button")
+            // SEARCH: grid width cells across dashboard
+            label: Tr.tr("Columns")
+            subtext: Tr.tr("How many cells across the home page is")
+            value: Config.dashboard.gridColumns
+            from: Math.max(4, ...Config.dashboard.grid.values.map(e => e.x + e.w))
+            to: 16
+            stepSize: 1
+            onMoved: v => GlobalConfig.dashboard.gridColumns = Math.round(v)
+        }
 
-            // Only widgets that aren't on the page already
-            model: Object.keys(root.widgetNames).filter(id => !GlobalConfig.dashboard.widgets.values.some(e => e.id === id)).map(id => ({
-                        id: id,
-                        label: root.widgetNames[id]
-                    }))
+        StepperRow {
+            last: true
+            // SEARCH: grid height cells down dashboard
+            label: Tr.tr("Rows")
+            subtext: Tr.tr("How many cells down the home page is")
+            value: Config.dashboard.gridRows
+            from: Math.max(2, ...Config.dashboard.grid.values.map(e => e.y + e.h))
+            to: 12
+            stepSize: 1
+            onMoved: v => GlobalConfig.dashboard.gridRows = Math.round(v)
+        }
 
-            onAccepted: {
-                if (!selectedItem)
-                    return;
-                GlobalConfig.dashboard.widgets.insert({
-                    id: selectedItem,
-                    enabled: true,
-                    zone: root.defaults[selectedItem] ?? root.addZones[selectedItem] ?? "top"
-                });
-            }
+        TextButton {
+            Layout.alignment: Qt.AlignRight
+            Layout.topMargin: Tokens.spacing.medium
+            text: Tr.tr("Reset layout")
+            type: TextButton.Tonal
+            onClicked: DashTiles.resetLayout()
         }
     }
 }
