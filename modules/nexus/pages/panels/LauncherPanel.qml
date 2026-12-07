@@ -6,7 +6,6 @@ import Caelestia.Config
 import Caelestia.I18n
 import qs.components.controls
 import qs.modules.nexus
-import qs.modules.launcher.services
 import qs.modules.nexus.common
 
 PageBase {
@@ -22,20 +21,6 @@ PageBase {
         Tr.trCtx("Top", "panel edge"),
         Tr.trCtx("Bottom", "panel edge")
     ]
-
-    // The AI services Ai.qml can ask, offered in the order it lists them so the
-    // stored provider id is all the rest of the shell has to know. The entries are
-    // made from Ai.providers rather than written out here, so a provider added
-    // there shows up without touching this page
-    readonly property Component providerItem: Component {
-        MenuItem {}
-    }
-
-    readonly property list<MenuItem> providerItems: Ai.providers.map(p => root.providerItem.createObject(root, {
-            text: p.name,
-            icon: p.icon,
-            value: p.id
-        }))
 
     title: Tr.tr("Launcher")
     isSubPage: true
@@ -151,18 +136,11 @@ PageBase {
         }
 
         ToggleRow {
+            last: true
             text: Tr.tr("Enable dangerous actions")
             subtext: Tr.tr("Allow actions that shut down or log out")
             checked: GlobalConfig.launcher.enableDangerousActions
             onToggled: GlobalConfig.launcher.enableDangerousActions = checked
-        }
-
-        ToggleRow {
-            last: true
-            text: Tr.tr("Enable AI search")
-            subtext: Tr.tr("Ask the configured AI service questions from the launcher with the AI action")
-            checked: GlobalConfig.launcher.enableAiSearch
-            onToggled: GlobalConfig.launcher.enableAiSearch = checked
         }
 
         // Clipboard
@@ -232,46 +210,6 @@ PageBase {
             text: Tr.tr("Wallpapers")
             checked: GlobalConfig.launcher.useFuzzy.wallpapers
             onToggled: GlobalConfig.launcher.useFuzzy.wallpapers = checked
-        }
-
-        // AI search
-        SectionHeader {
-            text: Tr.tr("AI search")
-        }
-
-        SelectRow {
-            first: true
-            label: Tr.tr("Provider")
-            subtext: Tr.tr("Which AI service the launcher asks")
-            menuItems: root.providerItems
-            active: root.providerItems.find(i => i.value === Config.launcher.aiProvider) ?? root.providerItems[0]
-            fallbackIcon: "smart_toy"
-            onSelected: item => GlobalConfig.launcher.aiProvider = item.value
-        }
-
-        TextFieldRow {
-            // SEARCH: token secret openai anthropic
-            label: Tr.tr("API key")
-            subtext: Ai.provider.key ? Tr.tr("Key for %1").arg(Ai.provider.name) : Tr.tr("%1 needs no key").arg(Ai.provider.name)
-            value: GlobalConfig.launcher.aiApiKey
-            onEditingFinished: value => GlobalConfig.launcher.aiApiKey = value.trim()
-        }
-
-        TextFieldRow {
-            label: Tr.tr("Model")
-            subtext: Ai.provider.defaultModel ? Tr.tr("Model to ask; empty uses %1").arg(Ai.provider.defaultModel) : Tr.tr("Model to ask, which this provider needs you to name")
-            placeholderText: Ai.provider.defaultModel
-            value: GlobalConfig.launcher.aiModel
-            onEditingFinished: value => GlobalConfig.launcher.aiModel = value.trim()
-        }
-
-        TextFieldRow {
-            last: true
-            label: Tr.tr("Base URL")
-            subtext: Ai.provider.baseUrl ? Tr.tr("Leave empty to use %1").arg(Ai.provider.baseUrl) : Tr.tr("API endpoint for an OpenAI-compatible service")
-            placeholderText: Ai.provider.baseUrl
-            value: GlobalConfig.launcher.aiBaseUrl
-            onEditingFinished: value => GlobalConfig.launcher.aiBaseUrl = value.trim()
         }
     }
 }

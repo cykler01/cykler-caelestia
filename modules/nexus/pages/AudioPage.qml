@@ -227,35 +227,5 @@ PageBase {
             enabled: GlobalConfig.services.soundEffects.enabled
             onToggled: GlobalConfig.services.soundEffects.screenRecord = checked
         }
-
-        // Equalizer
-        SectionHeader {
-            text: Tr.tr("Equalizer")
-        }
-
-        // Off by default on purpose: it routes all audio through a PipeWire filter chain, which
-        // is not something an update should do to somebody's sound without being asked
-        ToggleRow {
-            first: true
-            last: true
-            // SEARCH: eq equaliser bass treble
-            text: Tr.tr("System-wide equalizer")
-            subtext: Tr.tr("Filter everything playing through a ten band equalizer, tuned in the media tab")
-            checked: GlobalConfig.services.equalizer
-            onToggled: GlobalConfig.services.equalizer = checked
-        }
-
-        // Switching it on before the filter chain is loaded does nothing audible, so say so here
-        // rather than leaving a switch that looks broken
-        StyledText {
-            Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.extraSmall
-            Layout.leftMargin: Tokens.padding.small
-            visible: GlobalConfig.services.equalizer && !Equalizer.available
-            text: Tr.tr("PipeWire hasn't loaded the filter chain yet — copy assets/pipewire/caelestia-eq.conf to ~/.config/pipewire/pipewire.conf.d and restart PipeWire.")
-            color: Colours.palette.m3error
-            font: Tokens.font.label.small
-            wrapMode: Text.WordWrap
-        }
     }
 }

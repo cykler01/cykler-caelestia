@@ -91,7 +91,7 @@ are grouped by area below; the smaller additions are listed after them.
 | **Music player & library** | Play your local music in the shell, with a queue and library browser | *Notif popout → Library* | [▶](https://cykler.dev/caelestia/demos/media-player) |
 | **Per-app volume** | Set each app's volume on its own | *Dashboard → Media*, *Nexus → Audio* | [▶](https://cykler.dev/caelestia/demos/per-app-volume) |
 | **Play on several devices** | Play through several outputs at once, like speakers and a headset | *Nexus → Audio*, bar audio popout | [▶](https://cykler.dev/caelestia/demos/multiple-outputs) |
-| **System-wide equalizer** | A ten-band equalizer with presets for everything you hear | *Nexus → Audio* | [▶](https://cykler.dev/caelestia/demos/equalizer) |
+| **System-wide equalizer** | A ten-band equalizer with presets for everything you hear | *Nexus → Plugins* | [▶](https://cykler.dev/caelestia/demos/equalizer) |
 | **Floor & ceiling visualiser** | A spectrum along the bottom or top of the screen, with styles, colours and response curves | *Nexus → Panels* | [▶](https://cykler.dev/caelestia/demos/floor-visualiser) |
 
 ### Notifications
@@ -107,7 +107,7 @@ are grouped by area below; the smaller additions are listed after them.
 |---|---|---|---|
 | **To-do list** | Several lists with deadlines and reminders | *Notif popout → To-do* | [▶](https://cykler.dev/caelestia/demos/launcher-todo) |
 | **Notepad** | Plain-text notes in a folder of your choice, saved as you type | *Notif popout → Notepad* | [▶](https://cykler.dev/caelestia/demos/notepad) |
-| **AI search & chat** | Ask from the launcher or chat in the sidebar, with Gemini, OpenAI, Anthropic, Ollama and more | Launcher `>ai`, *Sidebar* | [▶](https://cykler.dev/caelestia/demos/launcher-ai) |
+| **AI search & chat** | Ask from the launcher or chat in the sidebar, with Gemini, OpenAI, Anthropic, Ollama and more | *Nexus → Plugins*, then launcher `>ai` and *Sidebar* | [▶](https://cykler.dev/caelestia/demos/launcher-ai) |
 | **Timers, stopwatch & alarms** | A countdown, a stopwatch with laps and alarms that ring with the panel shut | *Utilities → Timer* | [▶](https://cykler.dev/caelestia/demos/timer) |
 | **SSH hosts** | Connect to a host from your `~/.ssh/config` | Launcher `>ssh` | [▶](https://cykler.dev/caelestia/demos/launcher-ssh) |
 | **Clipboard history** | Search recent copies and paste one into the window you came from | Launcher `>clip` (off by default) | [▶](https://cykler.dev/caelestia/demos/clipboard-history) |
@@ -117,7 +117,7 @@ are grouped by area below; the smaller additions are listed after them.
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
 | **Wi-Fi & Bluetooth device map** | Nearby networks and devices as a solar system; click one to connect or pair | *Nexus → Network / Connected devices* | [▶](https://cykler.dev/caelestia/demos/nearby-map) |
-| **Phone integration** | Send files, browse storage and mirror the screen of an Android phone over KDE Connect | *Utilities card* | [▶](https://cykler.dev/caelestia/demos/phone-integration) |
+| **Phone integration** | Send files, browse storage and mirror the screen of an Android phone over KDE Connect | *Nexus → Plugins*, then *Utilities card* | [▶](https://cykler.dev/caelestia/demos/phone-integration) |
 | **Displays page** | Arrange monitors and set resolution, refresh rate and scale, with automatic revert | *Nexus → Displays* | [▶](https://cykler.dev/caelestia/demos/displays) |
 | **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
 | **Input settings** | Mouse and touchpad speed, scrolling and acceleration | *Nexus → Input* | [▶](https://cykler.dev/caelestia/demos/input) |

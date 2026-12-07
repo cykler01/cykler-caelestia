@@ -88,7 +88,7 @@ Singleton {
             return false;
 
         if (!Ai.configured) {
-            root.errorText = Ai.provider.key ? Tr.tr("Set an API key for %1 in the Launcher settings").arg(Ai.provider.name) : Tr.tr("Set up an AI provider in the Launcher settings");
+            root.errorText = Ai.provider.key ? Tr.tr("Set an API key for %1 in Nexus → Plugins → AI search & chat").arg(Ai.provider.name) : Tr.tr("Set up an AI provider in Nexus → Plugins → AI search & chat");
             return false;
         }
 

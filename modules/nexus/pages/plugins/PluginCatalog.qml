@@ -30,6 +30,16 @@ Singleton {
             icon: "park"
         },
         {
+            id: "media",
+            name: Tr.tr("Media"),
+            icon: "music_note"
+        },
+        {
+            id: "tools",
+            name: Tr.tr("Tools"),
+            icon: "construction"
+        },
+        {
             id: "system",
             name: Tr.tr("System"),
             icon: "settings"
@@ -76,6 +86,46 @@ Singleton {
             summary: Tr.tr("Stop ananicy treating the shell as a background daemon"),
             description: Tr.tr("The stock ananicy rules give quickshell a low priority, which is fair where it only draws a bar but here it is the whole desktop. This installs a rule that schedules it like a desktop shell, so it stops dropping frames while you scroll."),
             features: [Tr.tr("Smoother scrolling and panels"), Tr.tr("Needs ananicy")]
+        },
+        {
+            id: "ai",
+            name: Tr.tr("AI search & chat"),
+            icon: "auto_awesome",
+            category: "tools",
+            tint: "#80cbc4",
+            summary: Tr.tr("Ask an AI from the launcher, or chat with it in the sidebar"),
+            description: Tr.tr("Adds an ai action to the launcher for quick questions, and a chat tab in the sidebar that keeps your conversations. Works with Gemini, OpenAI, Anthropic, Ollama and any OpenAI-compatible service."),
+            features: [Tr.tr("Launcher action"), Tr.tr("Sidebar chat tab"), Tr.tr("Needs an API key or Ollama")]
+        },
+        {
+            id: "phone",
+            name: Tr.tr("Phone integration"),
+            icon: "smartphone",
+            category: "tools",
+            tint: "#90caf9",
+            summary: Tr.tr("Send files to and browse an Android phone over KDE Connect"),
+            description: Tr.tr("Adds a phone card to the utilities panel: send files, browse the phone's storage and mirror its screen. The phone needs the KDE Connect app, paired with this computer."),
+            features: [Tr.tr("Utilities card"), Tr.tr("Send and browse files"), Tr.tr("Needs KDE Connect")]
+        },
+        {
+            id: "music",
+            name: Tr.tr("Music player & library"),
+            icon: "library_music",
+            category: "media",
+            tint: "#f48fb1",
+            summary: Tr.tr("Play your own music from a tab in the sidebar"),
+            description: Tr.tr("A music tab in the sidebar that plays the files in your music folder, with a queue, shuffle, repeat and a library you can browse by folder or search."),
+            features: [Tr.tr("Sidebar tab"), Tr.tr("Queue and library"), Tr.tr("Plays local files")]
+        },
+        {
+            id: "equalizer",
+            name: Tr.tr("System-wide equalizer"),
+            icon: "graphic_eq",
+            category: "media",
+            tint: "#b39ddb",
+            summary: Tr.tr("A ten band equalizer for everything you hear"),
+            description: Tr.tr("Routes all audio through a PipeWire filter chain with ten bands and presets, tuned from the media tab of the dashboard. Off until installed, since it changes how all your sound is played."),
+            features: [Tr.tr("Ten bands and presets"), Tr.tr("Tuned in the dashboard"), Tr.tr("Needs the PipeWire filter chain")]
         }
     ]
 
@@ -97,6 +147,16 @@ Singleton {
             return GlobalConfig.plugins.supergfxctl.enabled;
         case "scheduling":
             return Scheduling.ruleInstalled;
+        // These four were settings of their own before they were plugins, so installing one is
+        // still that same setting: nobody's setup changes, and switching them anywhere else agrees
+        case "ai":
+            return GlobalConfig.launcher.enableAiSearch || (GlobalConfig.sidebar.aiChat ?? false);
+        case "phone":
+            return GlobalConfig.utilities.cards.phoneShare;
+        case "music":
+            return GlobalConfig.sidebar.music ?? true;
+        case "equalizer":
+            return GlobalConfig.services.equalizer;
         }
         return false;
     }
@@ -124,6 +184,19 @@ Singleton {
                 Scheduling.apply();
             else
                 Scheduling.remove();
+            break;
+        case "ai":
+            GlobalConfig.launcher.enableAiSearch = on;
+            GlobalConfig.sidebar.aiChat = on;
+            break;
+        case "phone":
+            GlobalConfig.utilities.cards.phoneShare = on;
+            break;
+        case "music":
+            GlobalConfig.sidebar.music = on;
+            break;
+        case "equalizer":
+            GlobalConfig.services.equalizer = on;
             break;
         }
     }

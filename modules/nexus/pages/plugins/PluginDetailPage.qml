@@ -28,6 +28,19 @@ PageBase {
     readonly property Component schedulingComp: Component {
         SchedulingSettings {}
     }
+    readonly property Component aiComp: Component {
+        AiSettings {}
+    }
+    readonly property Component equalizerComp: Component {
+        EqualizerSettings {}
+    }
+
+    // What to say before it is installed, for the plugins with nothing to set
+    readonly property var hints: ({
+            supergfxctl: Tr.tr("Once installed, type the launcher's action prefix followed by gpu to switch modes."),
+            phone: Tr.tr("Once installed, the phone card shows in the utilities panel. Pair your phone with KDE Connect first."),
+            music: Tr.tr("Once installed, the music tab shows in the sidebar, playing what is in your music folder.")
+        })
 
     title: plugin.name
     isSubPage: true
@@ -182,6 +195,10 @@ PageBase {
                     return root.lightsComp;
                 case "scheduling":
                     return root.schedulingComp;
+                case "ai":
+                    return root.aiComp;
+                case "equalizer":
+                    return root.equalizerComp;
                 }
                 return null;
             }
@@ -211,7 +228,7 @@ PageBase {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: root.plugin.id === "supergfxctl" ? Tr.tr("Once installed, type the launcher's action prefix followed by gpu to switch modes.") : Tr.tr("Install it to change its settings.")
+                    text: root.hints[root.plugin.id] ?? Tr.tr("Install it to change its settings.")
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap

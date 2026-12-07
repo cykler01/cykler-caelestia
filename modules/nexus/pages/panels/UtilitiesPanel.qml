@@ -63,6 +63,15 @@ PageBase {
         GlobalConfig.utilities.cards[id] = on;
     }
 
+    // NOTE(fork): the phone card belongs to the phone integration plugin, so it is only listed here
+    // while that is installed (which is the card being on). The list's rows are the order entries
+    // left after that, so their indices are turned back into the order list's own for every edit
+    readonly property var cardRows: Config.utilities.cards.order.values.filter(c => c.id !== "phoneShare" || root.isCardOn(c.id))
+
+    function cardIndex(row: int): int {
+        return Config.utilities.cards.order.values.indexOf(root.cardRows[row]);
+    }
+
     title: Tr.tr("Utilities")
     isSubPage: true
 
@@ -133,10 +142,10 @@ PageBase {
             z: 1
             first: true
             removable: false
-            values: Config.utilities.cards.order.values
-            onItemMoved: (from, to) => GlobalConfig.utilities.cards.order.move(from, to)
-            onItemToggled: (index, checked) => root.setCardOn(Config.utilities.cards.order.values[index].id, checked)
-            onItemResized: (index, size) => GlobalConfig.utilities.cards.order.at(index).size = size
+            values: root.cardRows
+            onItemMoved: (from, to) => GlobalConfig.utilities.cards.order.move(root.cardIndex(from), root.cardIndex(to))
+            onItemToggled: (index, checked) => root.setCardOn(root.cardRows[index].id, checked)
+            onItemResized: (index, size) => GlobalConfig.utilities.cards.order.at(root.cardIndex(index)).size = size
         }
 
         // Puts back a card that is missing from the order list, which is what a config written before the card
@@ -149,7 +158,7 @@ PageBase {
             acceptLabel: Tr.trCtx("Add", "button")
             visible: model.length > 0
 
-            model: Object.keys(root.cardNames).filter(id => !Config.utilities.cards.order.values.some(c => c.id === id)).map(id => ({
+            model: Object.keys(root.cardNames).filter(id => id !== "phoneShare" && !Config.utilities.cards.order.values.some(c => c.id === id)).map(id => ({
                         id,
                         label: root.cardNames[id]
                     }))

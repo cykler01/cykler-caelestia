@@ -670,14 +670,6 @@ QtObject {
             page: "panels",
             path: [3],
             title: Tr.tr("Launcher"),
-            section: Tr.tr("Behaviour"),
-            label: Tr.tr("Enable AI search"),
-            subtext: Tr.tr("Ask the configured AI service questions from the launcher with the AI action")
-        },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
             section: Tr.tr("Clipboard"),
             label: Tr.tr("Enable clipboard history"),
             subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
@@ -727,36 +719,6 @@ QtObject {
             section: Tr.tr("Fuzzy search"),
             label: Tr.tr("Wallpapers")
         },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
-            section: Tr.tr("AI search"),
-            label: Tr.tr("Provider"),
-            subtext: Tr.tr("Which AI service the launcher asks")
-        },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
-            section: Tr.tr("AI search"),
-            label: Tr.tr("API key"),
-            keywords: "token secret openai anthropic"
-        },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
-            section: Tr.tr("AI search"),
-            label: Tr.tr("Model")
-        },
-        {
-            page: "panels",
-            path: [3],
-            title: Tr.tr("Launcher"),
-            section: Tr.tr("AI search"),
-            label: Tr.tr("Base URL")
-        },
 
         {
             page: "panels",
@@ -802,14 +764,6 @@ QtObject {
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("Tabs"),
-            label: Tr.tr("Music"),
-            subtext: Tr.tr("Show the local music library as a tab")
-        },
-        {
-            page: "panels",
-            path: [4],
-            title: Tr.tr("Sidebar"),
-            section: Tr.tr("Tabs"),
             label: Tr.tr("Checklist"),
             subtext: Tr.tr("Show the to-do list as a tab")
         },
@@ -828,14 +782,6 @@ QtObject {
             section: Tr.tr("Tabs"),
             label: Tr.tr("Notes"),
             subtext: Tr.tr("Show the notepad as a tab")
-        },
-        {
-            page: "panels",
-            path: [4],
-            title: Tr.tr("Sidebar"),
-            section: Tr.tr("Tabs"),
-            label: Tr.tr("AI chat"),
-            subtext: Tr.tr("Show a chat tab that saves conversations; it uses the provider and key set in the Launcher settings")
         },
         {
             page: "panels",
@@ -869,14 +815,6 @@ QtObject {
             section: Tr.tr("Cards"),
             label: Tr.tr("Screen recorder"),
             subtext: Tr.tr("Show the screen recorder card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Phone share"),
-            subtext: Tr.tr("Show the phone share card and run KDE Connect")
         },
         {
             page: "panels",
@@ -2483,15 +2421,6 @@ QtObject {
             section: Tr.tr("Sound effects"),
             label: Tr.tr("Screen record")
         },
-        {
-            page: "audio",
-            path: [],
-            title: Tr.tr("Audio"),
-            section: Tr.tr("Equalizer"),
-            label: Tr.tr("System-wide equalizer"),
-            subtext: Tr.tr("Filter everything playing through a ten band equalizer, tuned in the media tab"),
-            keywords: "eq equaliser bass treble"
-        },
 
         {
             page: "audio",
@@ -2824,6 +2753,42 @@ QtObject {
             label: Tr.tr("Let it snow"),
             subtext: Tr.tr("Snowfall that settles on your desktop widgets"),
             keywords: "snow winter christmas flakes falling weather festive xmas plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("AI search & chat"),
+            subtext: Tr.tr("Ask an AI from the launcher, or chat with it in the sidebar"),
+            keywords: "ai chat gpt gemini openai anthropic claude ollama llm assistant api key model provider launcher sidebar plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("Phone integration"),
+            subtext: Tr.tr("Send files to and browse an Android phone over KDE Connect"),
+            keywords: "phone android kdeconnect kde connect share files mirror scrcpy utilities card plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("Music player & library"),
+            subtext: Tr.tr("Play your own music from a tab in the sidebar"),
+            keywords: "music player library local songs mp3 flac queue shuffle sidebar tab plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("System-wide equalizer"),
+            subtext: Tr.tr("A ten band equalizer for everything you hear"),
+            keywords: "eq equaliser equalizer bass treble pipewire filter audio sound presets plugin"
         },
 
         {

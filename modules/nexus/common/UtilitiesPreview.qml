@@ -128,7 +128,8 @@ Item {
         };
     }
 
-    readonly property var hiddenItems: [...cardWork.filter(c => !c.enabled).map(c => ({
+    // The phone card is the phone integration plugin's, added by installing that rather than here
+    readonly property var hiddenItems: [...cardWork.filter(c => !c.enabled && c.id !== "phoneShare").map(c => ({
                     kind: "card",
                     id: c.id
                 })), ...toggleWork.filter(t => !t.enabled && root.toggleNames[t.id] !== undefined).map(t => ({

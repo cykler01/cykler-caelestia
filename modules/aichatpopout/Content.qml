@@ -247,7 +247,7 @@ Item {
                 visible: messageList.count === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: !Ai.configured ? Tr.tr("Set up an AI provider in the Launcher settings to chat here") : Tr.tr("Ask anything; the conversation is saved when you send it")
+                text: !Ai.configured ? Tr.tr("Set up an AI provider in Nexus → Plugins → AI search & chat to chat here") : Tr.tr("Ask anything; the conversation is saved when you send it")
                 color: Colours.palette.m3outline
                 font: Tokens.font.body.small
             }
@@ -335,7 +335,7 @@ Item {
                 id: draft
 
                 Layout.fillWidth: true
-                placeholderText: !Ai.configured ? Tr.tr("Set up AI in the Launcher settings") : root.busy ? Tr.tr("Waiting for a reply...") : Tr.tr("Ask anything")
+                placeholderText: !Ai.configured ? Tr.tr("Set up AI in Nexus → Plugins") : root.busy ? Tr.tr("Waiting for a reply...") : Tr.tr("Ask anything")
                 enabled: Ai.configured && !root.busy
                 onAccepted: root.send()
             }
