@@ -58,6 +58,19 @@ StyledRect {
 
     signal clicked
 
+    // NOTE(fork): press and hold, for buttons that opt in. Holding picks the button up: moving the
+    // pointer after that reports where it is (in scene coordinates) so whatever lays the buttons out
+    // can rearrange them, and letting go reports whether it moved at all - a hold that stays put is
+    // the "show me more" gesture. A held press is never also a click. Buttons that don't opt in keep a
+    // hold time nothing can reach, so a slow click on them is still a click
+    property bool holdable
+    readonly property bool holding: stateLayer.holding
+    // Where the pointer was (in scene coordinates) when the hold picked the button up
+    property point holdScenePos
+    signal held
+    signal holdMoved(point scenePos)
+    signal holdReleased(bool moved)
+
     onCheckedChanged: internalChecked = checked
 
     radius: {
@@ -79,7 +92,41 @@ StyledRect {
         id: stateLayer
 
         color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+        property bool holding
+        property bool holdMovedAway
+        property point holdStart
+
         disabled: root.disabled
+        pressAndHoldInterval: root.holdable ? 420 : 2147483647
+        // So a held button being dragged isn't taken over by a flickable it sits in
+        preventStealing: root.holdable
+        onPressAndHold: e => {
+            holding = true;
+            holdMovedAway = false;
+            holdStart = Qt.point(e.x, e.y);
+            root.holdScenePos = mapToItem(null, e.x, e.y);
+            root.held();
+        }
+        onPositionChanged: e => {
+            if (!holding)
+                return;
+            if (!holdMovedAway && Math.hypot(e.x - holdStart.x, e.y - holdStart.y) < 8)
+                return;
+            holdMovedAway = true;
+            root.holdMoved(mapToItem(null, e.x, e.y));
+        }
+        onReleased: {
+            if (!holding)
+                return;
+            holding = false;
+            root.holdReleased(holdMovedAway);
+        }
+        onCanceled: {
+            if (holding) {
+                holding = false;
+                root.holdReleased(holdMovedAway);
+            }
+        }
         onClicked: {
             if (root.isToggle && root.optimistic)
                 root.internalChecked = !root.internalChecked;
