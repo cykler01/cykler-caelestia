@@ -163,6 +163,10 @@ StyledRect {
                     }
                 }
                 DelegateChoice {
+                    roleValue: "keepAwake"
+                    delegate: CaffeineButton {}
+                }
+                DelegateChoice {
                     roleValue: "wallpaperPlaying"
                     delegate: Toggle {
                         icon: "smart_display"
@@ -202,5 +206,29 @@ StyledRect {
         isToggle: true
         isRound: true
         shapeMorph: true
+    }
+
+    // The coffee button. Each press holds off the lock and sleep for longer - 5, 10 and 30 minutes, then an hour -
+    // and the press after the last switches it off. The time left sits next to the cup while it runs, so a second
+    // press does not leave you guessing what was set
+    component CaffeineButton: IconTextButton {
+        required property var modelData
+
+        readonly property bool active: IdleInhibitor.caffeineActive
+
+        fillWeight: ToggleRows.spanOf(modelData, root.columns)
+        inactiveColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+        fillWidth: true
+        isToggle: true
+        isRound: true
+        shapeMorph: true
+        // Every press changes what the label says, so there is no state to flip ahead of the service: the button
+        // shows what is actually running (the same reason the timer button turns optimism off)
+        optimistic: false
+        icon: "coffee"
+        label.visible: active
+        text: active ? Tr.tr("%1m").arg(IdleInhibitor.caffeineRemainingMins) : ""
+        checked: active
+        onClicked: IdleInhibitor.cycleCaffeine()
     }
 }

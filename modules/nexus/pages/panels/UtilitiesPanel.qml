@@ -26,6 +26,7 @@ PageBase {
             settings: Tr.tr("Settings"),
             lock: Tr.tr("Lock"),
             gameMode: Tr.tr("Game mode"),
+            keepAwake: Tr.tr("Keep awake"),
             wallpaperPlaying: Tr.tr("Live wallpaper"),
             dnd: Tr.tr("Do not disturb"),
             vpn: Tr.tr("VPN")

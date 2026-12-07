@@ -37,5 +37,3 @@ The shell translates with gettext catalogs in `plugin/src/Caelestia/I18n/trs`.
   `id_ID` only matches an exact tag
 - List the file in `po_files` in `plugin/src/Caelestia/I18n/CMakeLists.txt`. The build compiles it with
   `msgfmt --check-format`, so a broken format specifier fails the build
-- The picker offers `Auto` (follow the system locale), `Default` (the built-in English strings, no catalog)
-  and every catalog found in the module's resources

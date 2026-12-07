@@ -31,6 +31,7 @@ Item {
             settings: "settings",
             lock: "lock",
             gameMode: "gamepad",
+            keepAwake: "coffee",
             wallpaperPlaying: "smart_display",
             dnd: "notifications_off",
             vpn: "vpn_key"
