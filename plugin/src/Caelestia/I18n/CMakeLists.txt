@@ -1,6 +1,6 @@
 set(po_files
     # All .po files should go here
-    trs/id_ID.po
+    trs/id.po
 )
 
 set(trs_script "${CMAKE_SOURCE_DIR}/scripts/trs.fish")
