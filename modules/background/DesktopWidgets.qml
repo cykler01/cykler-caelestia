@@ -87,6 +87,19 @@ Item {
             entryIndex: p.index
         }))
 
+    // NOTE(fork): the cards' top edges, for the snow plugin to settle on (see Snow.qml). Read from the
+    // placements rather than the cards themselves, so the snow lands where a card sits rather than
+    // where it is gliding to. The key changes whenever a card moves or resizes, which is what clears
+    // the snow off a card that has been put somewhere else
+    readonly property var snowLedges: placements.filter(p => p.enabled).map(p => ({
+                key: `${p.index}:${p.col}:${p.row}:${p.w}`,
+                x: p.col * WidgetGrid.unit,
+                y: p.row * WidgetGrid.unit,
+                w: p.w * WidgetGrid.unit - WidgetGrid.gap
+            }))
+    // While cards are being picked up and moved, nothing should be resting on them
+    readonly property bool snowPaused: editMode || heldIndex >= 0
+
     function slotFor(index: int): var {
         return placements[index] ?? ({
                 col: 0,

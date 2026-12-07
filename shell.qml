@@ -28,6 +28,7 @@ import qs.modules.bottomtext
 import qs.modules.drawers
 import qs.modules.lock
 import qs.daemons
+import qs.modules.festive
 
 ShellRoot {
     id: root
@@ -73,6 +74,8 @@ ShellRoot {
     Background {}
     // NOTE(fork): a random line along the bottom of the screen; see modules/bottomtext
     TextOverlay {}
+    // NOTE(fork): the festive plugins' layer above windows; before Drawers so the panels stay over it
+    Festive {}
     Drawers {}
     AreaPicker {}
     // NOTE(fork): click a window to force quit it; see modules/forcequit

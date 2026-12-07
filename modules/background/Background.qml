@@ -10,6 +10,7 @@ import Caelestia.I18n
 import qs.components
 import qs.components.containers
 import qs.services
+import qs.modules.festive
 
 Variants {
     model: Screens.screens.filter(s => GlobalConfig.forScreen(s.name).background.enabled)
@@ -33,6 +34,22 @@ Variants {
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
+
+        // NOTE(fork): where the pointer is over the desktop, for the snow to be brushed off with it.
+        // On the window's root so it sees the pointer over the cards and the clock as well as the
+        // wallpaper; it only watches, so every click still goes where it went before
+        HoverHandler {
+            id: deskHover
+
+            blocking: false
+        }
+
+        // NOTE(fork): what the snow needs to know about the widgets, here so the festive layer can
+        // read it as well when the snow falls in front of windows (see modules/festive)
+        readonly property var snowLedges: widgetsLoader.item?.snowLedges ?? null
+        readonly property bool snowLedgesHidden: !widgetsLoader.item || (widgetsLoader.item.snowPaused ?? false) || !widgetsLoader.visible
+        readonly property real snowLedgeOpacity: widgetsLoader.opacity
+        readonly property real snowFloorInset: insets.barBottom
 
         // Move mode is a mode, not a saved preference: it shouldn't survive the shell restarting
         Component.onCompleted: {
@@ -193,6 +210,38 @@ Variants {
 
             sourceComponent: FloorEqualizer {
                 screen: win.modelData
+            }
+        }
+
+        // NOTE(fork): the snow plugin. The flakes fall here, under the clock, the cards and every
+        // window; the snow that settles on the cards is drawn into snowCaps above them, and the snow
+        // on windows into the festive layer above those. With the snow set to fall in front of
+        // windows, the festive layer runs it instead. See modules/festive/Snow.qml
+        Loader {
+            id: snowLoader
+
+            readonly property var snowCfg: GlobalConfig.plugins.snow
+
+            anchors.fill: parent
+            asynchronous: true
+            active: snowCfg.enabled && !snowCfg.inFront
+
+            sourceComponent: Snow {
+                screen: win.modelData
+                capLayer: snowCaps
+                // NOTE(fork): snow on windows is switched off for now - it wasn't good enough yet.
+                // Passing the festive layer's capLayer here (and in Festive.qml) brings it back
+                windowCapLayer: null
+                ledgeSource: win.snowLedges
+                ledgesHidden: win.snowLedgesHidden
+                ledgeOpacity: win.snowLedgeOpacity
+                ledgeRadius: Tokens.rounding.extraLarge
+                floorInset: win.snowFloorInset
+                pointerActive: deskHover.hovered
+                pointer: deskHover.point.position
+                // Nobody sees the desktop under tiled windows, so the fall waits for it to be
+                // uncovered - unless it is settling on the windows themselves
+                running: !insets.occupied && PowerSaving.animations
             }
         }
 
@@ -372,6 +421,13 @@ Variants {
                 // widget grid covers the whole screen, so the editor's button needs the same shift to sit under it
                 notchOffset: (insets.barLeft - insets.barRight) / 2
             }
+        }
+
+        // The snow plugin's piles on top of the widget cards (filled in by Snow.qml)
+        Item {
+            id: snowCaps
+
+            anchors.fill: parent
         }
     }
 }

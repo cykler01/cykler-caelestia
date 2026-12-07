@@ -98,6 +98,8 @@ Singleton {
         property var interactionWrapper
         property var bar
         property var panels
+        // NOTE(fork): the click-through layer above windows that the festive plugins draw into
+        property var festive
 
         function find(name: string, rootItem: Item): var {
             return CUtils.findChild(rootItem ?? rootWindow?.contentItem, name);

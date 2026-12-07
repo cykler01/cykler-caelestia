@@ -77,7 +77,7 @@ if("shell" IN_LIST ENABLE_MODULES)
     # Runtime helpers spawned through Quickshell.shellPath (the process list,
     # the calendar's event reader, the Claude limits reader, and the system updater); the dev-only scripts beside them stay out of
     # the install
-    install(PROGRAMS scripts/caelestia-process-monitor.py scripts/caelestia-calendar.py scripts/caelestia-claude-limits.py scripts/caelestia-updater.py DESTINATION "${INSTALL_QSCONFDIR}/scripts")
+    install(PROGRAMS scripts/caelestia-process-monitor.py scripts/caelestia-calendar.py scripts/caelestia-claude-limits.py scripts/caelestia-updater.py scripts/caelestia-window-geometry.py DESTINATION "${INSTALL_QSCONFDIR}/scripts")
 
     file(READ shell.qml SHELL_QML)
     string(REPLACE "settings.watchFiles: true" "settings.watchFiles: false" SHELL_QML "${SHELL_QML}")
