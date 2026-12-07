@@ -47,9 +47,23 @@ Item {
     // so the island collapses after the content has gone rather than during it.
     property bool activityHeld
 
+    // NOTE(fork): the compact look (Config.notch.compact, on by default) - the cover art and the
+    // visualiser either side of the clock, and no track title between them until the pill is hovered
+    readonly property bool minimal: Config.notch.compact
+
+    // NOTE(fork): whether the pointer is over the pill. Set by the Wrapper, which is the one that
+    // watches for it (the pill only sees the pointer while there is a name to bring out - see
+    // takesPointer there)
+    property bool hovered
+
+    // Whether the track's name is out: always in the wider layout, and in the compact one only
+    // while the pointer is over the pill
+    readonly property bool showTrack: root.showMedia && (!root.minimal || root.hovered)
+
     // Eased 0..1 versions of the sections that grow in and out instead of snapping
     property real clockProg: showClock ? 1 : 0
-    property real mediaDivider: showClock && showMedia ? 1 : 0
+    property real trackProg: root.showTrack ? 1 : 0
+    property real mediaDivider: showClock && root.showTrack ? 1 : 0
 
     // Whether the visualiser moves at all: not while Power & battery has visualisers paused or animations off
     // Set by the wrapper: false for a standing pill on battery
@@ -153,6 +167,16 @@ Item {
         }
     }
 
+    // NOTE(fork): the name comes out on the spatial curve, the same one the pill's own width is
+    // normally eased by. The Wrapper leaves its width to this reveal while the pill is hovered (see
+    // the Behavior on implicitWidth there), so the two are not two animations racing: the pill and
+    // the background behind it follow the name out rather than the name outrunning them
+    Behavior on trackProg {
+        Anim {
+            type: Anim.DefaultSpatial
+        }
+    }
+
     // Lets go of the activity content once its fade has run
     Timer {
         id: holdTimer
@@ -200,6 +224,13 @@ Item {
 
             anchors.centerIn: parent
             spacing: Tokens.spacing.medium
+
+            // NOTE(fork): the compact layout's cover, to the left of the clock. Only one of the two
+            // covers is ever visible - the wider layout's is past the divider below - and a hidden
+            // item takes no room in the row, so the clock sits between them on its own
+            PillCover {
+                visible: root.showMedia && root.minimal
+            }
 
             // Grows and fades in rather than popping; the box's width follows the clock's own
             Item {
@@ -288,49 +319,61 @@ Item {
                 color: Colours.palette.m3outlineVariant
             }
 
-            CoverArt {
-                visible: root.showMedia
-                Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: root.coverSize
-                Layout.preferredHeight: root.coverSize
-                source: root.local ? Music.coverPath : Players.getArtUrl(Players.recentPlayer)
-                // Turns only while the pill is allowed to animate (the same rule as the visualiser): a rotating shape
-                // inside two effect layers redraws every frame, which was most of what music cost in the notch
-                spinning: root.live && (root.local ? Music.playing : (Players.recentPlayer?.isPlaying ?? false))
+            PillCover {
+                visible: root.showMedia && !root.minimal
             }
 
-            StyledText {
-                id: primaryText
-
-                visible: root.showMedia
-                // Each of title and artist gets its own budget and elides on its own, so a long
-                // one can't eat into the other's space - they used to share one combined string
+            // The track's name. Its box is only as wide as it is far through coming out and clips
+            // what does not fit yet, so the compact pill opens out to the name rather than the
+            // text appearing in a pill that has already jumped to its wider size
+            Item {
+                visible: root.trackProg > 0
                 Layout.alignment: Qt.AlignVCenter
-                Layout.maximumWidth: root.tight ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
-                // Without showArtist this is just the title - artistFirst only matters once
-                // there are two fields to order
-                text: Config.notch.showArtist && Config.notch.artistFirst ? root.trackArtist : root.trackTitle
-                color: Colours.palette.m3onSurface
-                font: root.tight ? Tokens.font.label.large : Tokens.font.title.small
-                elide: Text.ElideRight
-            }
+                implicitWidth: Math.max(0, trackRow.implicitWidth * root.trackProg)
+                implicitHeight: trackRow.implicitHeight
+                opacity: root.trackProg
+                clip: true
 
-            StyledText {
-                visible: root.showMedia && Config.notch.showArtist && root.trackArtist !== "" && root.trackTitle !== ""
-                Layout.alignment: Qt.AlignVCenter
-                text: Tr.trCtx("-", "separates track title and artist")
-                color: Colours.palette.m3outlineVariant
-                font: primaryText.font
-            }
+                RowLayout {
+                    id: trackRow
 
-            StyledText {
-                visible: root.showMedia && Config.notch.showArtist && root.trackArtist !== "" && root.trackTitle !== ""
-                Layout.alignment: Qt.AlignVCenter
-                Layout.maximumWidth: root.tight ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
-                text: Config.notch.artistFirst ? root.trackTitle : root.trackArtist
-                color: Colours.palette.m3onSurface
-                font: primaryText.font
-                elide: Text.ElideRight
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Tokens.spacing.medium
+
+                    StyledText {
+                        id: primaryText
+
+                        // Each of title and artist gets its own budget and elides on its own, so a long
+                        // one can't eat into the other's space - they used to share one combined string
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.maximumWidth: root.tight ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
+                        // Without showArtist this is just the title - artistFirst only matters once
+                        // there are two fields to order
+                        text: Config.notch.showArtist && Config.notch.artistFirst ? root.trackArtist : root.trackTitle
+                        color: Colours.palette.m3onSurface
+                        font: root.tight ? Tokens.font.label.large : Tokens.font.title.small
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        visible: Config.notch.showArtist && root.trackArtist !== "" && root.trackTitle !== ""
+                        Layout.alignment: Qt.AlignVCenter
+                        text: Tr.trCtx("-", "separates track title and artist")
+                        color: Colours.palette.m3outlineVariant
+                        font: primaryText.font
+                    }
+
+                    StyledText {
+                        visible: Config.notch.showArtist && root.trackArtist !== "" && root.trackTitle !== ""
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.maximumWidth: root.tight ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
+                        text: Config.notch.artistFirst ? root.trackTitle : root.trackArtist
+                        color: Colours.palette.m3onSurface
+                        font: primaryText.font
+                        elide: Text.ElideRight
+                    }
+                }
             }
 
             Item {
@@ -428,6 +471,18 @@ Item {
         id: notifPill
 
         NotifPill {}
+    }
+
+    // The playing track's art, spun while playback is live. One declaration for both places it
+    // sits: left of the clock in the compact layout, and past the divider in the wider one
+    component PillCover: CoverArt {
+        Layout.alignment: Qt.AlignVCenter
+        Layout.preferredWidth: root.coverSize
+        Layout.preferredHeight: root.coverSize
+        source: root.local ? Music.coverPath : Players.getArtUrl(Players.recentPlayer)
+        // Turns only while the pill is allowed to animate (the same rule as the visualiser): a rotating shape
+        // inside two effect layers redraws every frame, which was most of what music cost in the notch
+        spinning: root.live && (root.local ? Music.playing : (Players.recentPlayer?.isPlaying ?? false))
     }
 
     // A mark for a side bubble that has been put away: an outline glyph rather than a filled one,

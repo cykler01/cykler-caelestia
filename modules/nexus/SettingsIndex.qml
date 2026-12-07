@@ -1235,6 +1235,14 @@ QtObject {
             path: [11],
             title: Tr.tr("Notch"),
             section: Tr.tr("Content"),
+            label: Tr.tr("Compact"),
+            subtext: Tr.tr("Just the cover art and the visualiser either side of the clock, without the track title")
+        },
+        {
+            page: "panels",
+            path: [11],
+            title: Tr.tr("Notch"),
+            section: Tr.tr("Content"),
             label: Tr.tr("Show artist"),
             subtext: Tr.tr("Include the artist name alongside the title")
         },

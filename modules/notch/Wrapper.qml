@@ -111,10 +111,21 @@ Item {
     readonly property alias timerBubble: timerBubble
     readonly property alias stopwatchBubble: stopwatchBubble
 
-    // Whether the pill is carrying a mark for a bubble that has been put away. The pill only takes
-    // the pointer while it is (see modules/drawers/Regions.qml): with nothing to press on it there
-    // is no reason for it to be in the way of whatever is under the top of the screen.
+    // Whether the pill is carrying a mark for a bubble that has been put away. One of the two
+    // reasons the pill takes the pointer at all (see takesPointer below and
+    // modules/drawers/Regions.qml): with nothing to press on it there is no reason for it to be in
+    // the way of whatever is under the top of the screen.
     readonly property bool hasMarks: (timerShown && NotchIsland.timerTucked) || (stopwatchShown && NotchIsland.stopwatchTucked) || (downloadsShown && NotchIsland.downloadsTucked) || (recordingShown && NotchIsland.recordingTucked)
+
+    // NOTE(fork): the compact pill names the track while the pointer is over it, so it has to be
+    // able to see the pointer then as well - but only while there is a name to bring out, so with
+    // the compact look off (or nothing playing) it stays out of the way of what is under it
+    readonly property bool takesPointer: root.hasMarks || (Config.notch.compact && (root.musicShown || root.trackActive))
+
+    // The pointer over the pill, which the pill names the track by. Watched here rather than in the
+    // pill so that the width below can be left alone while it happens: the name coming out is what
+    // grows the pill then, and easing the width on top of that had the text out ahead of it
+    readonly property bool pillHovered: pillHover.hovered
 
     // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
     // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
@@ -208,9 +219,16 @@ Item {
     // (not while moving in or out of the bar: the size changes there while the content is faded out, and easing it
     // on a different curve than the move is what makes the morph look uneven)
     Behavior on implicitWidth {
-        enabled: !root.morphing
+        // Not while the name is coming out of the compact pill: that is already an animation, and
+        // easing the width after it left the text hanging off the edge of the background
+        enabled: !root.morphing && !(root.pillHovered && Config.notch.compact)
 
         Anim {}
+    }
+
+    // Kept off the bubbles, which stand outside the notch's own rect
+    HoverHandler {
+        id: pillHover
     }
 
     Behavior on implicitHeight {
@@ -419,6 +437,7 @@ Item {
             showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
             compact: root.inBarProg > 0.5
+            hovered: root.pillHovered
             timerTucked: root.timerShown && NotchIsland.timerTucked
             stopwatchTucked: root.stopwatchShown && NotchIsland.stopwatchTucked
             downloadsTucked: root.downloadsShown && NotchIsland.downloadsTucked
