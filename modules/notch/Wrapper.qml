@@ -1,0 +1,453 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Caelestia.Config
+import Caelestia.Services
+import qs.components
+import qs.services
+
+// Small always-on-top-center pill that pops up briefly whenever the playing
+// track changes (replacing the plain "now playing" toast), showing a mini
+// visualiser plus cover/title. Hovering it peeks the Dashboard's Media tab
+// (rather than duplicating that UI here) and restores whatever dashboard
+// state was there before the peek once the cursor leaves.
+//
+// It follows whatever has something to say about what is playing - an MPRIS
+// player, or the in-shell player - by the same rule the media tab uses to pick
+// its source: with no external player open, the local player is what the pill
+// is there for.
+Item {
+    id: root
+
+    required property ShellScreen screen
+    required property ScreenState screenState
+
+    property bool shown
+
+    // Whether cava has ever produced a spectrum with a real level in it, which is what the pill
+    // uses to decide between its placeholder pattern and the real bars. Deliberately one way:
+    // cava keeps the autosensitivity it has learned while it is stopped, so once it has ramped up
+    // it does not have to again for the rest of the session, and a quiet passage never gets
+    // mistaken for a cold start on a later pill.
+    property bool cavaWarm: false
+
+    // Whether the pill is showing the in-shell player rather than an MPRIS one. Whichever one is
+    // actually making sound right now wins outright; if neither is, both sides remember what was
+    // last playing for a while after it pauses (Players.recentPlayer / Music.recentlyPlaying) so
+    // the notch does not lose what it was showing the moment playback stops, and in that case the
+    // one that stopped most recently (Music.lastPlayedAt vs Players.rememberedAt) wins.
+    readonly property bool local: Music.playing || (Players.active?.isPlaying !== true && Music.recentlyPlaying && (!Players.recentPlayer || Music.lastPlayedAt >= Players.rememberedAt))
+    readonly property bool playing: root.local ? Music.playing : Players.active?.isPlaying === true
+    // Whether there is still something worth showing, even if it is only paused right now.
+    // NOTE(fork): except a browser's, once it has been paused for a while: a paused tab is not the
+    // kind of thing the notch should stand there showing (see browserDropped in Players)
+    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null && Players.browserDropped !== Players.recentPlayer
+
+    // No tiled windows cover this monitor's desktop (floating ones leave it visible), same rule as the desktop widgets
+    readonly property var monitor: Hypr.monitorFor(screen)
+    readonly property bool emptyWorkspace: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating) ?? true
+
+    // The bar's own active-window title sits in the same top-centre spot the notch does, so
+    // having both up at once on a workspace with windows would just overlap - this only ever
+    // suppresses showWithWindows, never touches the saved setting itself, so it comes back as
+    // soon as the bar entry is turned off again
+    readonly property bool barActiveWindowShown: Config.bar.entries.values.some(e => e.id === "activeWindow" && e.enabled)
+
+    // Up for as long as the workspace is empty, as long as there is something to show
+    // Whether the notch is meant to be up on this workspace at all: empty ones and ones with windows have their own switch.
+    // On a side bar it no longer morphs into the bar with windows open (it just hangs below the top edge like the empty-
+    // workspace state), so standing there persistently would be a permanent floating pill rather than something that
+    // read as tucked away - a side bar only gets the brief track-change pill there instead (see trackActive)
+    readonly property bool wanted: emptyWorkspace ? Config.notch.showOnEmptyWorkspace : (!(root.barRef?.vertical ?? false) && Config.notch.showWithWindows && !root.barActiveWindowShown)
+    // Whether the standing notch has music to show
+    readonly property bool musicShown: Config.notch.showMusic && root.hasRecent
+    // NOTE(fork): a countdown stands beside the clock for as long as it has something left to
+    // count, or has rung and not been dismissed (see services/CountdownTimer.qml)
+    readonly property bool timerShown: Config.notch.showTimer && CountdownTimer.active
+    // NOTE(fork): and a stopwatch stands beside it, on the same switch - they are the same panel's
+    // two clocks, and nobody wants one of them in the notch and not the other
+    readonly property bool stopwatchShown: Config.notch.showTimer && Stopwatch.active
+    // NOTE(fork): a browser or Steam download in flight (see services/downloads.cpp). Unlike the
+    // clock and the timer this does not wait for the notch to be wanted on the workspace: a
+    // download is a thing happening now with an end to it, and on a side bar (or with the standing
+    // notch turned off for workspaces that have windows) there would otherwise be nowhere it could
+    // ever appear. It brings the notch down on its own for as long as it runs, like an activity.
+    readonly property bool downloadsShown: Config.notch.showDownloads && Downloads.busy && emptyWorkspace
+    // NOTE(fork): a screen recording in progress, on the same terms as a download: it brings the
+    // notch down on its own while it runs, and the bar shows it instead whenever the notch cannot
+    readonly property bool recordingShown: Config.notch.showRecording && Recorder.running && emptyWorkspace
+    readonly property bool persistent: wanted && (Config.notch.showClock || musicShown || timerShown || stopwatchShown)
+    // Whether the notch is standing in for the clock, so the bar can drop its own
+    readonly property bool showsClock: Config.notch.enabled && wanted && Config.notch.showClock
+    // NOTE(fork): and the same for the countdown, so the ring is in one place rather than two
+    readonly property bool showsTimer: Config.notch.enabled && wanted && Config.notch.showTimer
+    // NOTE(fork): and the same for the download ring, so the bar has it whenever the notch does not
+    readonly property bool showsDownloads: Config.notch.enabled && root.downloadsShown
+    // NOTE(fork): and the same for the recording dot
+    readonly property bool showsRecording: Config.notch.enabled && root.recordingShown
+
+    // The brief pill after a track change,
+    readonly property bool trackActive: root.playing && shown
+
+    // NOTE(fork): a Dynamic Island activity - a lock key, a notification - takes the notch over
+    // for a moment, and brings it down wherever it is rather than only where the standing notch is
+    // wanted, so something whose only showing is the island is not lost on a workspace the
+    // standing notch is turned off for. See services/NotchIsland.qml.
+    readonly property bool activityShown: Config.notch.enabled && NotchIsland.hasActivity
+
+    // The authentication prompt is a panel of its own, drawn where the notch would be (it has to
+    // hold the keyboard, which the drawers window cannot), so the notch steps out of its way
+    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive
+    property real offsetScale: shouldBeActive ? 0 : 1
+
+    // NOTE(fork): an activity pulls the notch back out of the bar band (see inBarProg below) for as
+    // long as it is up: a notification is taller and wider than the band, and the island standing
+    // out is the point of it. Eased on its own so arriving mid-morph still reads as one move.
+    property real activityPop: activityShown ? 1 : 0
+
+    // NOTE(fork): handles on the side bubbles declared further down, for the window that draws
+    // their surfaces and marks out where the pointer can reach them
+    readonly property alias downloadBubble: downloadBubble
+    readonly property alias recordingBubble: recordingBubble
+    readonly property alias timerBubble: timerBubble
+    readonly property alias stopwatchBubble: stopwatchBubble
+
+    // Whether the pill is carrying a mark for a bubble that has been put away. One of the two
+    // reasons the pill takes the pointer at all (see takesPointer below and
+    // modules/drawers/Regions.qml): with nothing to press on it there is no reason for it to be in
+    // the way of whatever is under the top of the screen.
+    readonly property bool hasMarks: (timerShown && NotchIsland.timerTucked) || (stopwatchShown && NotchIsland.stopwatchTucked) || (downloadsShown && NotchIsland.downloadsTucked) || (recordingShown && NotchIsland.recordingTucked)
+
+    // NOTE(fork): the compact pill names the track while the pointer is over it, so it has to be
+    // able to see the pointer then as well - but only while there is a name to bring out, so with
+    // the compact look off (or nothing playing) it stays out of the way of what is under it
+    readonly property bool takesPointer: root.hasMarks || (Config.notch.compact && (root.musicShown || root.trackActive))
+
+    // The pointer over the pill, which the pill names the track by. Watched here rather than in the
+    // pill so that the width below can be left alone while it happens: the name coming out is what
+    // grows the pill then, and easing the width on top of that had the text out ahead of it
+    readonly property bool pillHovered: pillHover.hovered
+
+    // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
+    // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
+    // autosensitivity first, which holds the bars at nothing for a good second before they climb
+    // to a visible height, and that is most of the pill's brief time on screen. Holding a ref for
+    // as long as something is playing keeps it warmed up, so a track change shows a visualiser
+    // that is already up to level instead of a blank pill that fills in late.
+    //
+    // The analyser is the most expensive thing the notch does (it runs a transform about 85 times a second for
+    // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
+    // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
+    ServiceRef {
+        service: Config.notch.enabled && root.playing && !PowerSaving.onBattery && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
+    }
+
+    // Whether the pill's visualiser is allowed to run: the brief pill after a track change always, the standing
+    // one (clock plus music, kept up as long as there is something playing) only on mains power, so a track playing
+    // in the background on battery doesn't keep an analyser and a redraw loop going for nobody's benefit
+    readonly property bool visualiserLive: trackActive || !PowerSaving.onBattery
+
+    // With windows open the notch sits inside the bar (where the active window's title used to be) instead of
+    // hanging below the top edge, as a flat pill - on a side bar it would have to rotate to read along it, which
+    // felt like it was snapping into place, so it just stays hanging below the top edge there instead
+    readonly property var barRef: ShellState.componentsFor(screen)?.bar
+    // 1 once the workspace is empty, 0 with windows: one animated value owned by the drawers window, shared with the
+    // bar's cut-away so the notch, the bar and the content all move on the same curve
+
+    property real morph: 1
+
+    readonly property real inBarProg: barRef && !barRef.vertical ? (1 - morph) * (1 - activityPop) : 0
+
+    readonly property bool morphing: inBarProg > 0.001 && inBarProg < 0.999
+
+    readonly property bool onVerticalBar: !!barRef && barRef.vertical
+
+    // Where it rests inside the bar band, centred across the band's thickness (horizontal bars)
+    readonly property real barY: !barRef ? 0 : barRef.onBottom ? parent.height + (barRef.insetBottom - height) / 2 : -(barRef.insetTop + height) / 2
+
+    // Where it hangs (or rests, in the bar) in the panel area's coordinates. Centred means centred
+    // on the screen, not on the area: the panels are inset by the bar (modules/drawers/Panels.qml),
+    // so with a bar down one side the middle of what is left sits half the bar's width off the
+    // middle of the screen, and the notch hung there. Start and End still go to the edges of the
+    // area they are in
+    readonly property real hangX: Config.notch.align === PanelAlign.Start ? 0 : Config.notch.align === PanelAlign.End ? parent.width - width : (parent.width - width) / 2 + (barRef ? (barRef.insetRight - barRef.insetLeft) / 2 : 0)
+
+    readonly property real hangY: (-height - 5) * offsetScale
+    // Centre of the bar band on a vertical bar: across its thickness, and halfway along the screen
+
+    readonly property real barCx: !barRef ? 0 : barRef.onLeft ? -barRef.insetLeft / 2 : parent.width + barRef.insetRight / 2
+
+    readonly property real barCy: !barRef ? 0 : (parent.height + barRef.insetBottom - barRef.insetTop) / 2
+
+    // The background blob's own y: on a vertical bar it retreats up out of sight instead of following the (rotated)
+    // content into the band
+    readonly property real bgY: onVerticalBar ? (-height - 5) * (1 - (1 - offsetScale) * (1 - inBarProg)) : y
+
+    visible: offsetScale < 1
+    // Plain bindings rather than anchors, so the position can change live
+
+    x: onVerticalBar ? (hangX + width / 2) * (1 - inBarProg) + barCx * inBarProg - width / 2 : hangX
+
+    y: onVerticalBar ? (hangY + height / 2) * (1 - inBarProg) + barCy * inBarProg - height / 2 : hangY * (1 - inBarProg) + barY * inBarProg
+    // The turn happens half way, while the content is faded out - eased rather than snapped
+    // outright, so it still reads as one continuous move if the fade and the switch aren't
+    // perfectly in step
+
+    rotation: onVerticalBar && inBarProg > 0.5 ? (barRef.onLeft ? -90 : 90) : 0
+
+    Behavior on rotation {
+        Anim {}
+    }
+
+    implicitWidth: content.implicitWidth
+
+    implicitHeight: content.implicitHeight
+
+    opacity: 1 - offsetScale
+
+    Behavior on offsetScale {
+        Anim {}
+    }
+
+    Behavior on activityPop {
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    // Fluidly resize (rather than snap) when the track title's length changes
+    // the pill's natural width, matching modules/bar/popouts/Wrapper.qml
+    // (not while moving in or out of the bar: the size changes there while the content is faded out, and easing it
+    // on a different curve than the move is what makes the morph look uneven)
+    Behavior on implicitWidth {
+        // Not while the name is coming out of the compact pill, or going back into it: that is
+        // already an animation of the content's own width, and easing the width on top of it left
+        // the text hanging off the edge of the background on the way out, and on the way back in a
+        // gap beside the name - the background is still catching up while the name has gone. The
+        // reveal is what sizes the pill for the whole of it, not just while the pointer is over it
+        enabled: !root.morphing && !(Config.notch.compact && (root.pillHovered || (content.item?.trackProg ?? 0) > 0))
+
+        Anim {}
+    }
+
+    // Kept off the bubbles, which stand outside the notch's own rect
+    HoverHandler {
+        id: pillHover
+    }
+
+    Behavior on implicitHeight {
+        enabled: !root.morphing
+
+        Anim {}
+    }
+
+    Connections {
+        // Watches the spectrum itself rather than a peak property's change signal: a passage that
+        // holds the loudest bar steady for a while still has to be able to warm this up. Stops
+        // costing anything at all once it has, since there is nothing left to wait for.
+        function onValuesChanged(): void {
+            if (root.cavaWarm)
+                return;
+
+            const values = Audio.cava.values;
+            for (let i = 0; i < values.length; i++) {
+                if (values[i] >= 0.4) {
+                    root.cavaWarm = true;
+                    return;
+                }
+            }
+        }
+
+        // Nothing to watch for once warm (the call per update is what it costs)
+        enabled: !root.cavaWarm
+
+        target: Audio.cava
+    }
+
+    Connections {
+        function onTrackChanged(): void {
+            root.shown = true;
+            showTimer.restart();
+        }
+
+        target: Players
+    }
+
+    Timer {
+        id: showTimer
+
+        interval: root.Config.notch.showDuration
+        onTriggered: root.shown = false
+    }
+
+    Connections {
+        function onIsPlayingChanged(): void {
+            if (!Players.active?.isPlaying)
+                root.shown = false;
+        }
+
+        target: Players.active
+    }
+
+    // The in-shell player has no MPRIS trackChanged to lean on, so its own track changes and
+    // playback are what bring the pill up and take it back down
+    Connections {
+        function onCurrentFileChanged(): void {
+            if (!root.local)
+                return;
+
+            root.shown = true;
+            showTimer.restart();
+        }
+
+        function onPlayingChanged(): void {
+            if (root.local && !Music.playing)
+                root.shown = false;
+        }
+
+        target: Music
+    }
+
+    // NOTE(fork): the countdown and the downloads stand beside the pill as detached circles (see
+    // Bubble.qml), downloads on the left and the timer on the right. They only exist while the
+    // notch itself is down: Wrapper's own opacity and visibility carry them in and out.
+    //
+    // Their surfaces are drawn by the shared blob group with every other panel's (see
+    // modules/drawers/ContentWindow.qml), so they deform on the same springs the notch does; these
+    // only carry the content. The bar band has no room beside the notch for them, so they are only
+    // up while it hangs below the top edge - but that now includes a side bar, where the notch
+    // hangs there permanently and the timer used to have nowhere at all to show.
+    //
+    // Hovering one opens it out into a pill with the detail behind the ring, and the close button
+    // that uncovers puts it away for as long as the thing it was showing lasts - the pill then
+    // carries a small mark instead, which brings it back (see NotchIsland and Pill.qml).
+
+    Bubble {
+        id: downloadBubble
+
+        shown: root.downloadsShown && root.shouldBeActive && root.inBarProg < 0.001 && !NotchIsland.downloadsTucked
+        size: root.height
+        detailWidth: downloadSegment.detailWidth
+        // It stands to the notch's left, so it opens that way and its circle stays where it was
+        mirrored: true
+        x: -width - downloadBubble.gap
+        y: 0
+
+        DownloadSegment {
+            id: downloadSegment
+
+            anchors.fill: parent
+
+            expandProg: downloadBubble.expandProg
+            mirrored: downloadBubble.mirrored
+            onDismissed: NotchIsland.downloadsTucked = true
+        }
+    }
+
+    Bubble {
+        id: recordingBubble
+
+        shown: root.recordingShown && root.shouldBeActive && root.inBarProg < 0.001 && !NotchIsland.recordingTucked
+        size: root.height
+        detailWidth: recordingSegment.detailWidth
+        // Beyond the download's bubble when there is one, and in its place when there is not - the
+        // left-hand mirror of how the stopwatch sits past the countdown
+        mirrored: true
+        x: (downloadBubble.visible ? downloadBubble.x : 0) - width - recordingBubble.gap
+        y: 0
+
+        RecordingSegment {
+            id: recordingSegment
+
+            anchors.fill: parent
+
+            expandProg: recordingBubble.expandProg
+            mirrored: recordingBubble.mirrored
+            onDismissed: NotchIsland.recordingTucked = true
+            // Pressing the dot opens the utilities panel, where the recorder's own card is
+            onActivated: root.screenState.utilities = true
+        }
+    }
+
+    Bubble {
+        id: timerBubble
+
+        shown: root.timerShown && root.wanted && root.shouldBeActive && root.inBarProg < 0.001 && !NotchIsland.timerTucked
+        size: root.height
+        detailWidth: timerSegment.detailWidth
+        x: root.width + timerBubble.gap
+        y: 0
+
+        TimerSegment {
+            id: timerSegment
+
+            anchors.fill: parent
+
+            expandProg: timerBubble.expandProg
+            mirrored: timerBubble.mirrored
+            onDismissed: NotchIsland.timerTucked = true
+            // Pressing the ring opens the panel the countdown is set in, the same place the
+            // utilities panel's timer button goes
+            onActivated: {
+                root.screenState.timerPane = true;
+                root.screenState.sidebar = true;
+            }
+        }
+    }
+
+    Bubble {
+        id: stopwatchBubble
+
+        shown: root.stopwatchShown && root.wanted && root.shouldBeActive && root.inBarProg < 0.001 && !NotchIsland.stopwatchTucked
+        size: root.height
+        detailWidth: stopwatchSegment.detailWidth
+        // Beyond the countdown's bubble when there is one, and in its place when there is not. The
+        // countdown's width is its own animated value, so this slides over as that one comes, goes
+        // and opens out on hover rather than jumping past it
+        x: timerBubble.x + (timerBubble.visible ? timerBubble.width + stopwatchBubble.gap : 0)
+        y: 0
+
+        StopwatchSegment {
+            id: stopwatchSegment
+
+            anchors.fill: parent
+
+            expandProg: stopwatchBubble.expandProg
+            mirrored: stopwatchBubble.mirrored
+            onDismissed: NotchIsland.stopwatchTucked = true
+            onActivated: {
+                root.screenState.timerPane = true;
+                root.screenState.sidebar = true;
+            }
+        }
+    }
+
+    Loader {
+        id: content
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+
+        // Fades out and back in across the move into (or out of) the bar, where the layout switches size
+        opacity: Math.abs(2 * root.inBarProg - 1)
+
+        active: root.shouldBeActive || root.visible
+
+        sourceComponent: Pill {
+            local: root.local
+            cavaWarm: root.cavaWarm
+            allowLive: root.visualiserLive
+            playing: root.playing
+            showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
+            showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
+            activity: root.activityShown ? NotchIsland.activity : ""
+            compact: root.inBarProg > 0.5
+            hovered: root.pillHovered
+            timerTucked: root.timerShown && NotchIsland.timerTucked
+            stopwatchTucked: root.stopwatchShown && NotchIsland.stopwatchTucked
+            downloadsTucked: root.downloadsShown && NotchIsland.downloadsTucked
+            recordingTucked: root.recordingShown && NotchIsland.recordingTucked
+        }
+    }
+}

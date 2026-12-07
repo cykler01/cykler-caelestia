@@ -1,0 +1,538 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Caelestia.Blobs
+import Caelestia.Config
+import qs.components
+import qs.components.containers
+import qs.services
+import qs.modules.bar
+
+StyledWindow {
+    id: root
+
+    readonly property alias bar: bar
+    readonly property alias interactionWrapper: interactions
+
+    readonly property ScreenState screenState: ShellState.forScreen(screen)
+
+    readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
+    readonly property HyprlandWorkspace specialWs: Hypr.specialWorkspaceFor(monitor)
+    readonly property bool hasFullscreenOnNormalWs: monitor?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
+    readonly property bool hasFullscreen: {
+        if (specialWs)
+            return specialWs.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1);
+        return hasFullscreenOnNormalWs;
+    }
+
+    // On an empty workspace the bar's middle stretch can be dropped so the wallpaper shows through
+    // (config bar.hideMiddleOnDesktop). Floating windows don't count as covering the desktop.
+    readonly property bool desktopEmpty: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating) ?? true
+    readonly property bool middleHidden: contentItem.Config.bar.hideMiddleOnDesktop && desktopEmpty && bar.hasMiddle && !hasFullscreen
+    property real middleProg: middleHidden ? 1 : 0
+    // Vertical offset for a panel hanging from the top or bottom edge: while the bar's middle is cut away the
+    // frame is thinner there, so a panel sitting in that stretch moves back towards the screen edge to stay
+    // attached to it. A panel over one of the bar's ends (or overlapping them) stays where it is.
+
+    function shiftFor(panel: Item, atTop: bool): real {
+        if (!(atTop ? bar.onTop : bar.onBottom))
+            return 0;
+
+        const left = panel.x + bar.insetLeft;
+        if (left < bar.middleStart || left + panel.width > bar.middleEnd)
+            return 0;
+
+        return (atTop ? -1 : 1) * bar.cutDepth * middleProg;
+    }
+
+    readonly property real dashboardShift: shiftFor(panels.dashboard, panels.dashboard.atTop)
+
+    readonly property real launcherShift: shiftFor(panels.launcher, panels.launcher.atTop)
+
+    readonly property real notchShift: shiftFor(panels.notch, true)
+
+    property real fsTransitionProg: hasFullscreen ? 1 : 0
+
+    readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
+
+    readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
+
+    readonly property real borderRounding: (GameMode.enabled && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)
+
+    readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
+
+    readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
+
+    property color surfaceColour: Colours.tPalette.m3surface
+
+    readonly property int dragMaskPadding: {
+        if (focusGrab.active || panels.popouts.isDetached)
+            return 0;
+
+        if (specialWs || monitor?.activeWorkspace?.toplevels.values.length > 0)
+            return 0;
+
+        const thresholds = [];
+        for (const panel of ["dashboard", "launcher", "session", "sidebar"])
+            if (contentItem.Config[panel].enabled)
+                thresholds.push(contentItem.Config[panel].dragThreshold);
+        return Math.max(...thresholds);
+    }
+
+    onHasFullscreenChanged: {
+        screenState.launcher = false;
+        screenState.session = false;
+        screenState.dashboard = false;
+        panels.popouts.close();
+    }
+
+    name: "drawers"
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: (fsTransitionProg > 0 && contentItem.Config.general.showOverFullscreen) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
+    // The sidebar's library tab has a search field, its to-do tab has add-task and scheduling
+    // fields, its notepad tab is a text editor and its AI chat tab has a composer, so it takes
+    // the keyboard while any is up. So
+    // does the timer panel, which has a field whether or not a tab is up behind it, and an empty
+    // notification dock, where space starts the dino game
+    WlrLayershell.keyboardFocus: screenState.launcher || screenState.session || (screenState.dashboard && screenState.processList) || (screenState.sidebar && (screenState.notifPopoutTabKey !== "notifications" || screenState.timerPane || screenState.dinoGame || Notifs.list.every(n => n.closed))) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    mask: hasFullscreen ? emptyRegion : regions
+
+    anchors.top: true
+    anchors.bottom: true
+    anchors.left: true
+    anchors.right: true
+
+    Behavior on fsTransitionProg {
+        Anim {}
+    }
+
+    // No overshoot here: the frame's thickness follows this, and a bouncy curve makes the blobs smooth the
+    // overshoot into a wobbly ramp at the ends of the bar
+    Behavior on middleProg {
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    // The same move for the notch going into / out of the bar. It uses the same animation as middleProg and starts
+    // in the same instant, so the frame, the notch and its content stay in step.
+    property real notchMorph: desktopEmpty ? 1 : 0
+
+    Behavior on notchMorph {
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
+    Behavior on surfaceColour {
+        CAnim {}
+    }
+
+    Region {
+        id: emptyRegion
+
+        x: panels.notifications.x + bar.insetLeft
+        y: panels.notifications.y + bar.insetTop
+        width: panels.notifications.width
+        height: panels.notifications.height
+
+        Region {
+            x: panels.osdLeft ? 0 : root.width - width
+            y: panels.osdWrapper.y + bar.insetTop
+            width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + (panels.osdLeft ? bar.insetLeft : bar.insetRight)
+            height: panels.osd.height
+        }
+    }
+
+    Regions {
+        id: regions
+
+        bar: bar
+        panels: panels
+        win: root
+    }
+
+    HyprlandFocusGrab {
+        id: focusGrab
+
+        active: {
+            const s = root.screenState;
+            const conf = root.contentItem.Config;
+            if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled))
+                return true;
+            if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)
+                return true;
+            if (panels.popouts.currentName.startsWith("traymenu") && (panels.popouts.current as StackView)?.depth > 1)
+                return true;
+            return false;
+        }
+        windows: [root]
+        onCleared: {
+            root.screenState.launcher = false;
+            root.screenState.session = false;
+            root.screenState.sidebar = false;
+            root.screenState.dashboard = false;
+            panels.popouts.hasCurrent = false;
+            bar.closeTray();
+        }
+    }
+
+    StyledRect {
+        anchors.fill: parent
+        opacity: (root.screenState.session && Config.session.enabled) || panels.popouts.detachedMode !== "" ? 0.5 : 0
+        color: Colours.palette.m3scrim
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.SlowEffects
+            }
+        }
+    }
+
+    Item {
+        anchors.fill: parent
+        opacity: root.surfaceColour.a
+        // The layer also makes the frame's opacity apply to all the blobs as one surface. Without it, where two blobs
+        // overlap (the notch on the bar, say) the translucent colour is applied twice and shows as darker patches, so
+        // it is only dropped when there is no shadow to draw and the frame is fully opaque.
+        layer.enabled: PowerSaving.shadows || root.surfaceColour.a < 1
+        layer.effect: MultiEffect {
+            shadowEnabled: PowerSaving.shadows
+            blurMax: 15
+            shadowColor: Qt.alpha(Colours.palette.m3shadow, Math.max(0, root.shadowOpacity))
+        }
+
+        BlobGroup {
+            id: blobGroup
+
+            color: root.surfaceColour
+            smoothing: root.contentItem.Config.border.smoothing
+        }
+
+        BlobInvertedRect {
+            anchors.fill: parent
+            anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
+            group: blobGroup
+            radius: root.borderRounding
+            // Along the bar's edge the frame thins back to the plain border while the middle is hidden;
+            // the two capsules below then carry the ends of the bar
+            borderLeft: bar.insetLeft - (bar.onLeft ? bar.cutDepth * root.middleProg : 0) - anchors.margins - root.sdfBorderOffset
+            borderRight: bar.insetRight - (bar.onRight ? bar.cutDepth * root.middleProg : 0) - anchors.margins - root.sdfBorderOffset
+            borderTop: bar.insetTop - (bar.onTop ? bar.cutDepth * root.middleProg : 0) - anchors.margins - root.sdfBorderOffset
+            borderBottom: bar.insetBottom - (bar.onBottom ? bar.cutDepth * root.middleProg : 0) - anchors.margins - root.sdfBorderOffset
+        }
+
+        // The two ends of the bar while its middle is hidden. Overshoot the screen edge so only the inner
+        // corners are rounded, and they join the thin frame like any other hanging panel.
+        BlobRect {
+            group: blobGroup
+            radius: Tokens.rounding.extraLarge
+            x: bar.vertical ? (bar.onLeft ? -radius : root.width - bar.thickness) : -radius
+            y: bar.vertical ? -radius : (bar.onTop ? -radius : root.height - bar.thickness)
+            implicitWidth: root.middleProg <= 0.01 ? 0 : bar.vertical ? bar.thickness + radius : bar.middleStart + radius
+            implicitHeight: root.middleProg <= 0.01 ? 0 : bar.vertical ? bar.middleStart + radius : bar.thickness + radius
+        }
+
+        BlobRect {
+            group: blobGroup
+            radius: Tokens.rounding.extraLarge
+            x: bar.vertical ? (bar.onLeft ? -radius : root.width - bar.thickness) : bar.middleEnd
+            y: bar.vertical ? bar.middleEnd : (bar.onTop ? -radius : root.height - bar.thickness)
+            implicitWidth: root.middleProg <= 0.01 ? 0 : bar.vertical ? bar.thickness + radius : root.width - bar.middleEnd + radius
+            implicitHeight: root.middleProg <= 0.01 ? 0 : bar.vertical ? root.height - bar.middleEnd + radius : bar.thickness + radius
+        }
+
+        PanelBg {
+            id: dashBg
+
+            panel: panels.dashboard
+            deformAmount: 0.1
+            y: panels.dashboard.y + bar.insetTop + root.dashboardShift
+        }
+
+        PanelBg {
+            id: notchBg
+
+            panel: panels.notch
+            deformAmount: 0.1
+            y: panels.notch.bgY + bar.insetTop + root.notchShift
+            // No background of its own once it sits inside the bar. It slides up into the band at full size first
+            // (shrinking it on the way makes the blob renderer smooth it into a wedge under the bar)
+            implicitHeight: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.height
+            implicitWidth: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width
+        }
+
+        // NOTE(fork): the notch's side bubbles (a countdown, a stopwatch, a download, a recording), drawn with
+        // the notch's own surface and left in its smin, so the gap between them closes into a neck
+        // and they read as the pill growing an arm rather than as circles parked beside it. They
+        // part and join again on their own as they come, go and open out on hover, which is the
+        // whole point of drawing them with the blob renderer instead of as rectangles.
+        //
+        // Their corners are kept out of each other's fill, though. The group packs material into
+        // the corners of shapes that are close, which between a flat-ended pill and a circle is
+        // not symmetric - it hangs a lobe under one side of the join and notches the other. Out of
+        // the fill, the two simply blend, and the join is an even waist from both sides.
+        BubbleBg {
+            id: downloadBg
+
+            bubble: panels.notch.downloadBubble
+            excludeCorners: [notchBg, recordingBg]
+        }
+
+        BubbleBg {
+            id: recordingBg
+
+            bubble: panels.notch.recordingBubble
+            excludeCorners: [notchBg, downloadBg]
+        }
+
+        BubbleBg {
+            id: timerBg
+
+            bubble: panels.notch.timerBubble
+            excludeCorners: [notchBg, stopwatchBg]
+        }
+
+        BubbleBg {
+            id: stopwatchBg
+
+            bubble: panels.notch.stopwatchBubble
+            excludeCorners: [notchBg, timerBg]
+        }
+
+        PanelBg {
+            id: launcherBg
+
+            panel: panels.launcher
+            deformAmount: 0.1
+            y: panels.launcher.y + bar.insetTop + root.launcherShift
+        }
+
+        PanelBg {
+            id: sessionBg
+
+            panel: panels.sessionWrapper
+            deformAmount: 0.2
+            x: panels.sessionWrapper.x + panels.session.x + bar.insetLeft
+            // Closed panels hide under the frame; with the bar's middle cut away that can be uncovered, so a
+            // closed panel gets no size at all (the blob renderer skips empty shapes)
+            implicitWidth: panels.session.offsetScale < 0.999 ? panels.session.width : 0
+        }
+
+        PanelBg {
+            id: sidebarBg
+
+            panel: panels.sidebar
+            deformAmount: 0.03
+            implicitWidth: panels.sidebar.offsetScale < 0.999 ? panel.width : 0
+            implicitHeight: panel.height * (1 / rawDeformMatrix.m22) + 2
+            exclude: panels.sidebar.offsetScale > 0.08 ? [] : [utilsBg]
+            // The corner where the sidebar meets the utilities panel is on the panels' inner side
+            bottomLeftRadius: panels.stackLeft ? radius : Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            bottomRightRadius: panels.stackLeft ? Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius : radius
+        }
+
+        PanelBg {
+            id: osdBg
+
+            panel: panels.osdWrapper
+            deformAmount: 0.25
+            x: panels.osdWrapper.x + panels.osd.x + bar.insetLeft
+            implicitWidth: panels.osd.offsetScale < 0.999 ? panels.osd.width : 0
+        }
+
+        PanelBg {
+            id: notifsBg
+
+            panel: panels.notifications
+        }
+
+        PanelBg {
+            id: utilsBg
+
+            panel: panels.utilities
+            deformAmount: panels.sidebar.visible ? 0.1 : 0.15
+            implicitWidth: panels.utilities.offsetScale < 0.999 ? panel.width : 0
+            exclude: panels.sidebar.offsetScale > 0.08 ? [] : [sidebarBg]
+            topLeftRadius: panels.stackLeft ? radius : Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            topRightRadius: panels.stackLeft ? Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius : radius
+        }
+
+        PanelBg {
+            id: popoutBg
+
+            // Extra width to prevent vertical movement deformation partially detaching panel from bar
+            property real extraWidth: panels.popouts.isDetached ? 0 : 0.2
+            // The extra size is tucked under the bar, so it grows towards the bar's side
+            readonly property real extraOffset: (bar.onRight || bar.onBottom) && !panels.popouts.isDetached ? 0 : (bar.vertical ? panels.popouts.width : panels.popouts.height) * extraWidth
+
+            // A closed popout tucks itself under the bar band; with the bar's middle cut away nothing covers that
+            // spot any more, so the box is given no size at all while the popout is closed (the blob renderer skips
+            // empty shapes, it does not look at `visible`)
+            readonly property bool open: panels.popoutsWrapper.offsetScale < 0.999
+
+            panel: panels.popoutsWrapper
+            deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
+            x: bar.vertical ? panels.popoutsWrapper.x + panels.popouts.x + bar.insetLeft - extraOffset : panels.popoutsWrapper.x + bar.insetLeft
+            y: bar.vertical ? panels.popoutsWrapper.y + bar.insetTop : panels.popoutsWrapper.y + panels.popouts.y + bar.insetTop - extraOffset
+            implicitWidth: !open ? 0 : bar.vertical ? panels.popouts.width * (1 + extraWidth) : panels.popoutsWrapper.width
+            implicitHeight: !open ? 0 : bar.vertical ? panels.popoutsWrapper.height : panels.popouts.height * (1 + extraWidth)
+
+            Behavior on extraWidth {
+                Anim {}
+            }
+        }
+    }
+
+    Interactions {
+        id: interactions
+
+        screen: root.screen
+        popouts: panels.popouts
+        screenState: root.screenState
+        panels: panels
+        bar: bar
+        borderThickness: root.borderLayoutThickness
+        fullscreen: root.hasFullscreen
+
+        Panels {
+            id: panels
+
+            screen: root.screen
+            screenState: root.screenState
+            bar: bar
+            borderThickness: root.borderThickness
+
+            utilities.horizontalStretch: (sidebarBg.rawDeformMatrix.m11 - 1) / 2 + 1
+            utilities.deformMatrix: utilsBg.rawDeformMatrix
+
+            dashboard.transform: [
+                Matrix4x4 {
+                    matrix: dashBg.deformMatrix
+                },
+                Translate {
+                    y: root.dashboardShift
+                }
+            ]
+            launcher.transform: [
+                Matrix4x4 {
+                    matrix: launcherBg.deformMatrix
+                },
+                Translate {
+                    y: root.launcherShift
+                }
+            ]
+            notch.morph: root.notchMorph
+            notch.transform: Translate {
+
+                y: root.notchShift
+            }
+            session.transform: Matrix4x4 {
+                matrix: sessionBg.deformMatrix
+            }
+            sidebar.transform: Matrix4x4 {
+                matrix: sidebarBg.deformMatrix
+            }
+            osd.transform: Matrix4x4 {
+                matrix: osdBg.deformMatrix
+            }
+            notifications.transform: Matrix4x4 {
+                matrix: notifsBg.deformMatrix
+            }
+            utilities.transform: Matrix4x4 {
+                matrix: utilsBg.deformMatrix
+            }
+            popouts.transform: Matrix4x4 {
+                matrix: popoutBg.deformMatrix
+            }
+        }
+
+        BarWrapper {
+            id: bar
+
+            // Spans the frame; the bar positions its own strip on the configured edge
+            anchors.fill: parent
+
+            screen: root.screen
+            screenState: root.screenState
+            popouts: panels.popouts
+
+            fullscreen: root.hasFullscreen
+            borderThickness: root.borderThickness
+            middleHidden: root.middleHidden
+        }
+    }
+
+    ShellState.ComponentRef {
+        screen: root.screen
+        slot: "rootWindow"
+        component: root
+    }
+
+    ShellState.ComponentRef {
+        screen: root.screen
+        slot: "interactionWrapper"
+        component: interactions
+    }
+
+    ShellState.ComponentRef {
+        screen: root.screen
+        slot: "bar"
+        component: bar
+    }
+
+    ShellState.ComponentRef {
+        screen: root.screen
+        slot: "panels"
+        component: panels
+    }
+
+    // NOTE(fork): one of the notch's side bubbles. It sits in the notch's coordinates rather than
+    // the panel area's, and is sized by the bubble's own eased progress so the circle grows out of
+    // nothing (and collapses back into it) with the content it holds, centred the whole way. The
+    // bubble's width is its own to decide - it opens out into a pill when hovered - so the shape
+    // follows it and stays fully rounded at whatever width it has reached.
+    //
+    // The shape also reaches back under whatever it stands beside, far enough that the two are
+    // drawn as one surface rather than as two shapes pinched together at a waist. Only the shape
+    // reaches: the bubble's content stays where it is, so the ring is never pushed into the clock.
+    component BubbleBg: BlobRect {
+        required property Item bubble
+
+        readonly property real w: bubble.width * bubble.prog
+        readonly property real h: bubble.height * bubble.prog
+        // Towards the notch, which is rightwards for the bubble standing on its left
+        readonly property real reach: Tokens.spacing.extraLarge * bubble.prog
+
+        group: blobGroup
+        x: panels.notch.x + bubble.x + bar.insetLeft + (bubble.width - w) / 2 - (bubble.mirrored ? 0 : reach)
+        y: panels.notch.bgY + bubble.y + bar.insetTop + root.notchShift + (bubble.height - h) / 2
+        implicitWidth: w + reach
+        implicitHeight: h
+        radius: h / 2
+        deformScale: (0.1 * Config.appearance.deformScale) / 10000
+    }
+
+    component PanelBg: BlobRect {
+        required property Item panel
+        property real deformAmount: 0.15
+
+        group: blobGroup
+        x: panel.x + bar.insetLeft
+        y: panel.y + bar.insetTop
+        // A closed panel has no shape at all: it is parked just past the screen edge, which with a thin frame is
+        // invisible but with a tall bar puts it inside the bar, where it shows up as a faint box the size of the panel
+
+        readonly property bool closed: (panel.offsetScale ?? 0) >= 0.999
+        implicitWidth: closed ? 0 : panel.width
+        implicitHeight: closed ? 0 : panel.height
+        radius: Tokens.rounding.extraLarge
+        deformScale: (deformAmount * Config.appearance.deformScale) / 10000
+    }
+}

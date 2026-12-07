@@ -1,0 +1,93 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.components.misc
+import qs.services
+
+Scope {
+    property alias lock: lock
+
+    WlSessionLock {
+        id: lock
+
+        signal unlock
+
+        onLockedChanged: SoundEffects.play(locked ? "screenLock" : "screenUnlock")
+
+        LockSurface {
+            lock: lock
+            pam: pam
+        }
+    }
+
+    // NOTE(fork): published so anything outside the lock can tell the session is locked, e.g. the
+    // notch's island, which must not claim a notification's popup while nothing of the notch shows
+    Binding {
+        target: ShellState
+        property: "sessionLocked"
+        value: lock.locked
+    }
+
+    Connections {
+        function onLockRequested(): void {
+            lock.locked = true;
+        }
+
+        target: ShellState
+    }
+
+    Pam {
+        id: pam
+
+        lock: lock
+    }
+
+    Loader {
+        asynchronous: true
+        active: true
+        onLoaded: active = false
+
+        // Force a load of a screencopy so the one in the lock works
+        // My guess is the ICC backend loads async on first request, which if the lock is
+        // the first request it fails to capture (because it's async and the compositor
+        // refuses capture when locked)
+        sourceComponent: ScreencopyView {
+            captureSource: Quickshell.screens[0]
+        }
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "lock"
+        description: "Lock the current session"
+        onPressed: lock.locked = true
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "unlock"
+        description: "Unlock the current session"
+        onPressed: lock.unlock()
+    }
+
+    IpcHandler {
+        function lock(): void {
+            lock.locked = true;
+        }
+
+        function unlock(): void {
+            lock.unlock();
+        }
+
+        function isLocked(): bool {
+            return lock.locked;
+        }
+
+        target: "lock"
+    }
+}
