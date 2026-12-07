@@ -98,6 +98,11 @@ TextFieldBase {
             anchors.topMargin: Tokens.padding.extraSmall
             renderType: Text.QtRendering
 
+            // A placeholder longer than the field (a full URL, say) is cut short rather than running
+            // out past its edge. Divided by the scale so the smaller floated label gets the same room
+            width: Math.min(implicitWidth, Math.max(0, root.width - root.leftPadding - root.rightPadding) / scale)
+            elide: Text.ElideRight
+
             text: root.placeholderText
             color: root.isError ? Colours.palette.m3error : (root.activeFocus ? Colours.palette.m3primary : root.text ? Colours.palette.m3outline : root.placeholderTextColor)
 
