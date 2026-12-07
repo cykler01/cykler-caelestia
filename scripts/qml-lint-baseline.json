@@ -75,6 +75,9 @@
   "modules/nexus/pages/battery/TimeoutRow.qml": {
     "section-order": 2
   },
+  "modules/nexus/pages/panels/UtilitiesPanel.qml": {
+    "section-order": 1
+  },
   "modules/notch/Pill.qml": {
     "section-order": 2
   },
@@ -102,6 +105,10 @@
   "modules/todopopout/Content.qml": {
     "missing-section-separator": 4,
     "section-order": 8
+  },
+  "modules/utilities/cards/Toggles.qml": {
+    "missing-section-separator": 8,
+    "section-order": 15
   },
   "modules/utilities/toasts/Toasts.qml": {
     "section-order": 1

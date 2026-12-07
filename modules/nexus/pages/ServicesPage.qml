@@ -81,6 +81,32 @@ PageBase {
             onClicked: root.nState.openSubPage(1)
         }
 
+        // NOTE(fork): the screen's colour temperature, through hyprsunset. Off unless the daemon is
+        // installed, which the subtext says rather than the toggle silently doing nothing
+        SectionHeader {
+            text: Tr.tr("Display")
+        }
+
+        ToggleRow {
+            first: true
+            text: Tr.tr("Night light")
+            subtext: HyprSunset.available ? Tr.tr("Warm the screen's colour temperature") : Tr.tr("Needs hyprsunset installed")
+            checked: HyprSunset.active
+            onToggled: HyprSunset.setEnabled(checked)
+        }
+
+        SliderRow {
+            last: true
+            icon: "routine"
+            label: Tr.tr("Temperature")
+            valueLabel: `${HyprSunset.temperature}K`
+            value: HyprSunset.temperature
+            from: HyprSunset.minTemperature
+            to: HyprSunset.maxTemperature
+            stepSize: HyprSunset.step
+            onMoved: v => HyprSunset.setTemperature(Math.round(v / HyprSunset.step) * HyprSunset.step)
+        }
+
         // Polling
         SectionHeader {
             text: Tr.tr("Polling")

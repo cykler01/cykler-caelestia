@@ -29,6 +29,7 @@ PageBase {
             keepAwake: Tr.tr("Keep awake"),
             wallpaperPlaying: Tr.tr("Live wallpaper"),
             dnd: Tr.tr("Do not disturb"),
+            nightLight: Tr.tr("Night light"),
             vpn: Tr.tr("VPN")
         })
     // Only these have a smaller form: Keep awake drops the line under its title and the "active since" chip, the

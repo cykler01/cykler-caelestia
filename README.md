@@ -175,6 +175,10 @@ Optional dependencies:
 -   [`scrcpy`](https://github.com/Genymobile/scrcpy) 4.0 or newer - for screen mirroring in the phone share card
 -   [`qrencode`](https://fukuchi.org/works/qrencode/) - for the QR code shown when pairing a phone for
     wireless mirroring. Without it the pairing code is shown as text instead
+-   [`hyprsunset`](https://github.com/hyprwm/hyprsunset) - for the night light toggle and its temperature
+    slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
+    tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle
+    says what is missing instead of doing nothing
 
 The phone share card is off by default - turn it on under **Cards** in *Nexus → Panels → Utilities*, which
 loads KDE Connect and starts its daemon with it.

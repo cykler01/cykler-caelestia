@@ -34,6 +34,7 @@ Item {
             keepAwake: "coffee",
             wallpaperPlaying: "smart_display",
             dnd: "notifications_off",
+            nightLight: "bedtime",
             vpn: "vpn_key"
         })
     readonly property var cardIcons: ({

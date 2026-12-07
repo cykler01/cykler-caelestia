@@ -74,6 +74,7 @@ FEATURES=(
     "ocr|Screen OCR|Reads the text out of any part of the screen|tesseract|"
     "picker|Colour picker|Picks a colour from anywhere on screen|hyprpicker|"
     "brightness|Brightness|The backlight, and external monitors over DDC|brightnessctl ddcutil|"
+    "nightlight|Night light|Warms the screen's colour temperature in the evening|hyprsunset|"
     "sensors|Sensors & power|Temperatures, fan readings and power profiles|lm_sensors power-profiles-daemon|"
     "network|Network|The network widget, its list and its controls|networkmanager|"
     "web|Weather & tiles|Fetches the weather and the desktop tiles|curl jq|"

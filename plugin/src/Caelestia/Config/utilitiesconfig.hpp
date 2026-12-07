@@ -154,6 +154,9 @@ class UtilitiesConfig : public settings::ObjectNode {
             LIST_ENTRY(keepAwake, true),
             LIST_ENTRY(wallpaperPlaying, true),
             LIST_ENTRY(dnd, true),
+            // NOTE(fork): off by default - hyprsunset is not installed for everyone, and a toggle that
+            // cannot do anything is worse than one that has to be added
+            LIST_ENTRY(nightLight, false),
             LIST_ENTRY(vpn, false),
         }))
 };

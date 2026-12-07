@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth
+import Caelestia
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
@@ -496,6 +497,8 @@ StyledRect {
                         return wallpaperPlayingComp;
                     case "dnd":
                         return dndComp;
+                    case "nightLight":
+                        return nightLightComp;
                     case "vpn":
                         return vpnComp;
                         }
@@ -770,6 +773,26 @@ StyledRect {
             icon: "notifications_off"
             checked: PersistentState.doNotDisturb
             onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
+        }
+    }
+
+    Component {
+        id: nightLightComp
+
+        Toggle {
+            icon: "bedtime"
+            checked: HyprSunset.active
+            inactiveOnColour: Colours.palette.m3onSurfaceVariant
+            onClicked: {
+                // Nothing on the system can set a colour temperature, so say what is missing rather
+                // than letting the button flip and fall back with no explanation
+                if (!HyprSunset.available) {
+                    Toaster.toast(Tr.tr("Night light"), Tr.tr("Needs hyprsunset installed"), "bedtime", Toast.Info);
+                    return;
+                }
+
+                HyprSunset.toggle();
+            }
         }
     }
 

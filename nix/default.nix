@@ -12,6 +12,7 @@
   lm_sensors,
   wl-clipboard,
   hyprpicker,
+  hyprsunset,
   libqalculate,
   bash,
   hyprland,
@@ -48,6 +49,7 @@
       lm_sensors
       wl-clipboard
       hyprpicker
+      hyprsunset
       libqalculate
       bash
       hyprland

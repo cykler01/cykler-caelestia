@@ -10,6 +10,8 @@ Scope {
         BluetoothPower;
         IdleInhibitor;
         DiscordPresence;
+        // Restores the night light a previous session left on (see services/HyprSunset.qml)
+        HyprSunset;
         GameMode;
         InputSettings;
         WindowSettings;
