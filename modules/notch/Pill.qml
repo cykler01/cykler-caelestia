@@ -69,6 +69,11 @@ Item {
     // Set by the wrapper: false for a standing pill on battery
     property bool allowLive: true
 
+    // NOTE(fork): whether something is actually making sound right now. Nothing is moving the bars
+    // when nothing is, so they are left resting as a flat row of dots - following cava down to its
+    // silence instead made the visualiser look like it had gone away
+    property bool playing
+
     readonly property bool live: allowLive && !PowerSaving.pauseVisualisers && PowerSaving.animations
 
     // What the bars show, refreshed at the shared decorative rate by the timer below. It used to be a binding on the
@@ -380,15 +385,19 @@ Item {
                 id: visualiserWrapper
 
                 // Matches root.coverSize so the cover and visualiser carry the
-                // same visual weight either side of the title
-                visible: root.showMedia
+                // same visual weight either side of the title.
+                // NOTE(fork): up with nothing playing as well, its bars resting as a flat row of dots -
+                // the compact layout has it beside the clock, and dropping it there left the space
+                // where it had been looking empty. Only with no clock either is there nothing to
+                // sit beside, and then it is not drawn at all
+                visible: root.showClock || root.showMedia
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.coverSize
                 Layout.preferredHeight: root.coverSize
 
                 // Power Saver can pause audio capture; the bars then rest flat (see PowerSaving)
                 ServiceRef {
-                    service: !root.live || !root.showMedia ? null : Audio.cava
+                    service: !root.live || !root.showMedia || !root.playing ? null : Audio.cava
                 }
 
                 VisualiserBars {
@@ -423,7 +432,7 @@ Item {
                     interval: PowerSaving.frameMs
                     repeat: true
                     triggeredOnStart: true
-                    running: root.showMedia && root.live
+                    running: root.showMedia && root.live && root.playing
                     onRunningChanged: last = Date.now()
                     onTriggered: {
                         const now = Date.now();
@@ -447,6 +456,18 @@ Item {
                 Connections {
                     function onLiveChanged(): void {
                         if (!root.live)
+                            visualiserWrapper.rest();
+                    }
+
+                    // Playback stopping leaves the bars where they were, since the timer above only
+                    // ticks while something is playing: they go back to resting instead
+                    function onShowMediaChanged(): void {
+                        if (!root.showMedia)
+                            visualiserWrapper.rest();
+                    }
+
+                    function onPlayingChanged(): void {
+                        if (!root.playing)
                             visualiserWrapper.rest();
                     }
 

@@ -31,6 +31,18 @@ Singleton {
     // Dedup key for progressive metadata (e.g. mpv-mpris/yt-dlp player fills title then artist later).
     property string lastTrackKey: ""
 
+    // NOTE(fork): a browser playing a video is not a media player the way Spotify or the in-shell
+    // one is - what it leaves paused is usually a tab the user has moved on from - so the notch
+    // drops its track a few seconds after it stops rather than keeping it as long as a player's.
+    // Only the notch goes by this: the media tab and the widgets still show it
+    readonly property int browserDropDelay: 15000
+    // Matched against the identity a player reports, so a fork of one of these counts too
+    readonly property list<string> browserPlayers: ["firefox", "mozilla", "chromium", "chrome", "brave", "edge", "msedge", "vivaldi", "opera", "thorium", "librewolf", "waterfox", "zen", "epiphany", "falkon", "qutebrowser"]
+    // The browser once it has been paused long enough that the notch should stop showing it. Kept
+    // as the player itself rather than a flag, so another player taking over, or that browser
+    // playing again, starts afresh
+    property MprisPlayer browserDropped: null
+
     // Fired once per unique track (deduped per track below), e.g. the notch
     // uses this to trigger its own transient display of what's playing.
     signal trackChanged(title: string, artist: string)
@@ -54,6 +66,13 @@ Singleton {
     // the local player (Music.lastPlayedAt) was more recently the one actually making sound
     property real rememberedAt: 0
 
+    function isBrowser(player: MprisPlayer): bool {
+        if (!player)
+            return false;
+        const identity = root.getIdentity(player).toLowerCase();
+        return root.browserPlayers.some(name => identity.includes(name));
+    }
+
     // Whether a metadata field says anything, rather than being empty or one of the placeholders
     // some players report in its place
     function hasMeta(value: string): bool {
@@ -73,11 +92,15 @@ Singleton {
         root.rememberedPlayer = player;
         root.rememberedAt = Date.now();
         rememberTimer.stop();
+        dropTimer.stop();
+        root.browserDropped = null;
     }
 
     function markStopped(player: MprisPlayer): void {
         if (root.rememberedPlayer === player)
             rememberTimer.restart();
+        if (root.isBrowser(player))
+            dropTimer.restart();
     }
 
     // The remembered player's own app closing (it drops out of Mpris.players) clears it early
@@ -94,6 +117,19 @@ Singleton {
 
         interval: 5 * 60 * 1000
         onTriggered: root.rememberedPlayer = null
+    }
+
+    // NOTE(fork): the browser, a few seconds after it stopped - if it is still the one the notch
+    // remembers and is still not playing then (a pause, a new tab, or another player taking over
+    // in the meantime all leave it alone)
+    Timer {
+        id: dropTimer
+
+        interval: root.browserDropDelay
+        onTriggered: {
+            const player = root.rememberedPlayer;
+            root.browserDropped = player && root.isBrowser(player) && !player.isPlaying ? player : null;
+        }
     }
 
     function pick(player: MprisPlayer): void {

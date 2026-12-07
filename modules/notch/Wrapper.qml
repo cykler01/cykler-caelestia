@@ -39,8 +39,10 @@ Item {
     // one that stopped most recently (Music.lastPlayedAt vs Players.rememberedAt) wins.
     readonly property bool local: Music.playing || (Players.active?.isPlaying !== true && Music.recentlyPlaying && (!Players.recentPlayer || Music.lastPlayedAt >= Players.rememberedAt))
     readonly property bool playing: root.local ? Music.playing : Players.active?.isPlaying === true
-    // Whether there is still something worth showing, even if it is only paused right now
-    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null
+    // Whether there is still something worth showing, even if it is only paused right now.
+    // NOTE(fork): except a browser's, once it has been paused for a while: a paused tab is not the
+    // kind of thing the notch should stand there showing (see browserDropped in Players)
+    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null && Players.browserDropped !== Players.recentPlayer
 
     // No tiled windows cover this monitor's desktop (floating ones leave it visible), same rule as the desktop widgets
     readonly property var monitor: Hypr.monitorFor(screen)
@@ -433,6 +435,7 @@ Item {
             local: root.local
             cavaWarm: root.cavaWarm
             allowLive: root.visualiserLive
+            playing: root.playing
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
             showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
