@@ -44,6 +44,16 @@ Variants {
             blocking: false
         }
 
+        // NOTE(fork): on an empty workspace the drawers window takes the pointer for its drag-to-open
+        // strip below the border, which is right where the top row of cards keeps its snow. Its
+        // Interactions area tracks the pointer over the whole screen in the same coordinates as this
+        // window, so the snow borrows that while the desktop itself can't see the pointer - unless
+        // a panel is open on top, where sweeping it shouldn't touch snow hidden behind
+        readonly property var drawersPointer: ShellState.componentsFor(modelData)?.interactionWrapper ?? null
+        readonly property bool snowPointerFromDrawers: !deskHover.hovered && (drawersPointer?.containsMouse ?? false) && !(widgetsLoader.screenState?.dashboard ?? false) && !(widgetsLoader.screenState?.launcher ?? false)
+        readonly property bool snowPointerActive: deskHover.hovered || snowPointerFromDrawers
+        readonly property point snowPointer: snowPointerFromDrawers ? Qt.point(drawersPointer.mouseX, drawersPointer.mouseY) : deskHover.point.position
+
         // NOTE(fork): what the snow needs to know about the widgets, here so the festive layer can
         // read it as well when the snow falls in front of windows (see modules/festive)
         readonly property var snowLedges: widgetsLoader.item?.snowLedges ?? null
@@ -237,8 +247,8 @@ Variants {
                 ledgeOpacity: win.snowLedgeOpacity
                 ledgeRadius: Tokens.rounding.extraLarge
                 floorInset: win.snowFloorInset
-                pointerActive: deskHover.hovered
-                pointer: deskHover.point.position
+                pointerActive: win.snowPointerActive
+                pointer: win.snowPointer
                 // Nobody sees the desktop under tiled windows, so the fall waits for it to be
                 // uncovered - unless it is settling on the windows themselves
                 running: !insets.occupied && PowerSaving.animations
