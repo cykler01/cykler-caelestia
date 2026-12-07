@@ -1,0 +1,222 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Caelestia
+import Caelestia.Config
+import Caelestia.I18n
+import qs.components
+import qs.components.controls
+import qs.services
+import qs.modules.nexus.common
+
+// NOTE(fork): one plugin's page in the store: what it is, install or remove it, and its settings
+// once it is installed. Which plugin is PluginCatalog.selected
+PageBase {
+    id: root
+
+    readonly property var plugin: PluginCatalog.find(PluginCatalog.selected) ?? PluginCatalog.plugins[0]
+    readonly property bool installed: PluginCatalog.installed(plugin.id)
+    readonly property color tint: plugin.tint
+
+    readonly property Component snowComp: Component {
+        SnowSettings {}
+    }
+    readonly property Component lightsComp: Component {
+        LightsSettings {}
+    }
+    readonly property Component schedulingComp: Component {
+        SchedulingSettings {}
+    }
+
+    title: plugin.name
+    isSubPage: true
+
+    ColumnLayout {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        width: root.cappedWidth
+        spacing: Tokens.spacing.extraSmall / 2
+
+        // Header
+        ConnectedRect {
+            Layout.fillWidth: true
+            first: true
+            last: true
+            clip: true
+            implicitHeight: header.implicitHeight + Tokens.padding.extraLarge * 2
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Tokens.rounding.extraLarge
+                opacity: 0.16
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: root.tint
+                    }
+                    GradientStop {
+                        position: 1
+                        color: "transparent"
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: header
+
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.extraLarge
+                spacing: Tokens.spacing.large
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.large
+
+                    Rectangle {
+                        implicitWidth: 80
+                        implicitHeight: 80
+                        radius: Tokens.rounding.extraLarge
+                        color: Qt.alpha(root.tint, 0.25)
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            text: root.plugin.icon
+                            color: root.tint
+                            fill: 1
+                            fontStyle: Tokens.font.icon.extraLarge
+                            scale: 1.5
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: root.plugin.name
+                            font: Tokens.font.headline.small
+                            elide: Text.ElideRight
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: Tr.tr("%1 · Built into cykler-caelestia").arg(PluginCatalog.categoryName(root.plugin.category))
+                            color: Colours.palette.m3outline
+                            font: Tokens.font.label.medium
+                        }
+                    }
+
+                    TextButton {
+                        text: root.installed ? Tr.tr("Remove") : Tr.tr("Install")
+                        type: root.installed ? TextButton.Tonal : TextButton.Filled
+                        disabled: !PluginCatalog.available(root.plugin.id)
+                        onClicked: {
+                            const on = !root.installed;
+                            PluginCatalog.setInstalled(root.plugin.id, on);
+                            Toaster.toast(on ? Tr.tr("%1 installed").arg(root.plugin.name) : Tr.tr("%1 removed").arg(root.plugin.name), on ? root.plugin.summary : Tr.tr("Its settings are kept for next time"), root.plugin.icon, on ? Toast.Success : Toast.Info);
+                        }
+                    }
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.plugin.description
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.medium
+                    wrapMode: Text.Wrap
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.small
+
+                    Repeater {
+                        model: root.plugin.features
+
+                        Rectangle {
+                            id: chip
+
+                            required property string modelData
+
+                            implicitWidth: chipRow.implicitWidth + Tokens.padding.medium * 2
+                            implicitHeight: chipRow.implicitHeight + Tokens.padding.small * 2
+                            radius: height / 2
+                            color: Colours.tPalette.m3surfaceContainerHigh
+
+                            RowLayout {
+                                id: chipRow
+
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                MaterialIcon {
+                                    text: "check_circle"
+                                    color: root.tint
+                                    fontStyle: Tokens.font.icon.small
+                                }
+
+                                StyledText {
+                                    text: chip.modelData
+                                    font: Tokens.font.label.medium
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Settings, once there is something to set
+        Loader {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.medium
+            active: root.installed || root.plugin.id === "scheduling"
+
+            sourceComponent: {
+                switch (root.plugin.id) {
+                case "snow":
+                    return root.snowComp;
+                case "lights":
+                    return root.lightsComp;
+                case "scheduling":
+                    return root.schedulingComp;
+                }
+                return null;
+            }
+        }
+
+        ConnectedRect {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.medium
+            first: true
+            last: true
+            visible: !root.installed && root.plugin.id !== "scheduling"
+            implicitHeight: hint.implicitHeight + Tokens.padding.large * 2
+
+            RowLayout {
+                id: hint
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: Tokens.padding.large
+                spacing: Tokens.spacing.medium
+
+                MaterialIcon {
+                    text: "download"
+                    color: Colours.palette.m3outline
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.plugin.id === "supergfxctl" ? Tr.tr("Once installed, type the launcher's action prefix followed by gpu to switch modes.") : Tr.tr("Install it to change its settings.")
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.body.small
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
+}

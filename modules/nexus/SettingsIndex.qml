@@ -2784,10 +2784,37 @@ QtObject {
             page: "plugins",
             path: [],
             title: Tr.tr("Plugins"),
-            section: Tr.tr("Available plugins"),
+            section: "",
             label: Tr.tr("GPU mode switching"),
             subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher"),
-            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux"
+            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("Christmas lights"),
+            subtext: Tr.tr("Twinkling lights along the screen and around Nexus"),
+            keywords: "christmas lights festive bulbs twinkle fairy decorations xmas plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("Shell priority fix"),
+            subtext: Tr.tr("Stop ananicy treating the shell as a background daemon"),
+            keywords: "ananicy nice priority scheduling background daemon lag stutter plugin"
+        },
+        {
+            page: "plugins",
+            path: [],
+            title: Tr.tr("Plugins"),
+            section: "",
+            label: Tr.tr("Let it snow"),
+            subtext: Tr.tr("Snowfall that settles on your desktop widgets"),
+            keywords: "snow winter christmas flakes falling weather festive xmas plugin"
         },
 
         {

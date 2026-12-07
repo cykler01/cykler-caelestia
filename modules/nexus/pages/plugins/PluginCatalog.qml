@@ -1,0 +1,130 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Caelestia.Config
+import Caelestia.I18n
+import qs.services
+
+// NOTE(fork): every plugin Nexus -> Plugins offers. They all ship with the shell; "installing" one
+// switches it on and "removing" it switches it off, so nothing is downloaded and nothing is lost by
+// removing one - its settings are kept for next time.
+//
+// To add one: an entry here, a case in installed()/setInstalled(), and (if it has settings) a
+// component in PluginDetailPage.qml keyed by its id.
+Singleton {
+    id: root
+
+    // The plugin the details page shows
+    property string selected: "snow"
+
+    readonly property var categories: [
+        {
+            id: "all",
+            name: Tr.tr("All"),
+            icon: "apps"
+        },
+        {
+            id: "festive",
+            name: Tr.tr("Festive"),
+            icon: "park"
+        },
+        {
+            id: "system",
+            name: Tr.tr("System"),
+            icon: "settings"
+        }
+    ]
+
+    readonly property var plugins: [
+        {
+            id: "snow",
+            name: Tr.tr("Let it snow"),
+            icon: "ac_unit",
+            category: "festive",
+            tint: "#9ccbfb",
+            summary: Tr.tr("Snowfall that settles on your desktop widgets"),
+            description: Tr.tr("Snow falls over the wallpaper and builds up on top of the desktop widgets, melting slowly so it never gets out of hand. It piles up along the bottom of the screen too."),
+            features: [Tr.tr("Settles on widgets"), Tr.tr("Piles up along the bottom"), Tr.tr("Wind, speed and amount")]
+        },
+        {
+            id: "lights",
+            name: Tr.tr("Christmas lights"),
+            icon: "lightbulb",
+            category: "festive",
+            tint: "#ffb74d",
+            summary: Tr.tr("Twinkling lights along the screen and around Nexus"),
+            description: Tr.tr("A string of lights hangs along the top of every screen and around this settings window. Pick classic colours, warm white, candy cane or your own scheme, and have them twinkle, chase or stay lit."),
+            features: [Tr.tr("Along the top of the screen"), Tr.tr("Around the settings window"), Tr.tr("Twinkle, chase or steady")]
+        },
+        {
+            id: "supergfxctl",
+            name: Tr.tr("GPU mode switching"),
+            icon: "memory",
+            category: "system",
+            tint: "#a5d6a7",
+            summary: Tr.tr("Switch graphics modes with supergfxctl from the launcher"),
+            description: Tr.tr("Adds a gpu action to the launcher that switches between integrated, hybrid and dedicated graphics through supergfxctl. Only useful on laptops that have it, which is mostly ASUS ones."),
+            features: [Tr.tr("Launcher action"), Tr.tr("Needs supergfxctl")]
+        },
+        {
+            id: "scheduling",
+            name: Tr.tr("Shell priority fix"),
+            icon: "speed",
+            category: "system",
+            tint: "#ce93d8",
+            summary: Tr.tr("Stop ananicy treating the shell as a background daemon"),
+            description: Tr.tr("The stock ananicy rules give quickshell a low priority, which is fair where it only draws a bar but here it is the whole desktop. This installs a rule that schedules it like a desktop shell, so it stops dropping frames while you scroll."),
+            features: [Tr.tr("Smoother scrolling and panels"), Tr.tr("Needs ananicy")]
+        }
+    ]
+
+    function find(id: string): var {
+        return plugins.find(p => p.id === id) ?? null;
+    }
+
+    function categoryName(id: string): string {
+        return categories.find(c => c.id === id)?.name ?? "";
+    }
+
+    function installed(id: string): bool {
+        switch (id) {
+        case "snow":
+            return GlobalConfig.plugins.snow.enabled;
+        case "lights":
+            return GlobalConfig.plugins.lights.enabled;
+        case "supergfxctl":
+            return GlobalConfig.plugins.supergfxctl.enabled;
+        case "scheduling":
+            return Scheduling.ruleInstalled;
+        }
+        return false;
+    }
+
+    // Whether installing it can be done right now
+    function available(id: string): bool {
+        if (id === "scheduling")
+            return Scheduling.available && !Scheduling.busy;
+        return true;
+    }
+
+    function setInstalled(id: string, on: bool): void {
+        switch (id) {
+        case "snow":
+            GlobalConfig.plugins.snow.enabled = on;
+            break;
+        case "lights":
+            GlobalConfig.plugins.lights.enabled = on;
+            break;
+        case "supergfxctl":
+            GlobalConfig.plugins.supergfxctl.enabled = on;
+            break;
+        case "scheduling":
+            if (on)
+                Scheduling.apply();
+            else
+                Scheduling.remove();
+            break;
+        }
+    }
+}

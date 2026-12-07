@@ -2,77 +2,34 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
+import qs.modules.festive
 import qs.modules.nexus.common
+import qs.modules.nexus.pages.plugins
 
-// NOTE(fork): one entry so far - the scheduling rule that stops ananicy running the shell as a
-// background daemon. See services/Scheduling.qml for what it reads and what it runs.
+// NOTE(fork): the plugin store. What is switched on sits under Installed, everything else under
+// Browse, and each card opens that plugin's own page (PluginDetailPage, sub-page 1) with its
+// settings. Every plugin ships with the shell; see plugins/PluginCatalog.qml
 PageBase {
     id: root
 
-    // Only worth showing once the check has actually run
-    readonly property bool conflictVisible: Scheduling.checked && Scheduling.conflict !== ""
+    property string category: "all"
 
-    // Running fast already, but not because of this rule - something else set it, so it will not
-    // survive a restart. Worth saying, rather than calling the shell a background daemon when the
-    // priority plainly says otherwise
-    readonly property bool fastButUnruled: Scheduling.available && !Scheduling.ruleInstalled && Scheduling.nice <= Scheduling.targetNice
+    readonly property var shown: PluginCatalog.plugins.filter(p => category === "all" || p.category === category)
+    readonly property var installedList: shown.filter(p => PluginCatalog.installed(p.id))
+    readonly property var browseList: shown.filter(p => !PluginCatalog.installed(p.id))
+    readonly property int installedCount: PluginCatalog.plugins.filter(p => PluginCatalog.installed(p.id)).length
+    readonly property bool festiveInstalled: PluginCatalog.installed("snow") && PluginCatalog.installed("lights")
+    readonly property int columns: width >= 620 ? 2 : 1
 
-    readonly property string headline: {
-        if (!Scheduling.checked)
-            return Tr.tr("Checking…");
-        if (!Scheduling.available)
-            return Tr.tr("Nothing to fix here");
-        if (Scheduling.pendingRestart)
-            return Tr.tr("Applied, waiting on a restart");
-        if (Scheduling.applied)
-            return Tr.tr("Applied");
-        if (root.fastButUnruled)
-            return Tr.tr("Set by something else");
-        return Tr.tr("Not applied");
-    }
-
-    readonly property string explanation: {
-        if (!Scheduling.checked)
-            return Tr.tr("Reading the scheduling rules.");
-        if (!Scheduling.available)
-            return Tr.tr("ananicy is not installed, so nothing is renicing the shell. The shell runs at the priority it was started with.");
-        if (Scheduling.pendingRestart)
-            return Tr.tr("The rule is in place, but ananicy never revisits a process it has already classified. The shell picks it up the next time it starts, or straight away if you apply it again.");
-        if (Scheduling.applied)
-            return Tr.tr("The shell is scheduled as a desktop shell rather than a background daemon.");
-        if (root.fastButUnruled)
-            // TRANSLATORS: %1 = a nice value, e.g. -6
-            return Tr.tr("The shell is already running at nice %1, but no rule of ours is in place, so it will go back to whatever ananicy says the next time it starts.").arg(Scheduling.nice);
-        return Tr.tr("The shell is being scheduled as a background daemon, so it loses the CPU to ordinary applications and drops frames while scrolling.");
-    }
-
-    readonly property string statusIcon: {
-        if (!Scheduling.checked)
-            return "sync";
-        if (!Scheduling.available)
-            return "info";
-        if (Scheduling.pendingRestart)
-            return "restart_alt";
-        if (Scheduling.applied)
-            return "check_circle";
-        if (root.fastButUnruled)
-            return "help";
-        return "speed";
-    }
-
-    readonly property color statusColour: {
-        if (!Scheduling.checked || !Scheduling.available)
-            return Colours.palette.m3onSurfaceVariant;
-        if (Scheduling.applied)
-            return Colours.palette.m3tertiary;
-        if (Scheduling.pendingRestart || root.fastButUnruled)
-            return Colours.palette.m3primary;
-        return Colours.palette.m3error;
+    function open(id: string): void {
+        PluginCatalog.selected = id;
+        root.nState.openSubPage(1);
     }
 
     title: Tr.tr("Plugins")
@@ -83,120 +40,146 @@ PageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: Tokens.spacing.extraSmall / 2
+        spacing: Tokens.spacing.small
 
-        SectionHeader {
-            first: true
-            text: Tr.tr("Available plugins")
-        }
+        // Festive pack
+        StyledRect {
+            id: hero
 
-        // Off unless switched on here: supergfxctl only exists on some laptops, so the launcher
-        // leaves its ">gpu" action out until it is asked for
-        ToggleRow {
-            // SEARCH: gpu graphics supergfxctl asus hybrid integrated dedicated mux
-            first: true
-            last: true
-            text: Tr.tr("GPU mode switching")
-            subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher")
-            checked: Config.plugins.supergfxctl.enabled
-            onToggled: GlobalConfig.plugins.supergfxctl.enabled = checked
-        }
-
-        SectionHeader {
-            text: Tr.tr("Background daemon fix")
-        }
-
-        // Status
-        ConnectedRect {
             Layout.fillWidth: true
-            first: true
-            implicitHeight: statusRow.implicitHeight + Tokens.padding.large * 2
+            implicitHeight: heroContent.implicitHeight + Tokens.padding.extraLarge * 2 + 30
+            radius: Tokens.rounding.extraLarge
+            clip: true
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
 
-            RowLayout {
-                id: statusRow
+                GradientStop {
+                    position: 0
+                    color: "#123524"
+                }
+                GradientStop {
+                    position: 0.55
+                    color: "#1d2a3d"
+                }
+                GradientStop {
+                    position: 1
+                    color: "#4a1622"
+                }
+            }
 
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.large
-                spacing: Tokens.spacing.large
+            // A few flakes drifting down the banner
+            Repeater {
+                model: 18
 
                 MaterialIcon {
-                    text: root.statusIcon
-                    color: root.statusColour
-                    fontStyle: Tokens.font.icon.extraLarge
+                    id: flake
+
+                    required property int index
+                    readonly property real seed: ((index * 7919) % 1000) / 1000
+
+                    x: seed * hero.width
+                    text: "ac_unit"
+                    color: "white"
+                    opacity: 0.12 + seed * 0.25
+                    scale: 0.5 + seed * 0.8
+                    fontStyle: Tokens.font.icon.small
+
+                    NumberAnimation on y {
+                        from: -20
+                        to: hero.height + 10
+                        duration: 7000 + flake.seed * 9000
+                        loops: Animation.Infinite
+                        running: PowerSaving.animations
+                    }
+
+                    NumberAnimation on rotation {
+                        from: 0
+                        to: 360
+                        duration: 9000 + flake.seed * 6000
+                        loops: Animation.Infinite
+                        running: PowerSaving.animations
+                    }
                 }
+            }
+
+            LightString {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: Tokens.padding.large
+                y: 0
+                sag: 8
+                bulbSize: 7
+                colours: "classic"
+                pattern: "twinkle"
+                animate: PowerSaving.animations
+            }
+
+            RowLayout {
+                id: heroContent
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Tokens.padding.extraLarge
+                spacing: Tokens.spacing.large
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: 4
 
                     StyledText {
-                        Layout.fillWidth: true
-                        text: root.headline
-                        color: root.statusColour
-                        font: Tokens.font.title.small
-                        elide: Text.ElideRight
+                        text: Tr.tr("FESTIVE PACK")
+                        color: "#ffcf6e"
+                        font: Tokens.font.label.medium
                     }
 
                     StyledText {
                         Layout.fillWidth: true
+                        text: Tr.tr("Deck the desktop")
+                        color: "white"
+                        font: Tokens.font.headline.small
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Snow that settles on your widgets, and lights strung across the screen and round this window.")
+                        color: Qt.rgba(1, 1, 1, 0.75)
+                        font: Tokens.font.body.small
                         wrapMode: Text.Wrap
-                        text: root.explanation
-                        color: Colours.palette.m3outline
-                        font: Tokens.font.label.medium
+                    }
+                }
+
+                TextButton {
+                    text: root.festiveInstalled ? Tr.tr("Installed") : Tr.tr("Install both")
+                    type: TextButton.Filled
+                    disabled: root.festiveInstalled
+                    onClicked: {
+                        PluginCatalog.setInstalled("snow", true);
+                        PluginCatalog.setInstalled("lights", true);
+                        Toaster.toast(Tr.tr("Festive pack installed"), Tr.tr("Let it snow!"), "park", Toast.Success);
                     }
                 }
             }
         }
 
-        InfoRow {
-            label: Tr.tr("Shell priority")
-            subtext: Tr.tr("What the running shell is scheduled at now")
-            // TRANSLATORS: %1 = a nice value, e.g. -6
-            value: Scheduling.checked ? Tr.tr("nice %1").arg(Scheduling.nice) : "…"
-        }
-
-        InfoRow {
-            label: Tr.tr("Rule file")
-            subtext: "/etc/ananicy.d/99-cykler-caelestia.rules"
-            value: Scheduling.ruleInstalled ? Tr.tr("Installed") : Tr.tr("Not installed")
-        }
-
-        InfoRow {
-            last: !root.conflictVisible
-            label: Tr.tr("Scheduler")
-            subtext: Tr.tr("The daemon that applies the rule")
-            value: Scheduling.available ? (Scheduling.serviceActive ? Scheduling.service : Tr.tr("%1 (stopped)").arg(Scheduling.service)) : Tr.tr("None")
-        }
-
-        // Another rule naming "qs" would fight ours, and ananicy does not define which wins
-        InfoRow {
-            last: true
-            visible: root.conflictVisible
-            label: Tr.tr("Conflicting rule")
-            subtext: Scheduling.conflict
-            value: Tr.tr("May win")
-            icon: "warning"
-            iconColour: Colours.palette.m3error
-        }
-
-        // Actions
+        // Categories and a count
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.medium
             spacing: Tokens.spacing.small
 
-            TextButton {
-                text: Scheduling.pendingRestart ? Tr.tr("Apply again") : Tr.tr("Apply the fix")
-                type: TextButton.Filled
-                disabled: Scheduling.busy || !Scheduling.available || Scheduling.applied
-                onClicked: Scheduling.apply()
-            }
+            Repeater {
+                model: PluginCatalog.categories
 
-            TextButton {
-                text: Tr.tr("Remove")
-                type: TextButton.Tonal
-                disabled: Scheduling.busy || !Scheduling.ruleInstalled
-                onClicked: Scheduling.remove()
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.name
+                    isToggle: true
+                    checked: root.category === modelData.id
+                    type: TextButton.Tonal
+                    onClicked: root.category = modelData.id
+                }
             }
 
             Item {
@@ -204,74 +187,103 @@ PageBase {
             }
 
             StyledText {
-                visible: Scheduling.busy
-                text: Tr.tr("Working…")
+                // TRANSLATORS: %1 = plugins switched on, %2 = plugins there are
+                text: Tr.tr("%1 of %2 installed").arg(root.installedCount).arg(PluginCatalog.plugins.length)
                 color: Colours.palette.m3outline
                 font: Tokens.font.label.medium
             }
         }
 
-        // Error
-        ConnectedRect {
+        SectionHeader {
+            text: Tr.tr("Installed")
+        }
+
+        GridLayout {
             Layout.fillWidth: true
-            Layout.topMargin: Tokens.spacing.small
-            first: true
-            last: true
-            visible: Scheduling.errorText !== ""
-            implicitHeight: visible ? errorText.implicitHeight + Tokens.padding.large * 2 : 0
-            color: Colours.palette.m3errorContainer
+            visible: root.installedList.length > 0
+            columns: root.columns
+            columnSpacing: Tokens.spacing.small
+            rowSpacing: Tokens.spacing.small
 
-            StyledText {
-                id: errorText
+            Repeater {
+                model: root.installedList
 
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Tokens.padding.large
+                PluginCard {
+                    required property var modelData
 
-                wrapMode: Text.Wrap
-                text: Scheduling.errorText
-                color: Colours.palette.m3onErrorContainer
-                font: Tokens.font.label.medium
+                    plugin: modelData
+                    onOpened: root.open(modelData.id)
+                }
             }
         }
 
-        SectionHeader {
-            text: Tr.tr("What it changes")
+        EmptyNote {
+            visible: root.installedList.length === 0
+            icon: "extension_off"
+            text: Tr.tr("Nothing installed here yet. Pick something from below.")
         }
 
-        ConnectedRect {
+        SectionHeader {
+            text: Tr.tr("Browse")
+        }
+
+        GridLayout {
             Layout.fillWidth: true
-            first: true
-            last: true
-            implicitHeight: aboutColumn.implicitHeight + Tokens.padding.large * 2
+            visible: root.browseList.length > 0
+            columns: root.columns
+            columnSpacing: Tokens.spacing.small
+            rowSpacing: Tokens.spacing.small
 
-            ColumnLayout {
-                id: aboutColumn
+            Repeater {
+                model: root.browseList
 
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Tokens.padding.large
+                PluginCard {
+                    required property var modelData
 
-                spacing: Tokens.spacing.small
-
-                StyledText {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: Tr.tr("The stock ananicy rulesets classify the quickshell binary as a background service and give it nice 10. That is a fair call where quickshell only draws a bar. Here it is the whole desktop shell, so it loses wakeup latency to every ordinary application and misses frames while scrolling or opening a panel.")
-                    color: Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.label.medium
+                    plugin: modelData
+                    onOpened: root.open(modelData.id)
                 }
+            }
+        }
 
-                StyledText {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    // TRANSLATORS: %1 = a nice value, e.g. -6
-                    text: Tr.tr("This writes a rule that asks for nice %1 instead, the same as plasmashell gets in those rulesets, and renices the running shell so the change lands without a restart.").arg(Scheduling.targetNice)
-                    color: Colours.palette.m3onSurfaceVariant
-                    font: Tokens.font.label.medium
-                }
+        EmptyNote {
+            visible: root.browseList.length === 0
+            icon: "celebration"
+            text: Tr.tr("You've installed everything here.")
+        }
+    }
+
+    component EmptyNote: ConnectedRect {
+        id: note
+
+        property string icon
+        property string text
+
+        Layout.fillWidth: true
+        first: true
+        last: true
+        implicitHeight: noteRow.implicitHeight + Tokens.padding.large * 2
+
+        RowLayout {
+            id: noteRow
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Tokens.padding.large
+            spacing: Tokens.spacing.medium
+
+            MaterialIcon {
+                text: note.icon
+                color: Colours.palette.m3outline
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: note.text
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.body.small
+                wrapMode: Text.Wrap
             }
         }
     }
