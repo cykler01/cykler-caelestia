@@ -100,10 +100,13 @@ PageBase {
                 MenuItem {
                     required property string modelData
 
-                    text: {
+                    // "default" is the catalog-less built-in text, so it gets a name of its own
+                    readonly property string nativeName: {
                         const locale = Qt.locale(modelData);
                         return locale.name === "C" ? modelData : locale.nativeLanguageName || locale.name;
                     }
+
+                    text: modelData === "default" ? Tr.tr("Default") : nativeName
                 }
             }
         }

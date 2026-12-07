@@ -41,6 +41,14 @@ QString resourceDir() {
     return k_s;
 }
 
+// Language value that shows the built-in strings instead of a catalog. No .mo is
+// loaded for it and formatting stays on the system locale, so it can never leave
+// the UI in a language the user cannot read.
+QString defaultLang() {
+    static const QString k_s = u"default"_s;
+    return k_s;
+}
+
 // Substitutes the count into a plural form. `%n` is plain, `%Ln` is localised
 void substitutePercentN(QString& text, int n, const QLocale& locale) {
     qsizetype pos = 0;
@@ -89,7 +97,8 @@ QString Translator::language() const {
 
 QLocale Translator::locale() const {
     const auto system = QLocale::system();
-    if (m_language.isEmpty() || system.name() == m_language || system.bcp47Name() == m_language)
+    if (m_language.isEmpty() || m_language == defaultLang() || system.name() == m_language ||
+        system.bcp47Name() == m_language)
         return system;
     return QLocale(m_language);
 }
@@ -153,7 +162,8 @@ QString Translator::markCtxN(
 }
 
 QStringList Translator::findSupportedLangs() {
-    QStringList langs;
+    // The built-in default is always offered, whether or not any catalog is
+    QStringList langs{ defaultLang() };
     const QDirListing listing(resourceDir(), { u"*.mo"_s }, QDirListing::IteratorFlag::FilesOnly);
     for (const auto& f : listing)
         langs << f.completeBaseName();
@@ -164,7 +174,7 @@ void Translator::loadTranslations() {
     m_catalog.clear();
     m_count = 0;
 
-    if (m_language.isEmpty())
+    if (m_language.isEmpty() || m_language == defaultLang())
         return;
 
     QFile file(resourceDir() + m_language + u".mo"_s);
