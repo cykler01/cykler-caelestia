@@ -43,10 +43,13 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # qt: the toolkit the whole shell is
 # plugin: pkg_check_modules(... REQUIRED) in plugin/CMakeLists.txt, so the build
 #   fails outright if any of them is missing
+# translations: the I18n module runs scripts/trs.fish, which is fish and calls
+#   msgfmt from gettext, so both are needed even though nothing links them
 REQ_REPO=(
     git cmake ninja qt6-shadertools python
     qt6-base qt6-declarative qt6-imageformats qt6-multimedia
     libqalculate libpipewire aubio taglib
+    gettext fish
 )
 
 # quickshell is what the shell runs on, m3shapes is a QML module it imports,
@@ -76,7 +79,6 @@ FEATURES=(
     "web|Weather & tiles|Fetches the weather and the desktop tiles|curl jq|"
     "calendar|Calendar events|Marks the days with GNOME Calendar events on the dashboard|gnome-calendar evolution-data-server python-gobject|"
     "desktop|Desktop links|Opening links, and notifications from scripts|xdg-utils libnotify|"
-    "shells|Script shells|The shells the bundled scripts are written in|fish bash|"
     "fonts|Extra fonts|Rubik and Cascadia Code Nerd Font|  |ttf-rubik-vf ttf-cascadia-code-nerd"
     "updates|System updater|Checks pending Arch/AUR updates and creates pre-update Btrfs snapshots|pacman-contrib snapper|"
 )
