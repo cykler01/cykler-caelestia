@@ -23,12 +23,13 @@ import Caelestia.Config
 import qs.services
 import qs.modules.areapicker
 import qs.modules.forcequit
+import qs.modules.mirrorbar
 import qs.modules.background
 import qs.modules.bottomtext
 import qs.modules.drawers
 import qs.modules.lock
-import qs.daemons
 import qs.modules.festive
+import qs.daemons
 
 ShellRoot {
     id: root
@@ -80,6 +81,8 @@ ShellRoot {
     AreaPicker {}
     // NOTE(fork): click a window to force quit it; see modules/forcequit
     ForceQuit {}
+    // NOTE(fork): the strip over a mirrored phone's window; see modules/mirrorbar
+    MirrorBar {}
     NotifPopout {}
     Overview {}
     TodoPopout {}

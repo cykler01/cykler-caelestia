@@ -3,8 +3,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Caelestia.Services
+import Caelestia
 import Caelestia.I18n
+import Caelestia.Services
+import qs.services
 
 Singleton {
     id: root
@@ -27,6 +29,16 @@ Singleton {
     // Increases with every refresh, so results of a superseded refresh are dropped
     property int refreshGeneration
     property var sessionProcesses: ({})
+    // NOTE(fork): what the mirror bar (modules/mirrorbar) has turned on for a mirrored phone,
+    // keyed by device id: whether it draws where it is touched, and how far it has been turned
+    property var touches: ({})
+    property var rotations: ({})
+    // The phone's own display size, keyed by device id: what the mirror window's proportions come
+    // from, since scrcpy's own choice of window shape is not the phone's
+    property var screenSizes: ({})
+    // The share of the screen's height a mirror window is given: a tall phone at its own size is
+    // taller than the display can sit, and scrcpy's own choice fills the whole screen
+    readonly property real heightFraction: 0.45
     // Action to run once a refresh started after connecting has finished
     property var pendingConnect: null
 
@@ -43,6 +55,9 @@ Singleton {
     property var pairing: null
     // The phone's pairing service, once its pairing screen is open
     readonly property var pairingService: pairing ? findService(pairing.deviceId, "pairing") : null
+
+    // The phone has been turned a quarter round, so the mirror window is the wrong shape now
+    signal rotated(string deviceId)
 
     signal failed(string device, string error)
     // The phone has never been paired with this computer over wireless debugging
@@ -279,6 +294,60 @@ Singleton {
         }, 20000);
     }
 
+    // The phone's screen as it is held now: its display size turned on its side for the quarters
+    // that are landscape
+    function sizeFor(deviceId: string): var {
+        const size = screenSizes[deviceId];
+        if (!size)
+            return null;
+
+        return (rotations[deviceId] ?? 0) % 2 === 1 ? {
+            width: size.height,
+            height: size.width
+        } : size;
+    }
+
+    // Asks the phone how big its screen is, and answers either way once it has been asked, so a
+    // caller waiting on it cannot be left waiting
+    function refreshScreenSize(deviceId: string, callback: var): void {
+        const link = links[deviceId];
+        if (!link) {
+            callback?.();
+            return;
+        }
+
+        run(["adb", "-s", link.serial, "shell", "wm", "size"], result => {
+            if (result.exitCode === 0) {
+                // A phone told to render at another resolution reports both
+                const lines = result.output.split("\n");
+                const line = lines.find(l => l.startsWith("Override size:")) ?? lines.find(l => l.startsWith("Physical size:"));
+                const match = line?.match(/(\d+)x(\d+)/);
+                if (match) {
+                    const next = Object.assign({}, screenSizes);
+                    next[deviceId] = {
+                        width: Number(match[1]),
+                        height: Number(match[2])
+                    };
+                    screenSizes = next;
+                }
+            }
+            callback?.();
+        }, 5000);
+    }
+
+    // How tall the mirror window should be on the screen it opens on. The width follows from the
+    // phone's shape
+    function initialHeight(): int {
+        const monitor = Hypr.focusedMonitor?.lastIpcObject;
+        if (!monitor?.height)
+            return 0;
+
+        // Hyprland reports what the bar and anything else reserve as top, right, bottom, left
+        const reserved = monitor.reserved ?? [];
+        const usable = monitor.height - (reserved[0] ?? 0) - (reserved[2] ?? 0);
+        return Math.round(usable * root.heightFraction);
+    }
+
     function start(deviceId: string): void {
         if (!available || isRunning(deviceId) || isBusy(deviceId))
             return;
@@ -288,8 +357,35 @@ Singleton {
             return;
         }
 
+        // The phone's screen shape decides the window's, so it is asked for before the window
+        // opens: one that has to be corrected afterwards is one that is seen at the wrong size
+        // first. Only the first start of a phone has to wait, the answer is kept after that.
+        if (!screenSizes[deviceId]) {
+            setBusy(deviceId, true);
+            refreshScreenSize(deviceId, () => {
+                setBusy(deviceId, false);
+                root.spawn(deviceId);
+            });
+            return;
+        }
+
+        root.spawn(deviceId);
+    }
+
+    // Opens the mirror window: the share of the display it is given, in the phone's proportions
+    function spawn(deviceId: string): void {
         const device = KdeConnect.devices.find(d => d.id === deviceId);
-        const args = ["scrcpy", "--serial", links[deviceId].serial, "--window-title", device?.name ?? "scrcpy", "--keep-active"];
+        // NOTE(fork): no window decorations, so the mirror is the phone's screen and nothing else -
+        // the strip in modules/mirrorbar carries the actions a title bar would otherwise hold
+        const args = ["scrcpy", "--serial", links[deviceId].serial, "--window-title", device?.name ?? "scrcpy", "--keep-active", "--window-borderless"];
+
+        // NOTE(fork): a share of the screen's height, a share it keeps when it is turned (see the
+        // mirror bar's resize), and the phone's own proportions for the width - which scrcpy does
+        // not work out the way it should when only the height is given
+        const height = root.initialHeight();
+        const size = root.sizeFor(deviceId);
+        if (size && height > 0)
+            args.push("--window-width", String(Math.round(height * size.width / size.height)), "--window-height", String(height));
 
         const proc = sessionComp.createObject(root, {
             deviceId,
@@ -469,6 +565,70 @@ Singleton {
 
         proc.stopped = true;
         proc.running = false;
+    }
+
+    // NOTE(fork): the pid of a session's scrcpy process, so the mirror bar can pick its window out
+    // of the compositor's windows
+    function sessionPid(deviceId: string): int {
+        // processId is null until the process is running, and a variant rather than a number
+        return Number(sessionProcesses[deviceId]?.processId ?? 0) || 0;
+    }
+
+    // The phone-side actions of the mirror bar. scrcpy has no control channel of its own, so they
+    // go over the adb link the session was started on.
+
+    // Draws where the phone is touched, on the phone's own screen as well as in the mirror
+    function setTouches(deviceId: string, on: bool): void {
+        const link = links[deviceId];
+        if (!link)
+            return;
+
+        const next = Object.assign({}, touches);
+        next[deviceId] = on;
+        touches = next;
+
+        run(["adb", "-s", link.serial, "shell", "settings", "put", "system", "show_touches", on ? "1" : "0"], result => {
+            if (result.exitCode !== 0)
+                console.warn(lc, `Could not ${on ? "show" : "hide"} touches on ${deviceId}: ${result.error.trim()}`);
+        }, 8000);
+    }
+
+    // Turns the phone a quarter round and keeps it there, rather than leaving it to a sensor that
+    // a phone lying on a desk is not going to move
+    function rotate(deviceId: string): void {
+        const link = links[deviceId];
+        if (!link)
+            return;
+
+        const rotation = ((rotations[deviceId] ?? 0) + 1) % 4;
+        const next = Object.assign({}, rotations);
+        next[deviceId] = rotation;
+        rotations = next;
+
+        run(["adb", "-s", link.serial, "shell", "settings", "put", "system", "accelerometer_rotation", "0"], () => run(["adb", "-s", link.serial, "shell", "settings", "put", "system", "user_rotation", String(rotation)], () => {
+            // The video turns with the phone, so the window that holds it is the wrong way round
+            // now (the mirror bar turns it with it)
+            root.rotated(deviceId);
+        }, 8000), 8000);
+    }
+
+    // Takes the phone's own screenshot, at its own resolution, into the folder the shell's
+    // screenshots go to. exec-out keeps it out of this side's memory: the PNG goes straight to the
+    // file, with its own name for it passed through to the shell rather than pasted into a command
+    function screenshot(deviceId: string): void {
+        const link = links[deviceId];
+        if (!link)
+            return;
+
+        const dir = `${Quickshell.env("XDG_PICTURES_DIR") || `${Quickshell.env("HOME")}/Pictures`}/Screenshots`;
+        const name = `phone-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
+
+        run(["sh", "-c", 'mkdir -p "$1" && adb -s "$0" exec-out screencap -p > "$1/$2"', link.serial, dir, name], result => {
+            if (result.exitCode === 0 && !result.timedOut)
+                Toaster.toast(Tr.tr("Screenshot saved"), name, "screenshot_monitor", Toast.Success);
+            else
+                Toaster.toast(Tr.tr("Couldn't take a screenshot"), result.error.trim() || result.output.trim(), "error", Toast.Error);
+        }, 20000);
     }
 
     function endSession(deviceId: string): void {
