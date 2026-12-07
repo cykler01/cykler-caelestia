@@ -109,6 +109,22 @@ Singleton {
         }
     }
 
+    // NOTE(fork): closing the lid is logind's business, not an idle timeout, so the Wayland
+    // inhibitor above never touched it and a closed lid still suspended. While keep awake is on in
+    // either mode, a logind lock on the lid switch stops that. `cat` holds the lock for as long as
+    // its stdin stays open, which is as long as this process runs, so switching keep awake off
+    // (or the shell going away for any reason) closes the pipe and lets the lock go - nothing is
+    // left behind holding it
+    Process {
+        running: root.active
+        stdinEnabled: true
+        command: ["systemd-inhibit", "--what=handle-lid-switch", "--who=Caelestia", "--why=Keep awake is on", "--mode=block", "cat"]
+        onExited: code => {
+            if (code !== 0 && root.active)
+                console.warn(`systemd-inhibit exited with code ${code}; closing the lid may still suspend`);
+        }
+    }
+
     IpcHandler {
         function getMode(): int {
             return props.mode;

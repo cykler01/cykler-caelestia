@@ -72,9 +72,9 @@ StyledRect {
                 text: {
                     const mode = root.hoveredMode >= 0 ? root.hoveredMode : IdleInhibitor.mode;
                     if (mode >= IdleInhibitor.preventLockAndSleepMode)
-                        return Tr.trCtx("Won't lock or sleep when idle", "idle inhibitor");
+                        return Tr.trCtx("Won't lock or sleep, even with the lid shut", "idle inhibitor");
                     if (mode >= IdleInhibitor.preventSleepMode)
-                        return Tr.trCtx("Won't sleep when idle, still locks", "idle inhibitor");
+                        return Tr.trCtx("Won't sleep when idle or with the lid shut", "idle inhibitor");
                     return Tr.trCtx("Normal power management", "idle inhibitor");
                 }
                 animate: true
@@ -85,7 +85,7 @@ StyledRect {
         }
 
         // The three modes sit in one pill, with a thumb that slides to whichever of them is on,
-        // instead ofdd each being a button of its own
+        // instead of each being a button of its own
         StyledRect {
             id: modePill
 
