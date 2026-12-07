@@ -221,9 +221,12 @@ Item {
     // (not while moving in or out of the bar: the size changes there while the content is faded out, and easing it
     // on a different curve than the move is what makes the morph look uneven)
     Behavior on implicitWidth {
-        // Not while the name is coming out of the compact pill: that is already an animation, and
-        // easing the width after it left the text hanging off the edge of the background
-        enabled: !root.morphing && !(root.pillHovered && Config.notch.compact)
+        // Not while the name is coming out of the compact pill, or going back into it: that is
+        // already an animation of the content's own width, and easing the width on top of it left
+        // the text hanging off the edge of the background on the way out, and on the way back in a
+        // gap beside the name - the background is still catching up while the name has gone. The
+        // reveal is what sizes the pill for the whole of it, not just while the pointer is over it
+        enabled: !root.morphing && !(Config.notch.compact && (root.pillHovered || (content.item?.trackProg ?? 0) > 0))
 
         Anim {}
     }

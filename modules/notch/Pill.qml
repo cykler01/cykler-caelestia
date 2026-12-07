@@ -386,11 +386,10 @@ Item {
 
                 // Matches root.coverSize so the cover and visualiser carry the
                 // same visual weight either side of the title.
-                // NOTE(fork): up with nothing playing as well, its bars resting as a flat row of dots -
-                // the compact layout has it beside the clock, and dropping it there left the space
-                // where it had been looking empty. Only with no clock either is there nothing to
-                // sit beside, and then it is not drawn at all
-                visible: root.showClock || root.showMedia
+                // NOTE(fork): only while something is playing - a pill with nothing playing is the
+                // clock and nothing else, rather than an empty box where the bars would be. The same
+                // pair the bars are driven by, so nothing is left standing still when it is up
+                visible: root.showMedia && root.playing
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.coverSize
                 Layout.preferredHeight: root.coverSize
@@ -458,6 +457,7 @@ Item {
                         if (!root.live)
                             visualiserWrapper.rest();
                     }
+
 
                     // Playback stopping leaves the bars where they were, since the timer above only
                     // ticks while something is playing: they go back to resting instead
