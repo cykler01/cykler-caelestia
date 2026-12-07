@@ -17,6 +17,23 @@ PageBase {
 
     readonly property var widgetsConfig: GlobalConfig.background.desktopWidgets
 
+    // NOTE(fork): the card surfaces, ordered to match surfaceValues (see modules/background/DesktopCard.qml)
+    readonly property var surfaceValues: ["glass", "blur", "frosted", "material"]
+    readonly property list<MenuItem> surfaceItems: [
+        MenuItem {
+            text: Tr.tr("Glass")
+        },
+        MenuItem {
+            text: Tr.tr("Blur")
+        },
+        MenuItem {
+            text: Tr.tr("Frosted")
+        },
+        MenuItem {
+            text: Tr.tr("Material")
+        }
+    ]
+
     title: Tr.tr("Widgets")
     isSubPage: true
 
@@ -51,6 +68,18 @@ PageBase {
             subtext: Tr.tr("Blur the wallpaper behind each card")
             checked: root.widgetsConfig.blur
             onToggled: GlobalConfig.background.desktopWidgets.blur = checked
+        }
+
+        // NOTE(fork): the surfaces themselves - a tinted plate behind the blur, the blur on its own,
+        // a milky plate, or a solid one. A card can wear its own from the palette button on its
+        // handle while rearranging the desktop
+        SelectRow {
+            // SEARCH: card surface glass blur frosted material solid transparent
+            label: Tr.tr("Card surface")
+            subtext: Tr.tr("How the cards are drawn against the wallpaper")
+            menuItems: root.surfaceItems
+            active: root.surfaceItems[Math.max(0, root.surfaceValues.indexOf(root.widgetsConfig.surfaceStyle))]
+            onSelected: item => GlobalConfig.background.desktopWidgets.surfaceStyle = root.surfaceValues[root.surfaceItems.indexOf(item)]
         }
 
         // Down to 0, which takes the card away entirely and leaves the widget's content on the

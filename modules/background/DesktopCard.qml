@@ -16,12 +16,31 @@ Item {
     property Item wallpaper: null
     property string title
     property string icon
-    property real plateOpacity: GlobalConfig.background.desktopWidgets.opacity
+
+    // NOTE(fork): which of four surfaces the card is drawn as, set per card or left to the desktop's
+    // default (background.desktopWidgets.surfaceStyle, see modules/nexus/pages/panels/WidgetsPanel.qml):
+    //   "glass"    the original plate: a tinted fill with the wallpaper blurred behind it
+    //   "blur"     the blur alone, with only a whisper of plate over it
+    //   "frosted"  a milky, more opaque plate that keeps the blur and adds a sheen down from the top
+    //   "material" a solid surface: no blur, no tint, and a firmer hairline
+    // Empty is glass, which is what a preview gets
+    property string surfaceStyle: ""
+
+    readonly property string surface: root.surfaceStyle === "" ? "glass" : root.surfaceStyle
+    readonly property bool frosted: root.surface === "frosted"
+    readonly property bool material: root.surface === "material"
+    readonly property bool pureBlur: root.surface === "blur"
+
+    property real plateOpacity: root.material ? 1 : root.frosted ? Math.max(GlobalConfig.background.desktopWidgets.opacity, 0.55) : root.pureBlur ? GlobalConfig.background.desktopWidgets.opacity * 0.3 : GlobalConfig.background.desktopWidgets.opacity
     // At 0 the card is its bare content on the wallpaper: the plate, its tint and hairline, the blur
     // behind it and the shadow under it all go away, and only what the widget draws itself is left
     readonly property bool plateVisible: root.plateOpacity > 0
-    // Blur, shadow and rounding follow the Power & battery settings as well as the widget's own
-    property bool blur: wallpaper && GlobalConfig.background.desktopWidgets.blur && !GameMode.enabled && PowerSaving.blur
+    // Blur, shadow and rounding follow the Power & battery settings as well as the widget's own.
+    // "blur" and "frosted" ask for the blur by name, so they keep it where the desktop's own blur
+    // toggle is off - asking for a frosted card and getting flat paint would be the toggle winning
+    // over the style rather than the two agreeing
+    property bool blur: root.wallpaper !== null && root.plateVisible && !root.material && !GameMode.enabled && PowerSaving.blur && (root.pureBlur || root.frosted || GlobalConfig.background.desktopWidgets.blur)
+    readonly property color plateColour: root.material ? Colours.palette.m3surfaceContainer : root.frosted ? Colours.palette.m3surfaceContainerHigh : Colours.palette.m3surface
     property real radius: Tokens.rounding.extraLarge
     property real padding: Tokens.padding.largeIncreased
     default property alias content: col.data
@@ -58,14 +77,14 @@ Item {
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: Colours.palette.m3shadow
-        shadowOpacity: 0.35
+        shadowOpacity: root.material ? 0.25 : 0.35
         shadowBlur: 0.6
         shadowVerticalOffset: 4
     }
 
     Loader {
         anchors.fill: parent
-        active: root.blur && root.plateVisible
+        active: root.blur
 
         sourceComponent: MultiEffect {
             source: ShaderEffectSource {
@@ -75,7 +94,9 @@ Item {
             maskSource: plate
             maskEnabled: true
             blurEnabled: true
-            blur: 1
+            // Frosted keeps a slightly tighter blur than plain blur, so the two read as different
+            // amounts of the same effect rather than the same card with a different fill
+            blur: root.frosted ? 0.8 : 1
             blurMax: 64
             autoPaddingEnabled: false
         }
@@ -86,21 +107,39 @@ Item {
 
         anchors.fill: parent
         radius: root.radius
-        color: Colours.palette.m3surface
+        color: root.plateColour
         opacity: root.plateOpacity
         visible: root.plateVisible
         layer.enabled: root.blur
+
+        // Frosted's sheen: a soft highlight down from the top edge, which is what makes the plate
+        // read as glass that has been frosted rather than as a flat fill
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            visible: root.frosted
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(Colours.palette.m3onSurface, 0.10)
+                }
+                GradientStop {
+                    position: 0.45
+                    color: "transparent"
+                }
+            }
+        }
     }
 
     // Soft tint + hairline so cards read against any wallpaper. Fades with the plate rather than
     // staying on it, so a nearly transparent card is nearly nothing and a fully transparent one is
-    // nothing at all
+    // nothing at all. A material card has no tint to speak of: its own fill is the surface
     StyledRect {
         anchors.fill: parent
         radius: root.radius
-        color: Qt.alpha(Colours.palette.m3primary, 0.04)
+        color: Qt.alpha(Colours.palette.m3primary, root.material ? 0 : root.pureBlur ? 0.02 : 0.04)
         border.width: 1
-        border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
+        border.color: Qt.alpha(Colours.palette.m3outlineVariant, root.material ? 0.7 : 0.5)
         opacity: root.plateOpacity
         visible: root.plateVisible
     }

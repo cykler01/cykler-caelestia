@@ -25,6 +25,10 @@ Item {
     // with windows over it there is no desktop to press on, and the cards are faded out anyway
     property bool deskClear: true
 
+    // NOTE(fork): the surfaces a card can wear, in the order the palette button on its handle cycles
+    // them (see modules/background/DesktopCard.qml for what each one draws)
+    readonly property var surfaceStyles: ["glass", "blur", "frosted", "material"]
+
     readonly property bool editMode: (screenState?.widgetEdit ?? false)
     // The cards take the hold themselves while the layout is settled; once rearranging, the drag
     // handles are over them and holding one means dragging it
@@ -188,6 +192,23 @@ Item {
             entry.row = cell.row;
             entry.right = anchor.right;
         });
+    }
+
+    // NOTE(fork): which surface a card wears: its own if it has one, the desktop's default otherwise
+    function surfaceStyleFor(index: int): string {
+        const own = widgetConfig.entries.at(index)?.style ?? "";
+        return own !== "" ? own : widgetConfig.surfaceStyle;
+    }
+
+    // One press of the palette button on a card's handle: the next surface after the one it is wearing
+    // now, so a card following the default starts from what it actually shows rather than from glass
+    function cycleSurfaceStyle(index: int): void {
+        const entry = widgetConfig.entries.at(index);
+        if (!entry)
+            return;
+
+        const current = root.surfaceStyleFor(index);
+        entry.style = root.surfaceStyles[(root.surfaceStyles.indexOf(current) + 1) % root.surfaceStyles.length];
     }
 
     // The surface only gets the keyboard while rearranging, so the focus has to be taken then
@@ -619,6 +640,18 @@ Item {
                     onFill: Colours.palette.m3onSecondaryContainer
                     visible: WidgetCatalog.typesFor(handle.modelData.id).length > 1
                     onActivated: root.stylingIndex = handle.modelData.index
+                }
+
+                // NOTE(fork): the card's own surface, cycled in place. Which glass a card wears is a
+                // matter of taste and the card is the only place the choice means anything, so it is
+                // made here as well as being settable as a default in the settings. Cards too narrow
+                // for a third button keep the default
+                HandleButton {
+                    icon: "palette"
+                    fill: Colours.palette.m3tertiaryContainer
+                    onFill: Colours.palette.m3onTertiaryContainer
+                    visible: handle.modelData.w >= 3
+                    onActivated: root.cycleSurfaceStyle(handle.modelData.index)
                 }
             }
         }

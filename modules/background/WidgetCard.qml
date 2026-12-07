@@ -63,6 +63,10 @@ DesktopCard {
             gridHost.screenState.widgetEdit = true;
     }
 
+    // NOTE(fork): which surface the card is drawn as, from the entry's own style or the desktop's
+    // default (see DesktopCard.qml for the four); a preview gets glass
+    surfaceStyle: root.gridHost ? root.gridHost.surfaceStyleFor(root.entryIndex) : ""
+
     z: held ? 4 : 0
     // Picked up, the card grows a little towards the pointer (see `glides` for the moves after)
     scale: held ? WidgetGrid.liftScale : 1
