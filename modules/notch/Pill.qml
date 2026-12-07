@@ -35,8 +35,16 @@ Item {
     property bool downloadsTucked
     property bool recordingTucked
 
-    readonly property string trackTitle: root.local ? Music.title : Players.recentPlayer?.trackTitle ?? ""
-    readonly property string trackArtist: root.local ? Music.artist : Players.recentPlayer?.trackArtist ?? ""
+    readonly property string trackTitle: root.visibleText(root.local ? Music.title : Players.recentPlayer?.trackTitle ?? "")
+    readonly property string trackArtist: root.visibleText(root.local ? Music.artist : Players.recentPlayer?.trackArtist ?? "")
+
+    // NOTE(fork): a title can be nothing but blank "filler" characters (the Hangul filler, braille
+    // blank, zero-width spaces and so on). They draw nothing but take up room, so a title of them
+    // stretched the notch out to its widest around an empty gap. Dropped, with runs of spaces
+    // squashed, so a blank title is an empty one
+    function visibleText(s: string): string {
+        return s.replace(/[ㅤᅟᅠﾠ⠀​-‏⁠-⁤﻿᠎­͏឴឵]/g, "").replace(/\s+/g, " ").trim();
+    }
 
     // NOTE(fork): the activity last shown, kept while it fades out so the content is not pulled
     // out from under the fade, and so a switch straight from one activity to another has something
