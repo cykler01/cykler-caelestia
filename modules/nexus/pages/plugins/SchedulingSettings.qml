@@ -129,6 +129,13 @@ ColumnLayout {
     }
 
     InfoRow {
+        label: Tr.tr("Target priority")
+        subtext: Tr.tr("What the rule asks for, the same as plasmashell gets")
+        // TRANSLATORS: %1 = a nice value, e.g. -6
+        value: Tr.tr("nice %1").arg(Scheduling.targetNice)
+    }
+
+    InfoRow {
         label: Tr.tr("Rule file")
         subtext: "/etc/ananicy.d/99-cykler-caelestia.rules"
         value: Scheduling.ruleInstalled ? Tr.tr("Installed") : Tr.tr("Not installed")
@@ -152,24 +159,20 @@ ColumnLayout {
         iconColour: Colours.palette.m3error
     }
 
-    // Actions
+    // Installing and removing are the header's button. All that is left here is applying it again
+    // when ananicy won't pick the rule up until a restart, and saying when it is busy
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Tokens.spacing.medium
+        visible: Scheduling.pendingRestart || Scheduling.busy
         spacing: Tokens.spacing.small
 
         TextButton {
-            text: Scheduling.pendingRestart ? Tr.tr("Apply again") : Tr.tr("Apply the fix")
+            visible: Scheduling.pendingRestart
+            text: Tr.tr("Apply again")
             type: TextButton.Filled
-            disabled: Scheduling.busy || !Scheduling.available || Scheduling.applied
+            disabled: Scheduling.busy
             onClicked: Scheduling.apply()
-        }
-
-        TextButton {
-            text: Tr.tr("Remove")
-            type: TextButton.Tonal
-            disabled: Scheduling.busy || !Scheduling.ruleInstalled
-            onClicked: Scheduling.remove()
         }
 
         Item {
@@ -206,45 +209,6 @@ ColumnLayout {
             text: Scheduling.errorText
             color: Colours.palette.m3onErrorContainer
             font: Tokens.font.label.medium
-        }
-    }
-
-    SectionHeader {
-        text: Tr.tr("What it changes")
-    }
-
-    ConnectedRect {
-        Layout.fillWidth: true
-        first: true
-        last: true
-        implicitHeight: aboutColumn.implicitHeight + Tokens.padding.large * 2
-
-        ColumnLayout {
-            id: aboutColumn
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.margins: Tokens.padding.large
-
-            spacing: Tokens.spacing.small
-
-            StyledText {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                text: Tr.tr("The stock ananicy rulesets classify the quickshell binary as a background service and give it nice 10. That is a fair call where quickshell only draws a bar. Here it is the whole desktop shell, so it loses wakeup latency to every ordinary application and misses frames while scrolling or opening a panel.")
-                color: Colours.palette.m3onSurfaceVariant
-                font: Tokens.font.label.medium
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                // TRANSLATORS: %1 = a nice value, e.g. -6
-                text: Tr.tr("This writes a rule that asks for nice %1 instead, the same as plasmashell gets in those rulesets, and renices the running shell so the change lands without a restart.").arg(Scheduling.targetNice)
-                color: Colours.palette.m3onSurfaceVariant
-                font: Tokens.font.label.medium
-            }
         }
     }
 }

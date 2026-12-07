@@ -20,11 +20,13 @@ PageBase {
 
     property string category: "all"
 
-    readonly property var shown: PluginCatalog.plugins.filter(p => category === "all" || p.category === category)
+    // The festive plugins live in the banner at the top, so the grids and the category chips leave them out
+    readonly property var festive: PluginCatalog.plugins.filter(p => p.category === "festive")
+    readonly property var categories: PluginCatalog.categories.filter(c => c.id !== "festive")
+    readonly property var shown: PluginCatalog.plugins.filter(p => p.category !== "festive" && (category === "all" || p.category === category))
     readonly property var installedList: shown.filter(p => PluginCatalog.installed(p.id))
     readonly property var browseList: shown.filter(p => !PluginCatalog.installed(p.id))
     readonly property int installedCount: PluginCatalog.plugins.filter(p => PluginCatalog.installed(p.id)).length
-    readonly property bool festiveInstalled: PluginCatalog.installed("snow") && PluginCatalog.installed("lights")
     readonly property int columns: width >= 620 ? 2 : 1
 
     function open(id: string): void {
@@ -114,7 +116,7 @@ PageBase {
                 animate: PowerSaving.animations
             }
 
-            RowLayout {
+            ColumnLayout {
                 id: heroContent
 
                 anchors.left: parent.left
@@ -149,14 +151,17 @@ PageBase {
                     }
                 }
 
-                TextButton {
-                    text: root.festiveInstalled ? Tr.tr("Installed") : Tr.tr("Install both")
-                    type: TextButton.Filled
-                    disabled: root.festiveInstalled
-                    onClicked: {
-                        PluginCatalog.setInstalled("snow", true);
-                        PluginCatalog.setInstalled("lights", true);
-                        Toaster.toast(Tr.tr("Festive pack installed"), Tr.tr("Let it snow!"), "park", Toast.Success);
+                // The pack's plugins, each opening its own page
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: root.columns
+                    columnSpacing: Tokens.spacing.small
+                    rowSpacing: Tokens.spacing.small
+
+                    Repeater {
+                        model: root.festive
+
+                        FestiveTile {}
                     }
                 }
             }
@@ -169,7 +174,7 @@ PageBase {
             spacing: Tokens.spacing.small
 
             Repeater {
-                model: PluginCatalog.categories
+                model: root.categories
 
                 TextButton {
                     required property var modelData
@@ -250,6 +255,76 @@ PageBase {
             visible: root.browseList.length === 0
             icon: "celebration"
             text: Tr.tr("You've installed everything here.")
+        }
+    }
+
+    component FestiveTile: Rectangle {
+        id: tile
+
+        required property var modelData
+        readonly property bool installed: PluginCatalog.installed(modelData.id)
+
+        Layout.fillWidth: true
+        implicitHeight: tileRow.implicitHeight + Tokens.padding.medium * 2
+        radius: Tokens.rounding.large
+        color: Qt.rgba(1, 1, 1, 0.08)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.12)
+
+        StateLayer {
+            radius: tile.radius
+            color: "white"
+            onClicked: root.open(tile.modelData.id)
+        }
+
+        RowLayout {
+            id: tileRow
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Tokens.padding.medium
+            spacing: Tokens.spacing.medium
+
+            Rectangle {
+                implicitWidth: 40
+                implicitHeight: 40
+                radius: Tokens.rounding.medium
+                color: Qt.alpha(tile.modelData.tint, 0.25)
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: tile.modelData.icon
+                    color: tile.modelData.tint
+                    fill: 1
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: tile.modelData.name
+                    color: "white"
+                    font: Tokens.font.title.small
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: tile.installed ? Tr.tr("Installed") : Tr.tr("Not installed")
+                    color: tile.installed ? "#ffcf6e" : Qt.rgba(1, 1, 1, 0.6)
+                    font: Tokens.font.label.medium
+                    elide: Text.ElideRight
+                }
+            }
+
+            MaterialIcon {
+                text: "chevron_right"
+                color: Qt.rgba(1, 1, 1, 0.7)
+            }
         }
     }
 
