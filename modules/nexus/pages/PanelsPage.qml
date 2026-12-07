@@ -259,6 +259,21 @@ PageBase {
             onMoved: v => GlobalConfig.hotCorners.size = v
         }
 
+        // NOTE(fork): what the frame around the screen shows
+        SectionHeader {
+            text: Tr.tr("Frame")
+        }
+
+        ToggleRow {
+            first: true
+            last: true
+            // SEARCH: unread notification dot badge corner frame border
+            text: Tr.tr("Unread dot")
+            subtext: Tr.tr("A dot in the frame's top-right corner while there are notifications you haven't seen")
+            checked: GlobalConfig.border.notifBadge
+            onToggled: GlobalConfig.border.notifBadge = checked
+        }
+
         // What sits on the wallpaper
         SectionHeader {
             text: Tr.tr("Wallpaper")

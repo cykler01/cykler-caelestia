@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Caelestia.Blobs
 import Caelestia.Config
+import Caelestia.Services
 import qs.components
 import qs.components.containers
 import qs.services
@@ -69,6 +70,30 @@ StyledWindow {
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
 
     property color surfaceColour: Colours.tPalette.m3surface
+
+    // NOTE(fork): the unread dot in the frame's top-right corner (border.notifBadge). Held back while a popup
+    // is up (it would merge into the popup's panel) and while the sidebar is open, where they're being read
+    readonly property bool badgeShown: contentItem.Config.border.notifBadge && Notifs.unreadCount > 0 && Notifs.popups.length === 0 && !screenState.sidebar && !hasFullscreen
+    property real badgeProg: badgeShown ? 1 : 0
+    // Where the dot sits: tucked into the frame's corner, halfway along the diagonal from the screen's corner to
+    // the frame's rounded inner edge, where the frame is at its thickest
+    readonly property real badgeCx: width - (bar.insetRight + borderRounding * (1 - Math.SQRT1_2)) / 2
+    readonly property real badgeCy: (bar.insetTop + borderRounding * (1 - Math.SQRT1_2)) / 2
+
+    Behavior on badgeProg {
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
+
+    // Opening or closing the sidebar counts as having seen what's in it
+    Connections {
+        target: root.screenState
+
+        function onSidebarChanged(): void {
+            Notifs.markSeen();
+        }
+    }
 
     readonly property int dragMaskPadding: {
         if (focusGrab.active || panels.popouts.isDetached)
@@ -467,6 +492,20 @@ StyledWindow {
             borderThickness: root.borderThickness
             middleHidden: root.middleHidden
         }
+    }
+
+    // NOTE(fork): the unread dot itself, sat in the frame's top-right corner
+    Rectangle {
+        readonly property real d: 8
+
+        x: root.badgeCx - d / 2
+        y: root.badgeCy - d / 2
+        width: d
+        height: d
+        radius: d / 2
+        visible: root.badgeProg > 0.01
+        scale: root.badgeProg
+        color: Colours.palette.m3primary
     }
 
     ShellState.ComponentRef {
