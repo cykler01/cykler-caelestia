@@ -79,7 +79,8 @@ Region {
 
     // NOTE(fork): the notch's side bubbles take the pointer, so they can open on hover and be put
     // away again. The notch pill itself takes it too, for the marks a put-away bubble leaves on it
-    // (see modules/notch/Pill.qml) - without that there would be no way to bring one back.
+    // (see modules/notch/Pill.qml) - without that there would be no way to bring one back - and
+    // while the compact layout has a track it names on hover (see takesPointer in the Wrapper).
     N {
         item: root.panels.notch
     }
@@ -106,9 +107,9 @@ Region {
         required property Item item
 
         readonly property Item notch: root.panels.notch
-        // The pill only takes the pointer while it is carrying a mark to press; the bubbles always
-        // do, since hovering one is the whole point of them
-        readonly property bool on: root.panels.notch.visible && item.visible && (item !== notch || notch.hasMarks)
+        // The pill only takes the pointer while it is carrying a mark to press or a track to name on
+        // hover; the bubbles always do, since hovering one is the whole point of them
+        readonly property bool on: root.panels.notch.visible && item.visible && (item !== notch || notch.takesPointer)
 
         x: root.bar.insetLeft + notch.x + (item === notch ? 0 : item.x)
         y: root.bar.insetTop + notch.y + (item === notch ? 0 : item.y)

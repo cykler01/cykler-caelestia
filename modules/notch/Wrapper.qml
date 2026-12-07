@@ -39,8 +39,10 @@ Item {
     // one that stopped most recently (Music.lastPlayedAt vs Players.rememberedAt) wins.
     readonly property bool local: Music.playing || (Players.active?.isPlaying !== true && Music.recentlyPlaying && (!Players.recentPlayer || Music.lastPlayedAt >= Players.rememberedAt))
     readonly property bool playing: root.local ? Music.playing : Players.active?.isPlaying === true
-    // Whether there is still something worth showing, even if it is only paused right now
-    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null
+    // Whether there is still something worth showing, even if it is only paused right now.
+    // NOTE(fork): except a browser's, once it has been paused for a while: a paused tab is not the
+    // kind of thing the notch should stand there showing (see browserDropped in Players)
+    readonly property bool hasRecent: root.local ? Music.recentlyPlaying : Players.recentPlayer !== null && Players.browserDropped !== Players.recentPlayer
 
     // No tiled windows cover this monitor's desktop (floating ones leave it visible), same rule as the desktop widgets
     readonly property var monitor: Hypr.monitorFor(screen)
@@ -111,10 +113,21 @@ Item {
     readonly property alias timerBubble: timerBubble
     readonly property alias stopwatchBubble: stopwatchBubble
 
-    // Whether the pill is carrying a mark for a bubble that has been put away. The pill only takes
-    // the pointer while it is (see modules/drawers/Regions.qml): with nothing to press on it there
-    // is no reason for it to be in the way of whatever is under the top of the screen.
+    // Whether the pill is carrying a mark for a bubble that has been put away. One of the two
+    // reasons the pill takes the pointer at all (see takesPointer below and
+    // modules/drawers/Regions.qml): with nothing to press on it there is no reason for it to be in
+    // the way of whatever is under the top of the screen.
     readonly property bool hasMarks: (timerShown && NotchIsland.timerTucked) || (stopwatchShown && NotchIsland.stopwatchTucked) || (downloadsShown && NotchIsland.downloadsTucked) || (recordingShown && NotchIsland.recordingTucked)
+
+    // NOTE(fork): the compact pill names the track while the pointer is over it, so it has to be
+    // able to see the pointer then as well - but only while there is a name to bring out, so with
+    // the compact look off (or nothing playing) it stays out of the way of what is under it
+    readonly property bool takesPointer: root.hasMarks || (Config.notch.compact && (root.musicShown || root.trackActive))
+
+    // The pointer over the pill, which the pill names the track by. Watched here rather than in the
+    // pill so that the width below can be left alone while it happens: the name coming out is what
+    // grows the pill then, and easing the width on top of that had the text out ahead of it
+    readonly property bool pillHovered: pillHover.hovered
 
     // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
     // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
@@ -208,9 +221,19 @@ Item {
     // (not while moving in or out of the bar: the size changes there while the content is faded out, and easing it
     // on a different curve than the move is what makes the morph look uneven)
     Behavior on implicitWidth {
-        enabled: !root.morphing
+        // Not while the name is coming out of the compact pill, or going back into it: that is
+        // already an animation of the content's own width, and easing the width on top of it left
+        // the text hanging off the edge of the background on the way out, and on the way back in a
+        // gap beside the name - the background is still catching up while the name has gone. The
+        // reveal is what sizes the pill for the whole of it, not just while the pointer is over it
+        enabled: !root.morphing && !(Config.notch.compact && (root.pillHovered || (content.item?.trackProg ?? 0) > 0))
 
         Anim {}
+    }
+
+    // Kept off the bubbles, which stand outside the notch's own rect
+    HoverHandler {
+        id: pillHover
     }
 
     Behavior on implicitHeight {
@@ -415,10 +438,12 @@ Item {
             local: root.local
             cavaWarm: root.cavaWarm
             allowLive: root.visualiserLive
+            playing: root.playing
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
             showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
             compact: root.inBarProg > 0.5
+            hovered: root.pillHovered
             timerTucked: root.timerShown && NotchIsland.timerTucked
             stopwatchTucked: root.stopwatchShown && NotchIsland.stopwatchTucked
             downloadsTucked: root.downloadsShown && NotchIsland.downloadsTucked

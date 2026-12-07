@@ -27,6 +27,9 @@ class NotchConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, showWithWindows, true)
     // Show what is playing in the notch alongside the clock (the brief pill on a track change is separate)
     CONFIG_PROPERTY(bool, showMusic, true)
+    // NOTE(fork): the compact look, on by default - just the cover art left of the clock and the
+    // visualiser right of it, without the track title between them. Off brings the title back
+    CONFIG_PROPERTY(bool, compact, true)
     // NOTE(fork): show a running countdown (the utilities panel's timer) in the notch beside the clock
     CONFIG_PROPERTY(bool, showTimer, true)
 

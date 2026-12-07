@@ -356,9 +356,17 @@ PageBase {
 
         ToggleRow {
             first: true
+            text: Tr.tr("Compact")
+            subtext: Tr.tr("Just the cover art and the visualiser either side of the clock, without the track title")
+            checked: Config.notch.compact
+            onToggled: GlobalConfig.notch.compact = checked
+        }
+
+        ToggleRow {
             text: Tr.tr("Show artist")
             subtext: Tr.tr("Include the artist name alongside the title")
             checked: Config.notch.showArtist
+            enabled: !Config.notch.compact
             onToggled: GlobalConfig.notch.showArtist = checked
         }
 
@@ -366,7 +374,7 @@ PageBase {
             text: Tr.tr("Artist first")
             subtext: Tr.tr("\"Artist - Title\" instead of \"Title - Artist\"")
             checked: Config.notch.artistFirst
-            enabled: Config.notch.showArtist
+            enabled: !Config.notch.compact && Config.notch.showArtist
             onToggled: GlobalConfig.notch.artistFirst = checked
         }
 
@@ -379,6 +387,7 @@ PageBase {
             from: 100
             to: 600
             stepSize: 20
+            enabled: !Config.notch.compact
             onMoved: v => GlobalConfig.notch.maxTitleWidth = Math.round(v)
         }
     }
