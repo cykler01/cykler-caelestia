@@ -154,3 +154,36 @@ jobs:
             echo "::error::$failed file(s) failed to parse - see the groups above."
           fi
           exit "$status"
+
+  translations:
+    name: Translation catalogs (msgfmt)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/shell-arch-env:latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Compile every catalog
+        run: |
+          set -uo pipefail
+
+          # The build compiles these with msgfmt, so a catalog with a broken
+          # format specifier fails the build; fail it here instead
+          mapfile -t files < <(find plugin/src/Caelestia/I18n/trs -name '*.po' | sort)
+          if (( ! ${#files[@]} )); then
+            echo "No catalogs to check."
+            exit 0
+          fi
+
+          status=0
+          for f in "${files[@]}"; do
+            echo "== $f"
+            msgfmt --check-format -o /dev/null "$f" || status=1
+          done
+
+          if (( status )); then
+            echo "::error::A catalog failed to compile - see above."
+          fi
+          exit "$status"
