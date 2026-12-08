@@ -155,6 +155,23 @@ PageBase {
             }
         }
 
+        // Phone share
+        SectionHeader {
+            visible: root.isCardOn("phoneShare")
+            text: Tr.tr("Phone share")
+        }
+
+        ToggleRow {
+            visible: root.isCardOn("phoneShare")
+            first: true
+            last: true
+            // SEARCH: kde connect phone card hide empty
+            text: Tr.tr("Hide when no phone is connected")
+            subtext: Tr.tr("Only show the phone card while a phone is in reach, including one waiting to be paired")
+            checked: Config.utilities.cards.phoneShareAutoHide
+            onToggled: GlobalConfig.utilities.cards.phoneShareAutoHide = checked
+        }
+
         // Quick toggles
         SectionHeader {
             text: Tr.tr("Quick toggles")

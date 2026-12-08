@@ -89,7 +89,7 @@ class UtilitiesCardEntry : public settings::ObjectNode {
 
     // "keepAwake", "recorder", "phoneShare", "quickToggles" or "appVolumes"
     CONFIG_PROPERTY(QString, id, {})
-    // "normal", "compact" or "vertical", what the latter two drop or rearrange is up to the card
+    // "normal", "compact", "collapsed" or "vertical", what the others drop or rearrange is up to the card
     CONFIG_PROPERTY(QString, size, u"normal"_s)
 };
 CONFIG_LIST_TYPE(UtilitiesCardEntry, UtilitiesCardList)
@@ -112,6 +112,9 @@ class UtilitiesCards : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, recorder, true)
     CONFIG_PROPERTY(bool, quickToggles, true)
     CONFIG_PROPERTY(bool, phoneShare, false)
+    // NOTE(fork): show the phone card only while there is a phone to show, rather than leaving a
+    // card that says there is none
+    CONFIG_PROPERTY(bool, phoneShareAutoHide, false)
     CONFIG_PROPERTY(bool, appVolumes, false)
 };
 

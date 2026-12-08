@@ -28,7 +28,9 @@ Singleton {
             // Key of the settings page to open on (see PageRegistry), e.g. "updates"; empty for the default page
             property string startPage
 
-            color: Colours.tPalette.m3surface
+            // NOTE(fork): a window sits over other windows rather than the wallpaper, and in light mode
+            // the usually darker apps behind it came through as smudges, so it is close to solid there
+            color: Colours.light && Colours.transparency.enabled ? Qt.alpha(Colours.palette.m3surface, Math.max(Colours.transparency.base, 0.94)) : Colours.tPalette.m3surface
             surfaceFormat.opaque: false
 
             onVisibleChanged: {

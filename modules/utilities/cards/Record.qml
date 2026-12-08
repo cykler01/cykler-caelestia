@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
@@ -15,10 +16,25 @@ StyledRect {
 
     // No list of recordings under the buttons while nothing is being recorded
     property bool compact
+    // NOTE(fork): the list kept shut under a heading row, which a press on it opens out, so the card
+    // can stay short without giving up the recordings altogether
+    property bool collapsed
+    property bool expanded
+    // NOTE(fork): the list gives way to the recording controls, or back, by fading rather than by the
+    // card's edge moving, so the height is only animated for folding the list away and out again
+    property bool swapping
 
     required property var props
     required property ScreenState screenState
-    readonly property real nonAnimHeight: btnLayout.implicitHeight + (listOrControls.visible ? listOrControls.implicitHeight + layout.spacing : 0) + layout.anchors.margins * 2
+    // The list, or the controls while one is running, being out: always unless the card is compact,
+    // and only once opened out while it is collapsed
+    readonly property bool bodyShown: Recorder.running || (!root.compact && (!root.collapsed || root.expanded))
+    readonly property real nonAnimHeight: btnLayout.implicitHeight + (heading.visible ? heading.implicitHeight + layout.spacing : 0) + (root.bodyShown ? listOrControls.implicitHeight + layout.spacing : 0) + layout.anchors.margins * 2
+
+    onCollapsedChanged: {
+        if (root.collapsed)
+            root.expanded = false;
+    }
 
     implicitHeight: layout.implicitHeight + layout.anchors.margins * 2
 
@@ -118,6 +134,42 @@ StyledRect {
             }
         }
 
+        // NOTE(fork): what the collapsed card keeps of the list: its heading and the caret that brings
+        // the rest back, so the size in between compact and normal is not a dead end
+        WrapperMouseArea {
+            id: heading
+
+            visible: root.collapsed && !Recorder.running
+            Layout.fillWidth: true
+
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.expanded = !root.expanded
+
+            RowLayout {
+                spacing: Tokens.spacing.medium
+
+                MaterialIcon {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "list"
+                    fontStyle: Tokens.font.icon.large
+                }
+
+                StyledText {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.fillWidth: true
+                    text: Tr.tr("Recordings")
+                    font: Tokens.font.body.medium
+                }
+
+                IconButton {
+                    icon: root.expanded ? "unfold_less" : "unfold_more"
+                    type: IconButton.Text
+                    label.animate: true
+                    onClicked: root.expanded = !root.expanded
+                }
+            }
+        }
+
         Loader {
             id: listOrControls
 
@@ -126,30 +178,30 @@ StyledRect {
             asynchronous: true
             visible: !root.compact || running
             Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
+            // Folded away to nothing rather than hidden, so bringing it back slides the card's edge
+            // instead of jumping it; the loader clips whatever does not fit on the way
+            Layout.preferredHeight: root.bodyShown ? implicitHeight : 0
             sourceComponent: running ? recordingControls : recordingList
             clip: Layout.preferredHeight < implicitHeight
 
             Behavior on Layout.preferredHeight {
-                id: locHeightAnim
-
-                enabled: false
+                enabled: !root.swapping
 
                 Anim {}
             }
 
             Behavior on running {
                 SequentialAnimation {
+                    PropertyAction {
+                        target: root
+                        property: "swapping"
+                        value: true
+                    }
                     Anim {
                         target: listOrControls
                         property: "opacity"
                         to: 0
                         type: Anim.DefaultEffects
-                    }
-                    PropertyAction {
-                        target: locHeightAnim
-                        property: "enabled"
-                        value: true
                     }
                     PropertyAction {}
                     ParallelAnimation {
@@ -158,8 +210,8 @@ StyledRect {
                                 duration: 100
                             }
                             PropertyAction {
-                                target: locHeightAnim
-                                property: "enabled"
+                                target: root
+                                property: "swapping"
                                 value: false
                             }
                         }
@@ -181,6 +233,8 @@ StyledRect {
         RecordingList {
             props: root.props
             screenState: root.screenState
+            // The collapsed card draws that heading itself, above the list
+            showHeader: !root.collapsed
         }
     }
 

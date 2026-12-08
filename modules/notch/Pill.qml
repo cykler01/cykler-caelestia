@@ -394,10 +394,12 @@ Item {
 
                 // Matches root.coverSize so the cover and visualiser carry the
                 // same visual weight either side of the title.
-                // NOTE(fork): only while something is playing - a pill with nothing playing is the
-                // clock and nothing else, rather than an empty box where the bars would be. The same
-                // pair the bars are driven by, so nothing is left standing still when it is up
-                visible: root.showMedia && root.playing
+                // NOTE(fork): for as long as the pill is showing a track at all, paused or not:
+                // following playback this closely pulled the bars out from beside the cover every
+                // time it paused and put them back when it resumed, so the pill rearranged itself on
+                // a pause. With nothing making sound they rest as a flat row of dots instead (see
+                // playing), and nothing is left moving when they are up
+                visible: root.showMedia
                 Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.coverSize
                 Layout.preferredHeight: root.coverSize
@@ -431,20 +433,29 @@ Item {
 
                 // The one thing that moves the visualiser, at the shared decorative rate (PowerSaving.fps). It replaces
                 // frame-driven animations: those ask for a redraw on every screen refresh for as long as they run, which
-                // kept the whole shell window redrawing at full rate (and most of its power) for a few small bars. When
-                // the pill is at rest (not live) nothing runs at all.
+                // kept the whole shell window redrawing at full rate (and most of its power) for a few small bars. It
+                // runs for playback, and for the few frames it takes the bars to come down to rest after it has stopped,
+                // so that they fall back rather than freezing where they were. Not live, nothing runs at all.
                 Timer {
                     property real last
 
                     interval: PowerSaving.frameMs
                     repeat: true
                     triggeredOnStart: true
-                    running: root.showMedia && root.live && root.playing
+                    running: root.showMedia && root.live && (root.playing || !bars.settled)
                     onRunningChanged: last = Date.now()
                     onTriggered: {
                         const now = Date.now();
                         const dt = Math.min(0.25, (now - last) / 1000);
                         last = now;
+
+                        // Nothing left to sample: the spectrum is already where rest() put it and the bars
+                        // only need frames until they have settled onto it, at which point this stops again
+                        if (!root.playing) {
+                            if (!bars.settled)
+                                bars.advance(dt);
+                            return;
+                        }
 
                         if (!root.cavaWarm)
                             root.placeholderPhase += dt * 4;
@@ -454,10 +465,14 @@ Item {
                     }
                 }
 
-                // Not live: the bars come to rest flat and stay there, without anything running
+                // The bars come down to a flat row of dots and stay there. While the pill can animate they are left
+                // to the timer above to settle onto it, so a paused or finished track has them fall back rather than
+                // stop dead; when it cannot run (not live, or nothing on screen) they are snapped there outright,
+                // since bars that are only going to stop moving anyway are no reason to keep redrawing the notch
                 function rest(): void {
                     root.spectrum = Array(root.barCount).fill(0.2);
-                    Qt.callLater(() => bars.advance(1));
+                    if (!root.live || !root.showMedia)
+                        Qt.callLater(() => bars.advance(1));
                 }
 
                 Connections {
@@ -468,9 +483,12 @@ Item {
 
 
                     // Playback stopping leaves the bars where they were, since the timer above only
-                    // ticks while something is playing: they go back to resting instead
+                    // ticks while something is playing: they go back to resting instead. The same goes
+                    // for a track that is already paused when the pill comes up on it - the bars are
+                    // only drawn from their first advance, so resting them keeps them from being an
+                    // empty box where the visualiser now stands whether or not anything is playing
                     function onShowMediaChanged(): void {
-                        if (!root.showMedia)
+                        if (!root.showMedia || !root.playing)
                             visualiserWrapper.rest();
                     }
 
@@ -483,7 +501,7 @@ Item {
                 }
 
                 Component.onCompleted: {
-                    if (!root.live)
+                    if (!root.live || !root.playing)
                         rest();
                 }
             }

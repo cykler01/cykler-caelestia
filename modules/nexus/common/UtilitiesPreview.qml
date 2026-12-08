@@ -51,7 +51,7 @@ Item {
     // The sizes each card offers, in the order its size button steps through them
     readonly property var cardSizes: ({
             keepAwake: ["normal", "compact"],
-            recorder: ["normal", "compact"],
+            recorder: ["normal", "collapsed", "compact"],
             appVolumes: ["normal", "compact", "vertical"]
         })
 
@@ -148,6 +148,9 @@ Item {
         case "keepAwake":
             return compact ? 56 : 68;
         case "recorder":
+            // The buttons, plus the heading the collapsed size keeps left of nothing else
+            if (card.size === "collapsed")
+                return 104;
             return compact ? 68 : 152;
         case "quickToggles":
             return togglesHeight;
@@ -199,6 +202,8 @@ Item {
         switch (size) {
         case "compact":
             return Tr.trCtx("Compact", "card size");
+        case "collapsed":
+            return Tr.trCtx("Collapsed", "card size");
         case "vertical":
             return Tr.trCtx("Vertical", "card size");
         }
@@ -481,6 +486,7 @@ Item {
             })
         readonly property var work: root.cardWork.find(c => c.id === cid) ?? modelData
         readonly property bool compact: work.size === "compact"
+        readonly property bool collapsed: work.size === "collapsed"
         readonly property bool dragging: root.draggingCard === cid
         property real dragY
 
@@ -813,9 +819,42 @@ Item {
                     }
                 }
 
-                // The list of recordings, which the compact size leaves out
+                // The heading and the caret the collapsed size keeps, the rows being a press away
+                Row {
+                    visible: card.collapsed
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: icon.bottom
+                    anchors.leftMargin: root.innerPad
+                    anchors.rightMargin: root.innerPad
+                    anchors.topMargin: Tokens.spacing.medium
+                    spacing: Tokens.spacing.medium
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "list"
+                        color: Colours.palette.m3onSurface
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Tr.tr("Recordings")
+                        font: Tokens.font.body.medium
+                    }
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "unfold_more"
+                        color: Colours.palette.m3onSurfaceVariant
+                        fontStyle: Tokens.font.icon.small
+                    }
+                }
+
+                // The list of recordings, which the compact size leaves out and the collapsed one keeps
+                // behind its heading
                 Column {
-                    visible: !card.compact
+                    visible: !card.compact && !card.collapsed
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: icon.bottom

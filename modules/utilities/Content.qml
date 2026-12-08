@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
 import qs.components
+import qs.services
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.cards
 
@@ -51,6 +52,10 @@ Item {
     // Which cards there are, in a fixed order, so reordering never rebuilds them
     readonly property string cardKey: Config.utilities.cards.order.values.map(e => e.id).sort().join(",")
     readonly property var cardOrder: dragOrder ?? Config.utilities.cards.order.values.map(e => e.id)
+    // NOTE(fork): whether the phone card has nothing to show. A phone waiting to be paired still
+    // counts, since pairing happens on the card, and so does a daemon that is not running, since the
+    // card is where that is explained
+    readonly property bool phoneCardAway: KdeConnect.available && KdeConnect.devices.length === 0 && KdeConnect.unpairedDevices.length === 0
 
     function cardById(id: string): var {
         root.cardsRevision;
@@ -143,6 +148,11 @@ Item {
     }
 
     function cardEnabled(id: string): bool {
+        // NOTE(fork): the phone card can hide itself while there is no phone, so the panel does not
+        // keep a card with nothing in it. Its place in the order is kept, so it comes back where it was
+        if (id === "phoneShare" && Config.utilities.cards.phoneShareAutoHide && root.phoneCardAway)
+            return false;
+
         switch (id) {
         case "keepAwake":
             return Config.utilities.cards.keepAwake;
@@ -192,6 +202,8 @@ Item {
                 readonly property string cardId: modelData
                 readonly property var entry: Config.utilities.cards.order.values.find(e => e.id === cardId) ?? ({})
                 readonly property bool compact: entry.size === "compact"
+                // NOTE(fork): short, but with a heading row that opens the rest out
+                readonly property bool collapsed: entry.size === "collapsed"
                 readonly property bool vertical: entry.size === "vertical"
                 // What the card settles at rather than what it is passing through, where it has one
                 readonly property real cardHeight: item ? (item.nonAnimHeight ?? item.implicitHeight) : 0
@@ -278,6 +290,14 @@ Item {
                     property: "compact"
                     value: card.compact
                     when: card.item && (card.cardId === "keepAwake" || card.cardId === "recorder" || card.cardId === "appVolumes")
+                }
+
+                // The recorder's list can also sit shut under its heading
+                Binding {
+                    target: card.item
+                    property: "collapsed"
+                    value: card.collapsed
+                    when: card.item && card.cardId === "recorder"
                 }
 
                 // The app volumes card also has a sideways layout of its own
