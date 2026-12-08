@@ -76,8 +76,20 @@ elif opts is not None:
 
     // The command that puts up a wallpaper, with its own mode applied straight after when it has
     // one, so smart scheme's pick never shows in between
+    function isVideoFile(path: string): bool {
+        return /\.(mp4|webm|mkv|mov|m4v|avi)$/i.test(path);
+    }
+
     function wallpaperCommand(path: string): list<string> {
         const mode = root.modes[path];
+        const statePath = `${Paths.state}/wallpaper/path.txt`;
+        const stateDir = `${Paths.state}/wallpaper`;
+        if (root.isVideoFile(path)) {
+            const setVideo = `mkdir -p ${JSON.stringify(stateDir)} && printf '%s' "$1" > ${JSON.stringify(statePath)}`;
+            if (!mode)
+                return ["sh", "-c", setVideo, "sh", path];
+            return ["sh", "-c", `${setVideo} && caelestia scheme set -m "$2"`, "sh", path, mode];
+        }
         if (!mode)
             return ["caelestia", "wallpaper", "-f", path, ...Wallpapers.smartArg];
         return ["sh", "-c", "caelestia wallpaper -f \"$1\" --no-smart && caelestia scheme set -m \"$2\"", "sh", path, mode];
