@@ -5,6 +5,7 @@
 #include <qjsonarray.h>
 #include <qnetworkcookiejar.h>
 #include <qsavefile.h>
+#include <qregularexpression.h>
 #include <qurlquery.h>
 #include <qvariantmap.h>
 
@@ -29,6 +30,41 @@ namespace {
 
 constexpr int k_loadDebounceMs = 50;
 constexpr qreal k_indexFudge = 0.1;
+
+[[nodiscard]] QString cleanArtist(const QString& raw) {
+    QString a = raw.trimmed();
+    a.remove(QRegularExpression(uR"(\s*-\s*Topic$)"_s, QRegularExpression::CaseInsensitiveOption));
+    const auto sep = a.indexOf(QRegularExpression(uR"(\s*(?:,|&|/|feat\.?|ft\.?|x)\s*)"_s,
+        QRegularExpression::CaseInsensitiveOption));
+    if (sep > 0) {
+        a = a.left(sep).trimmed();
+    }
+    return a;
+}
+
+[[nodiscard]] QString cleanTitle(const QString& raw, const QString& artist) {
+    QString t = raw.trimmed();
+    if (!artist.isEmpty()) {
+        const QString prefix = artist + u" - "_s;
+        if (t.startsWith(prefix, Qt::CaseInsensitive)) {
+            t = t.mid(prefix.size()).trimmed();
+        }
+    }
+    t.remove(QRegularExpression(
+        uR"(\s*[\(\[](?:official\s*(?:music\s*)?(?:video|audio|lyric(?:s)?)|lyrics?|mv|hd|4k|remaster(?:ed)?(?:\s*\d{4})?|feat\.?[^\)\]]*|ft\.?[^\)\]]*)[\)\]])"_s,
+        QRegularExpression::CaseInsensitiveOption));
+    t.remove(QRegularExpression(uR"(\s+(?:feat\.?|ft\.?)\s+.*$)"_s, QRegularExpression::CaseInsensitiveOption));
+    return t.trimmed();
+}
+
+[[nodiscard]] bool titleMatches(const QString& a, const QString& b) {
+    const QString la = a.trimmed().toLower();
+    const QString lb = b.trimmed().toLower();
+    if (la.isEmpty() || lb.isEmpty()) {
+        return false;
+    }
+    return la == lb || la.contains(lb) || lb.contains(la);
+}
 
 [[nodiscard]] const QHash<QByteArray, QByteArray>& netEaseHeaders() {
     static const QHash<QByteArray, QByteArray> k_h = {
@@ -639,55 +675,81 @@ void Lyrics::tryLrclib(int reqId) {
 
     setBackend(LyricsBackend::LRCLIB);
 
-    QUrl url(u"https://lrclib.net/api/get"_s);
-    QUrlQuery q;
-    q.addQueryItem(u"track_name"_s, m_title);
-    q.addQueryItem(u"artist_name"_s, m_artist);
-    if (!m_album.isEmpty()) {
-        q.addQueryItem(u"album_name"_s, m_album);
-    }
+    const QString qArtist = cleanArtist(m_artist);
+    const QString qTitle = cleanTitle(m_title, qArtist);
 
-    constexpr qreal k_maxDurationSecs = std::numeric_limits<int>::max();
-    if (m_duration > 0 && qIsFinite(m_duration) && m_duration < k_maxDurationSecs) {
-        q.addQueryItem(u"duration"_s, QString::number(qRound(m_duration)));
-    }
+    QUrl url(u"https://lrclib.net"_s);
+    url.setPath(u"/api/search"_s);
+    QUrlQuery q;
+    q.addQueryItem(u"q"_s, u"%1 %2"_s.arg(qTitle.isEmpty() ? m_title : qTitle, qArtist.isEmpty() ? m_artist : qArtist));
     url.setQuery(q);
 
     auto* reply = getJson(url, lrclibHeaders());
     trackReply(reqId, reply);
 
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, reqId] {
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, reqId, qTitle, qArtist] {
         reply->deleteLater();
         if (reqId != m_currentRequestId) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
-            qCDebug(lcLyrics) << "lrclib /get error:" << reply->errorString();
-            chainNext(LyricsBackend::LRCLIB, reqId);
-            return;
-        }
-        const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
-        const QJsonObject obj = doc.object();
-        const QString synced = obj.value(u"syncedLyrics"_s).toString();
-        const qint64 id = static_cast<qint64>(obj.value(u"id"_s).toDouble());
-
-        if (synced.isEmpty()) {
-            qCDebug(lcLyrics) << "lrclib: no syncedLyrics for" << m_artist << "-" << m_title;
+            qCDebug(lcLyrics) << "lrclib /search error:" << reply->errorString();
             chainNext(LyricsBackend::LRCLIB, reqId);
             return;
         }
 
-        const auto lines = parseLrc(synced);
+        const QJsonArray arr = QJsonDocument::fromJson(reply->readAll()).array();
+        QJsonObject bestObj;
+        int bestScore = -1;
+        for (const auto& v : arr) {
+            const QJsonObject o = v.toObject();
+            const QString syn = o.value(u"syncedLyrics"_s).toString();
+            if (syn.isEmpty()) {
+                continue;
+            }
+            const QString oTitle = cleanTitle(o.value(u"trackName"_s).toString(), qArtist);
+            const QString oArtist = o.value(u"artistName"_s).toString();
+            if (!titleMatches(qTitle.isEmpty() ? m_title : qTitle, oTitle)) {
+                continue;
+            }
+            if (!containsCi(oArtist, qArtist.isEmpty() ? m_artist : qArtist)
+                && !containsCi(qArtist.isEmpty() ? m_artist : qArtist, oArtist)) {
+                continue;
+            }
+            const qreal oDur = o.value(u"duration"_s).toDouble();
+            const qreal diff = (m_duration > 0 && oDur > 0) ? std::abs(m_duration - oDur) : 0.0;
+            if (m_duration > 0 && oDur > 0 && diff > 8.0) {
+                continue;
+            }
+            int score = 100 - static_cast<int>(diff * 3.0);
+            if (oArtist.contains(u","_s) || oArtist.contains(u"&"_s)) {
+                score += 15;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                bestObj = o;
+            }
+        }
+
+        if (bestObj.isEmpty()) {
+            qCDebug(lcLyrics) << "lrclib: no matching syncedLyrics for" << m_artist << "-" << m_title;
+            chainNext(LyricsBackend::LRCLIB, reqId);
+            return;
+        }
+
+        const QString bestSync = bestObj.value(u"syncedLyrics"_s).toString();
+        const auto lines = parseLrc(bestSync);
         if (lines.isEmpty()) {
             chainNext(LyricsBackend::LRCLIB, reqId);
             return;
         }
 
-        writeCachedLrc(LyricsBackend::LRCLIB, QString::number(id), synced);
+        const QString bestId = QString::number(static_cast<qint64>(bestObj.value(u"id"_s).toDouble()));
+        writeCachedLrc(LyricsBackend::LRCLIB, bestId, bestSync);
         setLines(lines, LyricsBackend::LRCLIB);
-        const LyricCandidate cand(LyricsBackend::LRCLIB, QString::number(id), obj.value(u"trackName"_s).toString(),
-            obj.value(u"artistName"_s).toString(), obj.value(u"albumName"_s).toString(),
-            obj.value(u"duration"_s).toDouble());
+        const LyricCandidate cand(LyricsBackend::LRCLIB, bestId, bestObj.value(u"trackName"_s).toString(),
+            bestObj.value(u"artistName"_s).toString(), bestObj.value(u"albumName"_s).toString(),
+            bestObj.value(u"duration"_s).toDouble());
         appendCandidates({ cand });
         m_selected = cand;
         emit selectedCandidateChanged();
@@ -710,7 +772,9 @@ void Lyrics::tryNetEase(int reqId) {
 
     QUrl url(u"https://music.163.com/api/search/get"_s);
     QUrlQuery q;
-    q.addQueryItem(u"s"_s, u"%1 %2"_s.arg(m_title, m_artist));
+    const QString qArtist = cleanArtist(m_artist);
+    const QString qTitle = cleanTitle(m_title, qArtist);
+    q.addQueryItem(u"s"_s, u"%1 %2"_s.arg(qTitle.isEmpty() ? m_title : qTitle, qArtist.isEmpty() ? m_artist : qArtist));
     q.addQueryItem(u"type"_s, u"1"_s);
     q.addQueryItem(u"limit"_s, u"5"_s);
     url.setQuery(q);
@@ -732,18 +796,44 @@ void Lyrics::tryNetEase(int reqId) {
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         const QJsonArray songs = doc.object().value(u"result"_s).toObject().value(u"songs"_s).toArray();
 
-        // Find best match by artist substring
+        // Score candidates by title, artist, and duration proximity
+        const QString targetArtist = cleanArtist(m_artist);
+        const QString targetTitle = cleanTitle(m_title, targetArtist);
         qint64 bestId = -1;
+        int bestScore = -1;
         for (const auto& v : songs) {
             const QJsonObject s = v.toObject();
+            const QString sTitle = cleanTitle(s.value(u"name"_s).toString(), targetArtist);
             const QJsonArray artists = s.value(u"artists"_s).toArray();
             if (artists.isEmpty()) {
                 continue;
             }
-            const QString sArtist = artists.first().toObject().value(u"name"_s).toString();
-            if (containsCi(m_artist, sArtist) || containsCi(sArtist, m_artist)) {
+            bool artistOk = false;
+            for (const auto& aVal : artists) {
+                const QString sArtist = aVal.toObject().value(u"name"_s).toString();
+                if (containsCi(targetArtist, sArtist) || containsCi(sArtist, targetArtist)) {
+                    artistOk = true;
+                    break;
+                }
+            }
+            if (!artistOk) {
+                continue;
+            }
+            const qreal sDur = s.value(u"duration"_s).toDouble() / 1000.0;
+            const qreal durDiff = (m_duration > 0 && sDur > 0) ? std::abs(m_duration - sDur) : 0.0;
+            if (m_duration > 0 && sDur > 0 && durDiff > 10.0) {
+                continue;
+            }
+            if (!titleMatches(targetTitle, sTitle)) {
+                continue;
+            }
+            int score = 60;
+            if (m_duration > 0 && sDur > 0) {
+                score += std::max(0, 20 - static_cast<int>(durDiff * 2.0));
+            }
+            if (score > bestScore) {
+                bestScore = score;
                 bestId = static_cast<qint64>(s.value(u"id"_s).toDouble());
-                break;
             }
         }
 
@@ -836,8 +926,10 @@ void Lyrics::trySpicy(int reqId) {
 void Lyrics::searchLrclibCandidates(int reqId) {
     QUrl url(u"https://lrclib.net/api/search"_s);
     QUrlQuery q;
-    q.addQueryItem(u"track_name"_s, m_title);
-    q.addQueryItem(u"artist_name"_s, m_artist);
+    const QString qArtist = cleanArtist(m_artist);
+    const QString qTitle = cleanTitle(m_title, qArtist);
+    q.addQueryItem(u"track_name"_s, qTitle.isEmpty() ? m_title : qTitle);
+    q.addQueryItem(u"artist_name"_s, qArtist.isEmpty() ? m_artist : qArtist);
     url.setQuery(q);
 
     auto* reply = getJson(url, lrclibHeaders());
@@ -876,7 +968,9 @@ void Lyrics::searchNetEaseCandidates(int reqId) {
 
     QUrl url(u"https://music.163.com/api/search/get"_s);
     QUrlQuery q;
-    q.addQueryItem(u"s"_s, u"%1 %2"_s.arg(m_title, m_artist));
+    const QString qArtist = cleanArtist(m_artist);
+    const QString qTitle = cleanTitle(m_title, qArtist);
+    q.addQueryItem(u"s"_s, u"%1 %2"_s.arg(qTitle.isEmpty() ? m_title : qTitle, qArtist.isEmpty() ? m_artist : qArtist));
     q.addQueryItem(u"type"_s, u"1"_s);
     q.addQueryItem(u"limit"_s, u"5"_s);
     url.setQuery(q);
@@ -968,7 +1062,7 @@ void Lyrics::fetchNetEaseLyricsById(const QString& id, int reqId) {
         const QString lrc = doc.object().value(u"lrc"_s).toObject().value(u"lyric"_s).toString();
         if (lrc.isEmpty()) {
             qCDebug(lcLyrics) << "netease /lyric: empty for id" << id;
-            setLoading(false);
+            chainNext(LyricsBackend::NetEase, reqId);
             return;
         }
         writeCachedLrc(LyricsBackend::NetEase, id, lrc);
