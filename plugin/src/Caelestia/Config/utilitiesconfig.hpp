@@ -89,7 +89,7 @@ class UtilitiesCardEntry : public settings::ObjectNode {
 
     // "keepAwake", "recorder", "phoneShare", "quickToggles" or "appVolumes"
     CONFIG_PROPERTY(QString, id, {})
-    // "normal", "compact" or "vertical", what the latter two drop or rearrange is up to the card
+    // "normal", "compact", "collapsed" or "vertical", what the others drop or rearrange is up to the card
     CONFIG_PROPERTY(QString, size, u"normal"_s)
 };
 CONFIG_LIST_TYPE(UtilitiesCardEntry, UtilitiesCardList)

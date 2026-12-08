@@ -18,10 +18,13 @@ ColumnLayout {
 
     required property var props
     required property ScreenState screenState
+    // NOTE(fork): off for a card that draws the heading, and the caret, itself
+    property bool showHeader: true
 
     spacing: 0
 
     WrapperMouseArea {
+        visible: root.showHeader
         Layout.fillWidth: true
 
         cursorShape: Qt.PointingHandCursor

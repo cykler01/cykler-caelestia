@@ -202,6 +202,8 @@ Item {
                 readonly property string cardId: modelData
                 readonly property var entry: Config.utilities.cards.order.values.find(e => e.id === cardId) ?? ({})
                 readonly property bool compact: entry.size === "compact"
+                // NOTE(fork): short, but with a heading row that opens the rest out
+                readonly property bool collapsed: entry.size === "collapsed"
                 readonly property bool vertical: entry.size === "vertical"
                 // What the card settles at rather than what it is passing through, where it has one
                 readonly property real cardHeight: item ? (item.nonAnimHeight ?? item.implicitHeight) : 0
@@ -288,6 +290,14 @@ Item {
                     property: "compact"
                     value: card.compact
                     when: card.item && (card.cardId === "keepAwake" || card.cardId === "recorder" || card.cardId === "appVolumes")
+                }
+
+                // The recorder's list can also sit shut under its heading
+                Binding {
+                    target: card.item
+                    property: "collapsed"
+                    value: card.collapsed
+                    when: card.item && card.cardId === "recorder"
                 }
 
                 // The app volumes card also has a sideways layout of its own
