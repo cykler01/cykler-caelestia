@@ -38,7 +38,10 @@ Singleton {
     function alterColour(c: color, a: real, layer: int): color {
         const luminance = getLuminance(c);
 
-        const offset = (!light || layer == 1 ? 1 : -layer / 2) * (light ? 0.2 : 0.3) * (1 - transparency.base) * (1 + wallLuminance * (light ? (layer == 1 ? 3 : 1) : 2.5));
+        // NOTE(fork): in light mode each layer steps darker, as M3's light containers do. It used to
+        // brighten the first layer, which on a light surface took cards and rows to plain white, so
+        // nothing in a light panel stood apart from what it sat on
+        const offset = light ? -layer * 0.15 * (1 - transparency.base) * (1 + wallLuminance) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
         const scale = (luminance + offset) / luminance;
         const r = Math.max(0, Math.min(1, c.r * scale));
         const g = Math.max(0, Math.min(1, c.g * scale));
@@ -143,7 +146,9 @@ Singleton {
 
     component Transparency: QtObject {
         readonly property bool enabled: Tokens.transparency.enabled
-        readonly property real base: Math.max(0, Math.min(1, Tokens.transparency.base - (root.light ? 0.1 : 0)))
+        // NOTE(fork): light mode no longer goes a step more see-through than dark. Whatever is behind
+        // is usually darker than a light surface, and showed through it as grey smudges
+        readonly property real base: Math.max(0, Math.min(1, Tokens.transparency.base))
         readonly property real layers: Math.max(0, Math.min(1, Tokens.transparency.layers))
 
         onEnabledChanged: {

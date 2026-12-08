@@ -43,8 +43,13 @@ Searcher {
         previewPath = path;
         showPreview = true;
 
-        if (Colours.scheme === "dynamic")
+        // NOTE(fork): one run at a time; a wallpaper highlighted while one is going is picked up
+        // when it ends (see getPreviewColoursProc). Setting running again mid-run did nothing, so
+        // scrolling past wallpapers left the preview on whichever one the run had started with
+        if (Colours.scheme === "dynamic" && !getPreviewColoursProc.running) {
+            getPreviewColoursProc.path = path;
             getPreviewColoursProc.running = true;
+        }
     }
 
     function stopPreview(): void {
@@ -56,8 +61,10 @@ Searcher {
     }
 
     onPreviewColourLockChanged: {
-        if (!previewColourLock && pendingPreviewClear)
+        if (!previewColourLock && pendingPreviewClear) {
+            pendingPreviewClear = false;
             Colours.showPreview = false;
+        }
     }
 
     list: wallpapers.entries
@@ -115,11 +122,26 @@ Searcher {
     Process {
         id: getPreviewColoursProc
 
-        command: ["caelestia", "wallpaper", "-p", root.previewPath, ...root.smartArg]
+        // The wallpaper this run is for, fixed when it starts
+        property string path
+
+        command: ["caelestia", "wallpaper", "-p", path, ...root.smartArg]
         stdout: StdioCollector {
             onStreamFinished: {
+                // NOTE(fork): a run can outlast the preview, and is slowest straight after boot when
+                // nothing is cached yet. Turning the preview back on after it had closed left the shell
+                // stuck on the preview's colours, so a wallpaper picked from the launcher came up in the
+                // last scheme's mode
+                if (!root.showPreview)
+                    return;
                 Colours.load(text, true);
                 Colours.showPreview = true;
+            }
+        }
+        onExited: {
+            if (root.showPreview && root.previewPath !== path && Colours.scheme === "dynamic") {
+                path = root.previewPath;
+                running = true;
             }
         }
     }
