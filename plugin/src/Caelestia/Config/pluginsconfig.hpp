@@ -61,12 +61,21 @@ class PluginsLights : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(int, spacing, 34)
 };
 
+// NOTE(fork): a selection box when dragging across the bare desktop. It selects nothing, it is just
+// there to fidget with; see modules/background/DragSelect.qml
+class PluginsDragSelect : public settings::ObjectNode {
+    CONFIG_NODE(PluginsDragSelect, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
+};
+
 class PluginsConfig : public settings::ObjectNode {
     CONFIG_NODE(PluginsConfig, settings::ObjectNode)
 
     CONFIG_GLOBAL_SUBOBJECT(PluginsSupergfxctl, supergfxctl)
     CONFIG_GLOBAL_SUBOBJECT(PluginsSnow, snow)
     CONFIG_GLOBAL_SUBOBJECT(PluginsLights, lights)
+    CONFIG_GLOBAL_SUBOBJECT(PluginsDragSelect, dragSelect)
 };
 
 } // namespace caelestia::shell::config

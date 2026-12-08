@@ -43,6 +43,11 @@ Singleton {
             id: "system",
             name: Tr.tr("System"),
             icon: "settings"
+        },
+        {
+            id: "fun",
+            name: Tr.tr("Fun"),
+            icon: "toys"
         }
     ]
 
@@ -126,6 +131,16 @@ Singleton {
             summary: Tr.tr("A ten band equalizer for everything you hear"),
             description: Tr.tr("Routes all audio through a PipeWire filter chain with ten bands and presets, tuned from the media tab of the dashboard. Off until installed, since it changes how all your sound is played."),
             features: [Tr.tr("Ten bands and presets"), Tr.tr("Tuned in the dashboard"), Tr.tr("Needs the PipeWire filter chain")]
+        },
+        {
+            id: "dragselect",
+            name: Tr.tr("Drag select"),
+            icon: "select",
+            category: "fun",
+            tint: "#80deea",
+            summary: Tr.tr("Draw a selection box by dragging across the desktop"),
+            description: Tr.tr("Drag across the bare wallpaper to draw a selection box, the way you can on other desktops. It doesn't select anything; it's just there to fidget with."),
+            features: [Tr.tr("Drag on the wallpaper"), Tr.tr("Follows your colour scheme"), Tr.tr("Purely for fun")]
         }
     ]
 
@@ -143,6 +158,8 @@ Singleton {
             return GlobalConfig.plugins.snow.enabled;
         case "lights":
             return GlobalConfig.plugins.lights.enabled;
+        case "dragselect":
+            return GlobalConfig.plugins.dragSelect.enabled;
         case "supergfxctl":
             return GlobalConfig.plugins.supergfxctl.enabled;
         case "scheduling":
@@ -175,6 +192,9 @@ Singleton {
             break;
         case "lights":
             GlobalConfig.plugins.lights.enabled = on;
+            break;
+        case "dragselect":
+            GlobalConfig.plugins.dragSelect.enabled = on;
             break;
         case "supergfxctl":
             GlobalConfig.plugins.supergfxctl.enabled = on;

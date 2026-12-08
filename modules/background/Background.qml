@@ -273,6 +273,22 @@ Variants {
                     anchors.fill: parent
                     enabled: !insets.occupied && !deskEditor.open
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    // NOTE(fork): a left drag draws the drag select plugin's box (DragSelect.qml)
+                    onPressed: mouse => {
+                        if (mouse.button === Qt.LeftButton && dragSelect.item)
+                            dragSelect.item.begin(mouse.x, mouse.y);
+                    }
+                    onPositionChanged: mouse => {
+                        const sel = dragSelect.item;
+                        if (!sel || !(mouse.buttons & Qt.LeftButton))
+                            return;
+                        // Past the drag threshold before it counts, so a plain click or a hold still
+                        // does what it did
+                        if (sel.dragging || Math.hypot(mouse.x - sel.startX, mouse.y - sel.startY) > Qt.styleHints.startDragDistance)
+                            sel.update(mouse.x, mouse.y);
+                    }
+                    onReleased: dragSelect.item?.end()
+                    onCanceled: dragSelect.item?.end()
                     // NOTE(fork): a right-click is the desktop's menu, which opens the desktop editor
                     // (DeskMenu.qml). Mapped to the window, since this sits in the layer the editor scales
                     onClicked: mouse => {
@@ -282,7 +298,7 @@ Variants {
                         deskMenu.popup(p.x, p.y);
                     }
                     onPressAndHold: mouse => {
-                        if (mouse.button !== Qt.LeftButton)
+                        if (mouse.button !== Qt.LeftButton || dragSelect.item?.dragging)
                             return;
                         const state = ShellState.forScreen(win.modelData);
                         if (!state)
@@ -614,6 +630,17 @@ Variants {
                 id: snowCaps
 
                 anchors.fill: parent
+            }
+
+            // NOTE(fork): the drag select plugin's box, over the icons and widgets as on other desktops.
+            // Same coordinates as the wallpaper's MouseArea that drives it, both filling the desk
+            Loader {
+                id: dragSelect
+
+                anchors.fill: parent
+                active: GlobalConfig.plugins.dragSelect.enabled
+
+                sourceComponent: DragSelect {}
             }
         }
 

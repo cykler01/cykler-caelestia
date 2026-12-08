@@ -60,16 +60,16 @@ Variants {
     Component.onCompleted: rulesTimer.start()
     model: Screens.screens
 
-    Timer {
-        id: rulesTimer
-
+    // NOTE(fork): Variants takes its children as the per-screen delegate, so these sit in properties
+    // of their own; as plain children they were swallowed and never created
+    readonly property Timer rulesTimer: Timer {
         // Not before the compositor connection has settled: a rule sent too early is dropped
         // without a word
         interval: 1500
         onTriggered: root.ensureRules()
     }
 
-    Connections {
+    readonly property Connections hyprConnections: Connections {
         function onConfigReloaded(): void {
             root.rulesApplied = false;
             root.ensureRules();
