@@ -42,8 +42,8 @@ Item {
     property real insetTop
     property real insetBottom
     property real notchOffset
-
     readonly property bool open: root.screenState?.deskEdit ?? false
+
     // The shell's panels the drawer can show the settings of, as their sub-page numbers in Nexus's
     // Panels stack (PageCompRegistry), and how the toolbar labels them. Wallpaper isn't one of the
     // pages: the right-click menu hands that to the launcher's wallpaper switcher as before
@@ -69,33 +69,119 @@ Item {
                 text: Tr.tr("Sidebar")
             }
         })
+
     readonly property list<string> panelOrder: ["utilities", "taskbar", "dashboard", "sidebar"]
     // What the drawer is showing: the widget picker (owned by the widget layer, so its own buttons and
     // the brush on a card open it too), one of the panels' settings, or nothing, which closes the drawer
     property string panelPage
+
     readonly property string page: {
         if (root.widgets && (root.widgets.addingWidget || root.widgets.stylingIndex >= 0))
             return "widgets";
         return root.panelPage;
     }
+
     readonly property bool drawerOpen: root.open && root.page !== ""
     // The page the drawer last showed, so it keeps showing it while it slides away
     property string shownPage
-    onPageChanged: {
-        if (root.page !== "")
-            root.shownPage = root.page;
-        root.holdPanel();
-        // Leaving a page keeps what was changed on it; the new page is what Escape would undo
-        if (root.armed)
-            root.takePageSnapshot();
-    }
-
     // ── Escape undoes the page it's pressed on ─────────────────────────────────────────────────
     // NOTE(fork): every change in the editor is written straight to the config, so Done has nothing
     // to save and Escape used to keep it all too. Now the settings a page changes are copied as the
     // page opens, and Escape puts them back before closing. Moving to another page keeps the one
     // left, as Done keeps everything
     property var pageSnapshot: null
+    // ── The panels themselves ───────────────────────────────────────────────────────────────────
+    // A panel's page also opens the panel, so what is changed can be seen as it changes: the
+    // dashboard and the utilities are opened as their shortcuts open them (so the pointer leaving
+    // them doesn't close them), the sidebar as its keybind does, and the taskbar is revealed. They
+    // are held open while their page is up, and put away when it goes
+    property string heldPanel
+    // Where the widget picker is put while the editor is up
+    readonly property Item pickerHost: pickerSlot
+    // Kept on an item of their own: a Behavior on a property of a component's root is what crashes
+    // this shell under Qt 6.12 (see DesktopWidgets.qml)
+    readonly property real progress: motion.progress
+    readonly property real drawerProgress: motion.drawer
+    // 1 with the drawer on the left: the utilities and the sidebar open on the right of the screen,
+    // where the drawer would sit over them
+    readonly property bool drawerLeft: root.shownPage === "utilities" || root.shownPage === "sidebar"
+    readonly property real drawerSide: motion.side
+    // The dashboard drops from the top over where the toolbar is, so the toolbar goes to the bottom
+    // while the dashboard is up
+    readonly property bool toolbarLow: root.open && root.page === "dashboard"
+    readonly property real toolbarLowness: motion.low
+    // How far the desktop is back at full size for a panel's page
+    readonly property real panelFull: motion.full
+    // ── Geometry ────────────────────────────────────────────────────────────────────────────────
+    readonly property real margin: Tokens.padding.extraLarge
+    // The panels' settings pages are laid out for Nexus, so they get a wider drawer than the picker
+    // The dashboard's page gets a narrower one: the dashboard sits in the middle of the screen and
+    // is wider than the card, so the drawer has to fit in the space beside it
+    readonly property real drawerWidth: root.shownPage === "dashboard" ? Math.min(460, root.width * 0.2) : root.panels[root.shownPage] ? Math.min(600, root.width * 0.4) : Math.min(440, root.width * 0.3)
+    // Low enough to clear the notch hanging from the top bar, the same line the move mode's pills
+    // sit on (DesktopWidgets.qml)
+    readonly property real toolbarTop: Math.max(root.insetTop + Tokens.padding.large, WidgetGrid.margin * WidgetGrid.unit)
+    readonly property real contentTop: root.toolbarTop + toolbar.implicitHeight + Tokens.spacing.large
+    readonly property var fitClosed: fit(0, false)
+    readonly property var fitRight: fit(root.drawerWidth + root.margin, false)
+    readonly property var fitLeft: fit(root.drawerWidth + root.margin, true)
+
+    // Between the two, as the drawer crosses over
+    readonly property var fitOpen: ({
+            s: root.fitRight.s,
+            x: root.fitRight.x + (root.fitLeft.x - root.fitRight.x) * root.drawerSide,
+            y: root.fitRight.y
+        })
+
+    // Interpolated twice: towards the drawer as it opens, and out of the full screen as the editor
+    // does. At progress 0 the card is the screen itself, so the editor standing down is a matter of
+    // the arithmetic rather than of anything remembering to hide.
+    //
+    // NOTE(fork): a panel's page doesn't zoom out at all (panelFull): the panel is the shell's real
+    // one at its real size, and only over the desktop at its real size is it where it really sits.
+    // Over a shrunken desktop the dashboard hid most of it and the sidebar hung off its edge. The
+    // drawer comes in over the side the panel isn't on instead of making room
+    readonly property real cardScale: {
+        const d = root.drawerProgress;
+        const usual = root.fitClosed.s + (root.fitOpen.s - root.fitClosed.s) * d;
+        const target = usual + (1 - usual) * root.panelFull;
+        return 1 + (target - 1) * root.progress;
+    }
+
+    readonly property real cardX: {
+        const d = root.drawerProgress;
+        const usual = root.fitClosed.x + (root.fitOpen.x - root.fitClosed.x) * d;
+        return usual * (1 - root.panelFull) * root.progress;
+    }
+
+    readonly property real cardY: {
+        const d = root.drawerProgress;
+        const usual = root.fitClosed.y + (root.fitOpen.y - root.fitClosed.y) * d;
+        return usual * (1 - root.panelFull) * root.progress;
+    }
+
+    // The corner the card is cut to, on screen
+    readonly property real cardRadius: Tokens.rounding.extraLarge * root.progress
+    // ── Lifecycle ───────────────────────────────────────────────────────────────────────────────
+    // Whether the move mode has been switched on for this editing session, so the move mode being
+    // switched off (Escape, a window opening) can be told apart from it not having started yet
+    property bool armed
+    property string pendingPage
+    property int savedWorkspace: -1
+    property int tempWorkspace: -1
+    // The empty workspace the editor is shown on. A swipe or a keybind away from it while editing
+    // would bring the windows back over the desktop, so the editor puts the monitor straight back
+    property int editorWorkspace: -1
+    readonly property int activeWorkspaceId: Hypr.monitorFor(root.screen)?.activeWorkspace?.id ?? -1
+    // NOTE(fork): the snap back above still lets a swipe slide the windows in first, so while the
+    // editor is up Hyprland's workspace swipe is made to go nowhere: the longest swipe distance it
+    // allows (2000), a cancel ratio it can never pass, so every swipe springs back, and no flick to
+    // force one through. Put back as it was on the way out
+    property var savedSwipe: null
+    // Holding, or asked to and still waiting for Hyprland's own values to be read first
+    property bool swipeHeld
+    property bool swipeWanted
+    readonly property list<string> swipeKeys: ["workspace_swipe_distance", "workspace_swipe_cancel_ratio", "workspace_swipe_min_speed_to_force"]
 
     function sectionsFor(page: string): list<string> {
         switch (page) {
@@ -183,13 +269,6 @@ Item {
         root.close();
     }
 
-    // ── The panels themselves ───────────────────────────────────────────────────────────────────
-    // A panel's page also opens the panel, so what is changed can be seen as it changes: the
-    // dashboard and the utilities are opened as their shortcuts open them (so the pointer leaving
-    // them doesn't close them), the sidebar as its keybind does, and the taskbar is revealed. They
-    // are held open while their page is up, and put away when it goes
-    property string heldPanel
-
     function holdPanel(): void {
         const s = root.screenState;
         if (!s)
@@ -247,101 +326,6 @@ Item {
         }
     }
 
-    // Hovering in and out of a panel hands it back to the hover rules, which close it again; while
-    // its page is up it goes straight back
-    Connections {
-        function onDashboardChanged(): void {
-            if (root.heldPanel === "dashboard" && !root.screenState.dashboard)
-                Qt.callLater(root.holdPanel);
-        }
-
-        function onUtilitiesChanged(): void {
-            if (root.heldPanel === "utilities" && !root.screenState.utilities)
-                Qt.callLater(root.holdPanel);
-        }
-
-        function onSidebarChanged(): void {
-            if (root.heldPanel === "sidebar" && !root.screenState.sidebar)
-                Qt.callLater(root.holdPanel);
-        }
-
-        function onBarChanged(): void {
-            if (root.heldPanel === "taskbar" && !root.screenState.bar)
-                Qt.callLater(root.holdPanel);
-        }
-
-        target: root.screenState
-        ignoreUnknownSignals: true
-    }
-    // Where the widget picker is put while the editor is up
-    readonly property Item pickerHost: pickerSlot
-
-    // Kept on an item of their own: a Behavior on a property of a component's root is what crashes
-    // this shell under Qt 6.12 (see DesktopWidgets.qml)
-    readonly property real progress: motion.progress
-    readonly property real drawerProgress: motion.drawer
-    // 1 with the drawer on the left: the utilities and the sidebar open on the right of the screen,
-    // where the drawer would sit over them
-    readonly property bool drawerLeft: root.shownPage === "utilities" || root.shownPage === "sidebar"
-    readonly property real drawerSide: motion.side
-    // The dashboard drops from the top over where the toolbar is, so the toolbar goes to the bottom
-    // while the dashboard is up
-    readonly property bool toolbarLow: root.open && root.page === "dashboard"
-    readonly property real toolbarLowness: motion.low
-    // How far the desktop is back at full size for a panel's page
-    readonly property real panelFull: motion.full
-
-    Item {
-        id: motion
-
-        property real progress: root.open ? 1 : 0
-        property real drawer: root.drawerOpen ? 1 : 0
-        property real side: root.drawerLeft ? 1 : 0
-        property real low: root.toolbarLow ? 1 : 0
-        property real full: root.open && root.panels[root.page] !== undefined ? 1 : 0
-
-        Behavior on full {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on side {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on low {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on progress {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-
-        Behavior on drawer {
-            Anim {
-                type: Anim.Emphasized
-            }
-        }
-    }
-
-    // ── Geometry ────────────────────────────────────────────────────────────────────────────────
-    readonly property real margin: Tokens.padding.extraLarge
-    // The panels' settings pages are laid out for Nexus, so they get a wider drawer than the picker
-    // The dashboard's page gets a narrower one: the dashboard sits in the middle of the screen and
-    // is wider than the card, so the drawer has to fit in the space beside it
-    readonly property real drawerWidth: root.shownPage === "dashboard" ? Math.min(460, root.width * 0.2) : root.panels[root.shownPage] ? Math.min(600, root.width * 0.4) : Math.min(440, root.width * 0.3)
-    // Low enough to clear the notch hanging from the top bar, the same line the move mode's pills
-    // sit on (DesktopWidgets.qml)
-    readonly property real toolbarTop: Math.max(root.insetTop + Tokens.padding.large, WidgetGrid.margin * WidgetGrid.unit)
-    readonly property real contentTop: root.toolbarTop + toolbar.implicitHeight + Tokens.spacing.large
-
     // The biggest the screen fits at, its own shape kept, in what is left round the chrome
     function fit(drawerSpace: real, onLeft: bool): var {
         const w = root.width;
@@ -363,68 +347,6 @@ Item {
             y: ay + (ah - h * s) / 2
         };
     }
-
-    readonly property var fitClosed: fit(0, false)
-    readonly property var fitRight: fit(root.drawerWidth + root.margin, false)
-    readonly property var fitLeft: fit(root.drawerWidth + root.margin, true)
-    // Between the two, as the drawer crosses over
-    readonly property var fitOpen: ({
-            s: root.fitRight.s,
-            x: root.fitRight.x + (root.fitLeft.x - root.fitRight.x) * root.drawerSide,
-            y: root.fitRight.y
-        })
-
-    // Interpolated twice: towards the drawer as it opens, and out of the full screen as the editor
-    // does. At progress 0 the card is the screen itself, so the editor standing down is a matter of
-    // the arithmetic rather than of anything remembering to hide.
-    //
-    // NOTE(fork): a panel's page doesn't zoom out at all (panelFull): the panel is the shell's real
-    // one at its real size, and only over the desktop at its real size is it where it really sits.
-    // Over a shrunken desktop the dashboard hid most of it and the sidebar hung off its edge. The
-    // drawer comes in over the side the panel isn't on instead of making room
-    readonly property real cardScale: {
-        const d = root.drawerProgress;
-        const usual = root.fitClosed.s + (root.fitOpen.s - root.fitClosed.s) * d;
-        const target = usual + (1 - usual) * root.panelFull;
-        return 1 + (target - 1) * root.progress;
-    }
-    readonly property real cardX: {
-        const d = root.drawerProgress;
-        const usual = root.fitClosed.x + (root.fitOpen.x - root.fitClosed.x) * d;
-        return usual * (1 - root.panelFull) * root.progress;
-    }
-    readonly property real cardY: {
-        const d = root.drawerProgress;
-        const usual = root.fitClosed.y + (root.fitOpen.y - root.fitClosed.y) * d;
-        return usual * (1 - root.panelFull) * root.progress;
-    }
-    // The corner the card is cut to, on screen
-    readonly property real cardRadius: Tokens.rounding.extraLarge * root.progress
-
-    visible: root.progress > 0
-
-    // ── Lifecycle ───────────────────────────────────────────────────────────────────────────────
-    // Whether the move mode has been switched on for this editing session, so the move mode being
-    // switched off (Escape, a window opening) can be told apart from it not having started yet
-    property bool armed
-    property string pendingPage
-    property int savedWorkspace: -1
-    property int tempWorkspace: -1
-    // The empty workspace the editor is shown on. A swipe or a keybind away from it while editing
-    // would bring the windows back over the desktop, so the editor puts the monitor straight back
-    property int editorWorkspace: -1
-    readonly property int activeWorkspaceId: Hypr.monitorFor(root.screen)?.activeWorkspace?.id ?? -1
-
-    // NOTE(fork): the snap back above still lets a swipe slide the windows in first, so while the
-    // editor is up Hyprland's workspace swipe is made to go nowhere: the longest swipe distance it
-    // allows (2000), a cancel ratio it can never pass, so every swipe springs back, and no flick to
-    // force one through. Put back as it was on the way out
-    property var savedSwipe: null
-    // Holding, or asked to and still waiting for Hyprland's own values to be read first
-    property bool swipeHeld
-    property bool swipeWanted
-
-    readonly property list<string> swipeKeys: ["workspace_swipe_distance", "workspace_swipe_cancel_ratio", "workspace_swipe_min_speed_to_force"]
 
     // NOTE(fork): the values the editor sets, which are never anybody's own; seeing them anywhere
     // else means they were left behind
@@ -482,43 +404,6 @@ Item {
         swipeCheck.restart();
     }
 
-    // Takes the swipe once the fresh read is in, or after a moment if it never comes
-    Timer {
-        id: swipeRead
-
-        interval: 600
-        onTriggered: root.takeSwipe()
-    }
-
-    Connections {
-        function onOptionsChanged(): void {
-            if (swipeRead.running)
-                root.takeSwipe();
-            else if (swipeCheck.checking) {
-                swipeCheck.checking = false;
-                if (!root.swipeHeld && !root.anyEditorOpen() && root.isEditorSwipe(Hypr.options))
-                    Hypr.extras.message("reload");
-            }
-        }
-
-        target: Hypr.extras
-    }
-
-    // Shortly after letting go, and shortly after the shell starts (a crash or restart mid-edit
-    // never lets go): if the editor's values are still set and no editor is up, reload
-    Timer {
-        id: swipeCheck
-
-        property bool checking
-
-        running: true
-        interval: 1500
-        onTriggered: {
-            checking = true;
-            Hypr.extras.refreshOptions();
-        }
-    }
-
     function anyEditorOpen(): bool {
         for (const s of Quickshell.screens)
             if (ShellState.forScreen(s)?.deskEdit)
@@ -526,39 +411,9 @@ Item {
         return root.open;
     }
 
-    Component.onDestruction: root.holdSwipe(false)
-
-
-    // The desktop's widgets are only for editing on the Desktop and Widgets pages
-    Binding {
-        target: root.widgets
-        property: "editPaused"
-        value: root.open && root.panels[root.page] !== undefined
-        when: root.widgets !== null
-    }
-
-    onActiveWorkspaceIdChanged: {
-        if (!root.open || !root.armed || root.editorWorkspace < 0 || root.activeWorkspaceId === root.editorWorkspace || root.activeWorkspaceId < 0)
-            return;
-        const mon = Hypr.monitorFor(root.screen);
-        if (mon)
-            Hypr.focusWorkspaceOnMonitor(root.editorWorkspace, mon.name);
-    }
-
     function close(): void {
         if (root.screenState)
             root.screenState.deskEdit = false;
-    }
-
-    // NOTE(fork): Escape leaves the whole editor from wherever it is: the widget picker, a panel's
-    // settings, the dashboard being edited, undoing the page it's on (cancelPage). Only the item that
-    // held focus used to hear it, and a click on a setting in the drawer took focus off it, so Escape
-    // did nothing from there
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        enabled: root.open
-        onActivated: root.cancelPage()
     }
 
     function arm(): void {
@@ -616,6 +471,34 @@ Item {
         Hypr.focusWorkspaceOnMonitor(saved, mon.name);
     }
 
+    function showPage(page: string): void {
+        if (root.widgets) {
+            root.widgets.stylingIndex = -1;
+            root.widgets.addingWidget = page === "widgets";
+        }
+        root.panelPage = root.panels[page] ? page : "";
+    }
+
+    onPageChanged: {
+        if (root.page !== "")
+            root.shownPage = root.page;
+        root.holdPanel();
+        // Leaving a page keeps what was changed on it; the new page is what Escape would undo
+        if (root.armed)
+            root.takePageSnapshot();
+    }
+
+    visible: root.progress > 0
+    Component.onDestruction: root.holdSwipe(false)
+
+    onActiveWorkspaceIdChanged: {
+        if (!root.open || !root.armed || root.editorWorkspace < 0 || root.activeWorkspaceId === root.editorWorkspace || root.activeWorkspaceId < 0)
+            return;
+        const mon = Hypr.monitorFor(root.screen);
+        if (mon)
+            Hypr.focusWorkspaceOnMonitor(root.editorWorkspace, mon.name);
+    }
+
     onOpenChanged: {
         if (root.open) {
             root.pendingPage = root.screenState?.deskEditPage ?? "";
@@ -647,12 +530,137 @@ Item {
             root.arm();
     }
 
+    // Hovering in and out of a panel hands it back to the hover rules, which close it again; while
+    // its page is up it goes straight back
+    Connections {
+        function onDashboardChanged(): void {
+            if (root.heldPanel === "dashboard" && !root.screenState.dashboard)
+                Qt.callLater(root.holdPanel);
+        }
+
+        function onUtilitiesChanged(): void {
+            if (root.heldPanel === "utilities" && !root.screenState.utilities)
+                Qt.callLater(root.holdPanel);
+        }
+
+        function onSidebarChanged(): void {
+            if (root.heldPanel === "sidebar" && !root.screenState.sidebar)
+                Qt.callLater(root.holdPanel);
+        }
+
+        function onBarChanged(): void {
+            if (root.heldPanel === "taskbar" && !root.screenState.bar)
+                Qt.callLater(root.holdPanel);
+        }
+
+        target: root.screenState
+        ignoreUnknownSignals: true
+    }
+
+    Item {
+        id: motion
+
+        property real progress: root.open ? 1 : 0
+        property real drawer: root.drawerOpen ? 1 : 0
+        property real side: root.drawerLeft ? 1 : 0
+        property real low: root.toolbarLow ? 1 : 0
+        property real full: root.open && root.panels[root.page] !== undefined ? 1 : 0
+
+        Behavior on full {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
+
+        Behavior on side {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
+
+        Behavior on low {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
+
+        Behavior on progress {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
+
+        Behavior on drawer {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
+    }
+
+    // Takes the swipe once the fresh read is in, or after a moment if it never comes
+    Timer {
+        id: swipeRead
+
+        interval: 600
+        onTriggered: root.takeSwipe()
+    }
+
+    Connections {
+        function onOptionsChanged(): void {
+            if (swipeRead.running)
+                root.takeSwipe();
+            else if (swipeCheck.checking) {
+                swipeCheck.checking = false;
+                if (!root.swipeHeld && !root.anyEditorOpen() && root.isEditorSwipe(Hypr.options))
+                    Hypr.extras.message("reload");
+            }
+        }
+
+        target: Hypr.extras
+    }
+
+    // Shortly after letting go, and shortly after the shell starts (a crash or restart mid-edit
+    // never lets go): if the editor's values are still set and no editor is up, reload
+    Timer {
+        id: swipeCheck
+
+        property bool checking
+
+        running: true
+        interval: 1500
+
+        onTriggered: {
+            checking = true;
+            Hypr.extras.refreshOptions();
+        }
+    }
+
+    // The desktop's widgets are only for editing on the Desktop and Widgets pages
+    Binding {
+        target: root.widgets
+        property: "editPaused"
+        value: root.open && root.panels[root.page] !== undefined
+        when: root.widgets !== null
+    }
+
+    // NOTE(fork): Escape leaves the whole editor from wherever it is: the widget picker, a panel's
+    // settings, the dashboard being edited, undoing the page it's on (cancelPage). Only the item that
+    // held focus used to hear it, and a click on a setting in the drawer took focus off it, so Escape
+    // did nothing from there
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        enabled: root.open
+        onActivated: root.cancelPage()
+    }
+
     // The workspace never cleared (a rule, a window that followed): stand down rather than sit in a
     // mode with the desktop still out of sight
     Timer {
         id: parkTimeout
 
         interval: 2000
+
         onTriggered: {
             if (!root.open || root.armed)
                 return;
@@ -683,8 +691,8 @@ Item {
         property var redoStack: []
         property string current
         property bool applying
-
         readonly property var entries: GlobalConfig.background.desktopWidgets.entries
+
         // Reads every field of every entry, so this is worked out again when any of them changes
         readonly property string signature: {
             if (!root.open)
@@ -788,12 +796,14 @@ Item {
 
         // Comes down from above the screen with the card pulling back
         x: (root.width - width) / 2 + root.notchOffset
+
         // Down at the bottom of the screen while the dashboard is up (toolbarLow)
         y: {
             const top = root.toolbarTop - (1 - root.progress) * (root.toolbarTop + implicitHeight);
             const bottom = root.height - root.insetBottom - root.margin - implicitHeight;
             return top + (bottom - top) * root.toolbarLowness;
         }
+
         opacity: root.progress
         enabled: root.open
         implicitWidth: toolbarRow.implicitWidth + Tokens.padding.small * 2
@@ -825,6 +835,7 @@ Item {
                         return kids[i];
                 return null;
             }
+
             readonly property real targetL: target ? toolbarRow.x + target.x : 0
             readonly property real targetR: target ? targetL + target.width : 0
             property real l
@@ -845,7 +856,6 @@ Item {
             onTargetLChanged: move()
             onTargetRChanged: move()
             Component.onCompleted: move()
-
             x: goo.l
             width: Math.max(0, goo.r - goo.l)
             y: toolbarRow.y + (goo.target?.y ?? 0)
@@ -952,14 +962,6 @@ Item {
                 onActivated: root.close()
             }
         }
-    }
-
-    function showPage(page: string): void {
-        if (root.widgets) {
-            root.widgets.stylingIndex = -1;
-            root.widgets.addingWidget = page === "widgets";
-        }
-        root.panelPage = root.panels[page] ? page : "";
     }
 
     // ── Drawer ──────────────────────────────────────────────────────────────────────────────────

@@ -12,8 +12,6 @@ import qs.services
 Item {
     id: root
 
-    anchors.fill: parent
-
     readonly property int count: Config.dashboard.performance.showStorage ? 3 : 2
     // Less room round the edge, and between the gauges, in a small tile, so a strip a row tall still
     // has gauges worth the name
@@ -24,6 +22,7 @@ Item {
     readonly property bool wide: root.width > root.height * 1.2
     readonly property real size: Math.max(0, root.wide ? Math.min(root.innerH, (root.innerW - root.gap * (root.count - 1)) / root.count) : Math.min(root.innerW, (root.innerH - root.gap * (root.count - 1)) / root.count))
 
+    anchors.fill: parent
     implicitWidth: root.size + root.margin * 2
 
     ServiceRef {
@@ -63,6 +62,7 @@ Item {
             fgColour: Colours.palette.m3secondary
         }
     }
+
     component Resource: CircularProgress {
         id: res
 

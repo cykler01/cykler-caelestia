@@ -27,7 +27,6 @@ Item {
 
     required property ScreenState screenState
     required property FileDialog facePicker
-
     property bool editing
     // NOTE(fork): set to draw just that one tile, at its usual size, and nothing else: the desk
     // editor's drawer shows what each tile it offers looks like with these
@@ -36,6 +35,7 @@ Item {
     // The cells it takes up in the preview; its usual size when left at 0
     property int previewW
     property int previewH
+
     readonly property var previewInfo: {
         if (!root.previewing)
             return null;
@@ -45,9 +45,9 @@ Item {
             h: root.previewH || i.h
         };
     }
+
     // Which group of tiles the tray shows while editing
     property string trayGroup: "cards"
-
     // A tile being dragged in from the tray: which, how big, and where the pointer is (in root)
     property string newId
     property int newW
@@ -55,6 +55,7 @@ Item {
     property point newPos
     property point newGrab
     readonly property bool newOverGrid: newId !== "" && newPos.x >= gridArea.x - root.gap && newPos.x <= gridArea.x + gridArea.width + root.gap && newPos.y >= gridArea.y - root.gap && newPos.y <= gridArea.y + gridArea.height + root.gap
+
     // The cells it would land on: its own size where that fits, else its smallest
     readonly property var newSpot: {
         if (!root.newOverGrid)
@@ -83,29 +84,6 @@ Item {
             h: root.newH,
             ok: false
         };
-    }
-
-    function startNew(id: string, pos: point, grab: point): void {
-        const info = DashTiles.info(id);
-        root.newW = info.w;
-        root.newH = info.h;
-        root.newGrab = grab;
-        root.newPos = pos;
-        root.newId = id;
-    }
-
-    function dropNew(): void {
-        const spot = root.newSpot;
-        const id = root.newId;
-        root.newId = "";
-        if (spot?.ok)
-            GlobalConfig.dashboard.grid.insert({
-                id: id,
-                x: spot.x,
-                y: spot.y,
-                w: spot.w,
-                h: spot.h
-            });
     }
 
     readonly property real cell: 60
@@ -143,8 +121,46 @@ Item {
         return out;
     }
 
-    // The smallest grid that still holds every tile, so the steppers can't cut one off
+    // The tile being dragged right now and what dropping it would do, so the tile it would swap
+    // with can already slide over to its new place
+    property string dragId
 
+    property var dragPlan: ({
+            ok: true,
+            swapId: ""
+        })
+
+    // NOTE(fork): the desk editor's Dashboard page opens the dashboard straight into editing, and
+    // leaving that page ends it
+    readonly property bool deskEditing: !root.previewing && (root.screenState?.deskEdit ?? false) && root.screenState.deskEditPanel === "dashboard"
+    // NOTE(fork): the desk editor offers the tiles in its own drawer (DeskDashTray.qml), with Done
+    // and Reset there too, so the tray under the grid is only for editing the dashboard on its own
+    readonly property bool showTray: root.editing && !root.deskEditing
+
+    function startNew(id: string, pos: point, grab: point): void {
+        const info = DashTiles.info(id);
+        root.newW = info.w;
+        root.newH = info.h;
+        root.newGrab = grab;
+        root.newPos = pos;
+        root.newId = id;
+    }
+
+    function dropNew(): void {
+        const spot = root.newSpot;
+        const id = root.newId;
+        root.newId = "";
+        if (spot?.ok)
+            GlobalConfig.dashboard.grid.insert({
+                id: id,
+                x: spot.x,
+                y: spot.y,
+                w: spot.w,
+                h: spot.h
+            });
+    }
+
+    // The smallest grid that still holds every tile, so the steppers can't cut one off
     function span(n: int): real {
         return n * root.cell + Math.max(0, n - 1) * root.gap;
     }
@@ -221,14 +237,6 @@ Item {
         };
     }
 
-    // The tile being dragged right now and what dropping it would do, so the tile it would swap
-    // with can already slide over to its new place
-    property string dragId
-    property var dragPlan: ({
-            ok: true,
-            swapId: ""
-        })
-
     // The first free place a w x h tile fits, top to bottom then left to right
     function freeSpot(w: int, h: int): var {
         for (let y = 0; y + h <= root.rows; y++)
@@ -296,15 +304,8 @@ Item {
     // The editor's controls need a little more room than the narrowest grid gives them
     implicitWidth: Math.max(root.gridWidth, root.showTray ? 620 : 0)
     implicitHeight: root.gridHeight + (root.showTray ? root.gap + editor.implicitHeight : 0)
-
-    // NOTE(fork): the desk editor's Dashboard page opens the dashboard straight into editing, and
-    // leaving that page ends it
-    readonly property bool deskEditing: !root.previewing && (root.screenState?.deskEdit ?? false) && root.screenState.deskEditPanel === "dashboard"
-    // NOTE(fork): the desk editor offers the tiles in its own drawer (DeskDashTray.qml), with Done
-    // and Reset there too, so the tray under the grid is only for editing the dashboard on its own
-    readonly property bool showTray: root.editing && !root.deskEditing
-
     onDeskEditingChanged: root.editing = root.deskEditing
+
     Component.onCompleted: {
         if (root.deskEditing)
             root.editing = true;
@@ -340,14 +341,14 @@ Item {
 
     // Editing ends with the dashboard, so it doesn't come back up mid-edit next time
     Connections {
-        target: root.screenState
-
         function onDashboardChanged(): void {
             if (!root.screenState.dashboard)
                 root.editing = false;
             else if (root.deskEditing)
                 root.editing = true;
         }
+
+        target: root.screenState
     }
 
     Item {
@@ -583,7 +584,6 @@ Item {
         readonly property var entry: root.entries.find(e => e.id === tileId) ?? modelData
         readonly property var info: DashTiles.info(tileId)
         readonly property string group: DashTiles.groupOf(tileId)
-
         // While being moved or resized: the pointer's raw position, and the cells that snaps to.
         // The tile itself jumps cell to cell (animated) rather than floating under the pointer
         property bool moving
@@ -596,19 +596,15 @@ Item {
         readonly property int targetY: tile.moving ? Math.max(0, Math.min(root.rows - entry.h, root.cellAt(tile.dragY))) : entry.y
         readonly property int targetW: tile.resizing ? Math.max(info.minW, Math.min(root.columns - entry.x, root.cellAt(tile.dragW + root.gap))) : entry.w
         readonly property int targetH: tile.resizing ? Math.max(info.minH, Math.min(root.rows - entry.y, root.cellAt(tile.dragH + root.gap))) : entry.h
+
         readonly property var plan: tile.moving || tile.resizing ? root.plan(tileId, targetX, targetY, targetW, targetH, tile.moving) : ({
                 ok: true,
                 swapId: ""
             })
-        readonly property bool blocked: (tile.moving || tile.resizing) && !tile.plan.ok
 
+        readonly property bool blocked: (tile.moving || tile.resizing) && !tile.plan.ok
         // Another tile being dropped on this one would send it here
         readonly property bool swapping: root.dragId !== "" && root.dragId !== tileId && root.dragPlan.swapId === tileId
-
-        onPlanChanged: {
-            if (tile.moving || tile.resizing)
-                root.dragPlan = tile.plan;
-        }
 
         function startDrag(): void {
             root.dragId = tile.tileId;
@@ -640,6 +636,11 @@ Item {
                 ok: true,
                 swapId: ""
             };
+        }
+
+        onPlanChanged: {
+            if (tile.moving || tile.resizing)
+                root.dragPlan = tile.plan;
         }
 
         x: root.cellPos(tile.swapping ? root.dragPlan.swapX : tile.targetX)
@@ -685,6 +686,7 @@ Item {
 
             anchors.fill: parent
             enabled: !root.editing
+
             sourceComponent: {
                 if (tile.group === "toggles")
                     return toggleTile;
@@ -742,8 +744,8 @@ Item {
                 hoverEnabled: true
                 preventStealing: true
                 cursorShape: tile.moving ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-
                 onPressed: e => press = Qt.point(e.x, e.y)
+
                 onPositionChanged: e => {
                     if (!pressed)
                         return;
@@ -762,10 +764,12 @@ Item {
                     tile.dragX = p.x - grabOffset.x;
                     tile.dragY = p.y - grabOffset.y;
                 }
+
                 onReleased: {
                     if (tile.moving)
                         tile.endDrag();
                 }
+
                 onCanceled: tile.cancelDrag()
             }
 
@@ -825,6 +829,7 @@ Item {
                         tile.resizing = true;
                         tile.startDrag();
                     }
+
                     onPositionChanged: e => {
                         if (!pressed)
                             return;
@@ -832,6 +837,7 @@ Item {
                         tile.dragW = startW + p.x - press.x;
                         tile.dragH = startH + p.y - press.y;
                     }
+
                     onReleased: tile.endDrag()
                     onCanceled: tile.cancelDrag()
                 }
@@ -849,6 +855,7 @@ Item {
 
                 Loader {
                     anchors.fill: parent
+
                     sourceComponent: {
                         switch (tile.tileId) {
                         case "weather":
@@ -979,6 +986,7 @@ Item {
                     radius: toggleRect.radius
                     disabled: !toggleRect.available
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
+
                     onClicked: e => {
                         if (e.button === Qt.RightButton) {
                             const page = QuickToggles.detailPage(toggleRect.toggleId);
@@ -1110,6 +1118,7 @@ Item {
 
                     Behavior on width {
                         enabled: !sliderMouse.pressed && !sliderRect.vertical
+
                         Anim {
                             type: Anim.DefaultEffects
                         }
@@ -1117,6 +1126,7 @@ Item {
 
                     Behavior on height {
                         enabled: !sliderMouse.pressed && sliderRect.vertical
+
                         Anim {
                             type: Anim.DefaultEffects
                         }
@@ -1146,10 +1156,12 @@ Item {
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
                     onPressed: e => sliderRect.setAt(e.x, e.y)
+
                     onPositionChanged: e => {
                         if (pressed)
                             sliderRect.setAt(e.x, e.y);
                     }
+
                     onWheel: e => sliderRect.set(sliderRect.fraction + (e.angleDelta.y > 0 ? 0.05 : e.angleDelta.y < 0 ? -0.05 : 0))
                 }
             }
@@ -1212,6 +1224,7 @@ Item {
 
                     StyledText {
                         Layout.fillWidth: true
+
                         text: {
                             if (!btRect.on)
                                 return Tr.tr("Off");
@@ -1221,6 +1234,7 @@ Item {
                             // TRANSLATORS: %1 = battery percentage, %2 = device name
                             return btRect.device.batteryAvailable ? Tr.tr("%1% · %2").arg(Math.round(btRect.device.battery * 100)).arg(name) : name;
                         }
+
                         color: btRect.on ? Qt.alpha(Colours.palette.m3onPrimaryContainer, 0.75) : Colours.palette.m3outline
                         font: Tokens.font.label.medium
                         elide: Text.ElideRight
@@ -1256,6 +1270,7 @@ Item {
 
                     StyledText {
                         Layout.fillWidth: true
+
                         text: {
                             const n = appsRect.classes.length;
                             if (n === 0)
@@ -1263,6 +1278,7 @@ Item {
                             // TRANSLATORS: %n = how many different apps have windows open
                             return Tr.trN("%n app is active", "%n apps are active", n);
                         }
+
                         color: Colours.palette.m3onSurface
                         font: Tokens.font.body.medium
                         elide: Text.ElideRight
@@ -1416,6 +1432,7 @@ Item {
             preventStealing: true
             cursorShape: root.newId ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             onPressed: e => press = Qt.point(e.x, e.y)
+
             onPositionChanged: e => {
                 if (!pressed)
                     return;
@@ -1427,12 +1444,14 @@ Item {
                 }
                 root.newPos = p;
             }
+
             onReleased: {
                 if (root.newId)
                     root.dropNew();
                 else
                     root.addTile(trayTile.modelData);
             }
+
             onCanceled: root.newId = ""
         }
     }

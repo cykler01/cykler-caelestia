@@ -15,8 +15,8 @@ Item {
 
     required property ShellScreen screen
     required property real reveal
-
     readonly property bool local: Music.playing || (Players.active?.isPlaying !== true && Music.recentlyPlaying && (!Players.recentPlayer || Music.lastPlayedAt >= Players.rememberedAt))
+
     readonly property MediaSource source: MediaSource {
         local: root.local
         mpris: root.local ? null : Players.recentPlayer
@@ -42,7 +42,6 @@ Item {
     readonly property real lyricsOpacity: Math.max(0.2, Math.min(1, Config.background.desktopLyrics.opacity ?? 1))
     readonly property real backdropOpacity: Math.max(0.1, Math.min(1, Config.background.desktopLyrics.backdropOpacity ?? 0.85))
     readonly property real backdropSize: Math.max(0.5, Math.min(2, Config.background.desktopLyrics.backdropSize ?? 1))
-
     // NOTE(fork): the theme colour is chosen against the wallpaper it is drawn on, not the scheme.
     // A dark scheme over a pale wallpaper (or the other way round) made the scheme's primary nearly
     // the wallpaper's own colour, and the lyrics vanished into it. Primary is the scheme's light
@@ -58,7 +57,6 @@ Item {
     readonly property string currentText: root.currentLine >= 0 ? (Lyrics.lines[root.currentLine]?.text ?? "") : ""
     property bool playingRecently: root.source.isPlaying
     property var lyricList: Lyrics.lines
-
     readonly property int currentLine: Lyrics.hasLyrics ? Lyrics.indexForTime(root.clock.position) : -1
     readonly property bool active: root.source.available && Lyrics.hasLyrics && (!root.autoHide || root.playingRecently)
 
@@ -180,11 +178,16 @@ Item {
     ListView {
         id: linesView
 
+        readonly property LyricGlide glide: LyricGlide {
+            view: linesView
+        }
+
         anchors.fill: parent
         opacity: root.lyricsOpacity
         // NOTE(fork): the "outline" backdrop is a soft shadow round the text rather than a stroke
         // drawn round every letter, which at any thickness turned the words into dark blobs
         layer.enabled: root.backdropMode === "outline"
+
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: root.haloColor
@@ -193,10 +196,12 @@ Item {
             shadowHorizontalOffset: 0
             shadowVerticalOffset: 0
         }
+
         interactive: false
         clip: true
         spacing: Tokens.spacing.small
         model: root.lyricList
+
         // NOTE(fork): half a view of room above the first line and below the last, so they can be
         // centred like any other: without it the first lines of a song sat at the top while the mark
         // for the sung line pointed at whatever happened to be in the middle
@@ -204,13 +209,10 @@ Item {
             width: 1
             height: linesView.height / 2
         }
+
         footer: Item {
             width: 1
             height: linesView.height / 2
-        }
-
-        readonly property LyricGlide glide: LyricGlide {
-            view: linesView
         }
 
         currentIndex: root.currentLine
@@ -227,6 +229,7 @@ Item {
             if (currentIndex >= 0 && count > 0)
                 positionViewAtIndex(currentIndex, ListView.Center);
         }
+
         onModelChanged: {
             if (currentIndex >= 0 && count > 0)
                 positionViewAtIndex(currentIndex, ListView.Center);
@@ -237,7 +240,6 @@ Item {
 
             required property var modelData
             required property int index
-
             // NOTE(fork): drawn away from its place and eased back, for the staggered scroll
             property real glideY: 0
 
@@ -256,12 +258,16 @@ Item {
                 y: lineWrap.glideY
             }
 
+            width: linesView.width
+            height: Math.ceil(lineItem.implicitHeight * root.textScale) + (root.backdropMode === "pill" ? Math.round(Tokens.padding.small * 1.5 * root.backdropSize) : 0)
+
             SequentialAnimation {
                 id: glideAnim
 
                 PauseAnimation {
                     id: glidePause
                 }
+
                 Anim {
                     target: lineWrap
                     property: "glideY"
@@ -269,9 +275,6 @@ Item {
                     type: Anim.Emphasized
                 }
             }
-
-            width: linesView.width
-            height: Math.ceil(lineItem.implicitHeight * root.textScale) + (root.backdropMode === "pill" ? Math.round(Tokens.padding.small * 1.5 * root.backdropSize) : 0)
 
             LyricLine {
                 id: lineItem
