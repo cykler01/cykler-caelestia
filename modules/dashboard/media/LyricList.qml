@@ -36,7 +36,8 @@ Item {
         view: lyrics
     }
 
-    readonly property real fadeAmount: 0.1
+    // NOTE(fork): a fifth of the pane at each end, so lines fade in and out rather than being cut
+    readonly property real fadeAmount: 0.2
     // The lines with their word timings, so a line can be swept rather than lit whole
     property var lyricList: Lyrics.lines
 
@@ -238,8 +239,11 @@ Item {
         anchors.topMargin: parent.height * root.fadeAmount / 2
         anchors.bottomMargin: parent.height * root.fadeAmount / 2
 
-        displayMarginBeginning: anchors.topMargin
-        displayMarginEnd: anchors.bottomMargin
+        // NOTE(fork): a whole view's worth either side. The lines scrolling off are still on their
+        // way out when the view has already moved on (LyricGlide), and with only a sliver kept
+        // they were taken away mid-glide and vanished from the top of the pane
+        displayMarginBeginning: height
+        displayMarginEnd: height
 
         model: root.lyricList
         // NOTE(fork): half a view of room above the first line and below the last, so they can be

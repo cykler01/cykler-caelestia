@@ -35,11 +35,14 @@ QtObject {
     property real position: 0
     // The last value read, so the same number arriving twice can be told from a fresh one.
     property real lastReading: -1
-    // A line-timed lyric only changes at the readings themselves, so the clock has nothing to
-    // count between them and the timer would be waking thirty times a second for no movement.
+    // NOTE(fork): a line-timed lyric used to stop the clock here, on the idea that it only changes
+    // at the readings themselves. It doesn't: a line starts at its own time, not at the next reading,
+    // so with the clock standing still between readings every line came in up to half a second late
+    // (and up to two between the player's own readings). It counts for every song now, just less
+    // often when there are no words to sweep
     property bool wordTimed: true
 
-    readonly property bool running: root.source.available && root.source.isPlaying && root.wordTimed
+    readonly property bool running: root.source.available && root.source.isPlaying
 
     // The player's own D-Bus name, when there is one to ask; the in-shell player has none
     readonly property string busName: root.source.local ? "" : (root.source.mpris?.dbusName ?? "")
@@ -83,7 +86,7 @@ QtObject {
     readonly property Timer tick: Timer {
         running: root.running
         repeat: true
-        interval: 33
+        interval: root.wordTimed ? 33 : 50
         onTriggered: root.position = root.anchorPos + (Date.now() - root.anchorAt) / 1000
     }
 

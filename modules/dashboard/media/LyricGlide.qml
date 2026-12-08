@@ -17,8 +17,11 @@ QtObject {
     id: root
 
     required property ListView view
-    // How long each line waits after the one above it, in milliseconds
-    property int stagger: 45
+    // How long each line waits after the one above it, in milliseconds.
+    // NOTE(fork): 0, so the lines move as one. At 45 the gap above the new line opened up by half a
+    // line and sprang shut every time (seen frame by frame in a 120 fps recording), which read as the
+    // lyrics jumping, and by a different amount each line
+    property int stagger: 0
 
     function follow(): void {
         const v = root.view;

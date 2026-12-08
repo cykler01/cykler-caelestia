@@ -104,7 +104,7 @@ Item {
                 visible: root.showLines
                 clip: true
                 interactive: false
-                fadeAmount: 0.1
+                fadeAmount: 0.2
                 // The slots are all the sung line's height; the smaller lines sit closer than that
                 spacing: -Math.round(sungProbe.implicitHeight * 0.18)
                 model: Lyrics.lines
@@ -157,9 +157,13 @@ Item {
                     property real glideY: 0
 
                     function glide(delta: real, delay: int): void {
+                        // NOTE(fork): a line still on its way from the last change carries straight on rather than
+                        // stopping to wait its turn again, which froze it for a beat and then sprang it: a hitch
+                        // in the scroll whenever lines came quickly
+                        const moving = glideAnim.running && Math.abs(slot.glideY) > 0.5;
                         glideAnim.stop();
                         slot.glideY += delta;
-                        glidePause.duration = delay;
+                        glidePause.duration = moving ? 0 : delay;
                         glideAnim.start();
                     }
 
@@ -185,7 +189,7 @@ Item {
                             target: slot
                             property: "glideY"
                             to: 0
-                            type: Anim.DefaultSpatial
+                            type: Anim.Emphasized
                         }
                     }
 

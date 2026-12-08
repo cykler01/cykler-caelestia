@@ -242,9 +242,13 @@ Item {
             property real glideY: 0
 
             function glide(delta: real, delay: int): void {
+                // NOTE(fork): a line still on its way from the last change carries straight on rather than
+                // stopping to wait its turn again, which froze it for a beat and then sprang it: a hitch
+                // in the scroll whenever lines came quickly
+                const moving = glideAnim.running && Math.abs(lineWrap.glideY) > 0.5;
                 glideAnim.stop();
                 lineWrap.glideY += delta;
-                glidePause.duration = delay;
+                glidePause.duration = moving ? 0 : delay;
                 glideAnim.start();
             }
 
@@ -262,7 +266,7 @@ Item {
                     target: lineWrap
                     property: "glideY"
                     to: 0
-                    type: Anim.DefaultSpatial
+                    type: Anim.Emphasized
                 }
             }
 

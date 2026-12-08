@@ -7,6 +7,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
 import qs.components
+import qs.components.containers
 import qs.services
 import qs.modules.background
 import qs.modules.dashboard.media
@@ -110,10 +111,12 @@ WidgetCard {
         // Scrolling the way the dashboard's lyric pane does: the sung line is held inside a band one line tall
         // around the middle, and moving the current index makes the view glide there over an animation
         // duration instead of snapping, which is what makes a line change read as one movement
-        ListView {
+        // NOTE(fork): faded at the top and bottom, so lines drift in and out rather than being cut off
+        VerticalFadeListView {
             id: lines
 
             anchors.fill: parent
+            fadeAmount: 0.2
             visible: lyrics.source.available && Lyrics.hasLyrics
             clip: true
             // Nothing to drag through on a card: the view follows the song instead
