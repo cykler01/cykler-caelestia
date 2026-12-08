@@ -83,6 +83,28 @@ class BackgroundFloorEqualizer : public settings::ObjectNode {
     // "theme" (the scheme's primary), "gradient" (primary into tertiary across the screen) or
     // "chroma" (the whole hue wheel across the spectrum, slowly turning)
     CONFIG_PROPERTY(QString, colour, u"theme"_s)
+    // Fade out while the active workspace has windows on it
+    CONFIG_PROPERTY(bool, hideWithWindows, false)
+};
+
+class DesktopLyrics : public settings::ObjectNode {
+    CONFIG_NODE(DesktopLyrics, settings::ObjectNode)
+
+    CONFIG_PROPERTY(bool, enabled, false)
+    // Fade out while the active workspace has windows on it
+    CONFIG_PROPERTY(bool, hideWithWindows, true)
+    // Fade out while audio is paused or stopped
+    CONFIG_PROPERTY(bool, autoHide, true)
+    // "none" (plain text), "outline" (solid text stroke), or "pill" (translucent capsule)
+    CONFIG_PROPERTY(QString, backdrop, u"none"_s)
+    // "bottom", "center", or "top"
+    CONFIG_PROPERTY(QString, position, u"bottom"_s)
+    // "theme" (scheme primary), "light" (bright white), or "dark" (dark ink)
+    CONFIG_PROPERTY(QString, colour, u"theme"_s)
+    CONFIG_PROPERTY(qreal, scale, 1)
+    CONFIG_PROPERTY(qreal, opacity, 1)
+    CONFIG_PROPERTY(qreal, backdropOpacity, 0.85)
+    CONFIG_PROPERTY(qreal, backdropSize, 1)
 };
 
 class DesktopIcons : public settings::ObjectNode {
@@ -113,9 +135,6 @@ class DesktopWidgetEntry : public settings::ObjectNode {
     // Whether col counts from the right edge (to the widget's right side) rather than the left, so a widget placed on
     // the right of one screen stays on the right of a wider one
     CONFIG_PROPERTY(bool, right, false)
-    // This card's own surface, overriding background.desktopWidgets.surfaceStyle ("glass", "blur", "frosted",
-    // "material"); empty follows the default
-    CONFIG_PROPERTY(QString, style, {})
 };
 CONFIG_LIST_TYPE(DesktopWidgetEntry, DesktopWidgetList)
 
@@ -184,10 +203,6 @@ class DesktopWidgets : public settings::ObjectNode {
     CONFIG_PROPERTY(QString, photoDir, QStandardPaths::writableLocation(QStandardPaths::PicturesLocation))
     CONFIG_PROPERTY(qreal, opacity, 0.7)
     CONFIG_PROPERTY(bool, blur, true)
-    // NOTE(fork): how the cards are drawn, from modules/background/DesktopCard.qml: "glass" (a tinted plate with the
-    // wallpaper blurred behind it), "blur" (the blur alone), "frosted" (a milky, more opaque plate) or "material" (a
-    // solid surface with no blur). A card can pick its own with the entry's `style`
-    CONFIG_PROPERTY(QString, surfaceStyle, u"glass"_s)
 };
 
 class BackgroundConfig : public settings::ObjectNode {
@@ -207,6 +222,7 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(DesktopWidgets, desktopWidgets)
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
     CONFIG_SUBOBJECT(BackgroundFloorEqualizer, floorEqualizer)
+    CONFIG_SUBOBJECT(DesktopLyrics, desktopLyrics)
 };
 
 } // namespace caelestia::shell::config

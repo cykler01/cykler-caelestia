@@ -10,7 +10,6 @@ import Caelestia.I18n
 import qs.components
 import qs.components.containers
 import qs.services
-import qs.modules.festive
 
 Variants {
     model: Screens.screens.filter(s => GlobalConfig.forScreen(s.name).background.enabled)
@@ -34,32 +33,6 @@ Variants {
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
-
-        // NOTE(fork): where the pointer is over the desktop, for the snow to be brushed off with it.
-        // On the window's root so it sees the pointer over the cards and the clock as well as the
-        // wallpaper; it only watches, so every click still goes where it went before
-        HoverHandler {
-            id: deskHover
-
-            blocking: false
-        }
-
-        // NOTE(fork): on an empty workspace the drawers window takes the pointer for its drag-to-open
-        // strip below the border, which is right where the top row of cards keeps its snow. Its
-        // Interactions area tracks the pointer over the whole screen in the same coordinates as this
-        // window, so the snow borrows that while the desktop itself can't see the pointer - unless
-        // a panel is open on top, where sweeping it shouldn't touch snow hidden behind
-        readonly property var drawersPointer: ShellState.componentsFor(modelData)?.interactionWrapper ?? null
-        readonly property bool snowPointerFromDrawers: !deskHover.hovered && (drawersPointer?.containsMouse ?? false) && !(widgetsLoader.screenState?.dashboard ?? false) && !(widgetsLoader.screenState?.launcher ?? false)
-        readonly property bool snowPointerActive: deskHover.hovered || snowPointerFromDrawers
-        readonly property point snowPointer: snowPointerFromDrawers ? Qt.point(drawersPointer.mouseX, drawersPointer.mouseY) : deskHover.point.position
-
-        // NOTE(fork): what the snow needs to know about the widgets, here so the festive layer can
-        // read it as well when the snow falls in front of windows (see modules/festive)
-        readonly property var snowLedges: widgetsLoader.item?.snowLedges ?? null
-        readonly property bool snowLedgesHidden: !widgetsLoader.item || (widgetsLoader.item.snowPaused ?? false) || !widgetsLoader.visible
-        readonly property real snowLedgeOpacity: widgetsLoader.opacity
-        readonly property real snowFloorInset: insets.barBottom
 
         // Move mode is a mode, not a saved preference: it shouldn't survive the shell restarting
         Component.onCompleted: {
@@ -207,6 +180,7 @@ Variants {
             // Only as tall as the strip itself: a full-screen loader would resize the item to the
             // whole screen and stretch the bars to the top edge
             readonly property bool ceiling: (Config.background.floorEqualizer.position ?? "floor") === "ceiling"
+            readonly property real reveal: insets.revealFor(Config.background.floorEqualizer.hideWithWindows ?? false)
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -214,44 +188,15 @@ Variants {
             anchors.bottom: ceiling ? undefined : parent.bottom
             anchors.top: ceiling ? parent.top : undefined
             anchors.topMargin: ceiling ? insets.barTop : 0
+
             height: item?.implicitHeight ?? 0
             asynchronous: true
             active: Config.background.floorEqualizer.enabled
+            opacity: reveal
+            visible: opacity > 0
 
             sourceComponent: FloorEqualizer {
                 screen: win.modelData
-            }
-        }
-
-        // NOTE(fork): the snow plugin. The flakes fall here, under the clock, the cards and every
-        // window; the snow that settles on the cards is drawn into snowCaps above them, and the snow
-        // on windows into the festive layer above those. With the snow set to fall in front of
-        // windows, the festive layer runs it instead. See modules/festive/Snow.qml
-        Loader {
-            id: snowLoader
-
-            readonly property var snowCfg: GlobalConfig.plugins.snow
-
-            anchors.fill: parent
-            asynchronous: true
-            active: snowCfg.enabled && !snowCfg.inFront
-
-            sourceComponent: Snow {
-                screen: win.modelData
-                capLayer: snowCaps
-                // NOTE(fork): snow on windows is switched off for now - it wasn't good enough yet.
-                // Passing the festive layer's capLayer here (and in Festive.qml) brings it back
-                windowCapLayer: null
-                ledgeSource: win.snowLedges
-                ledgesHidden: win.snowLedgesHidden
-                ledgeOpacity: win.snowLedgeOpacity
-                ledgeRadius: Tokens.rounding.extraLarge
-                floorInset: win.snowFloorInset
-                pointerActive: win.snowPointerActive
-                pointer: win.snowPointer
-                // Nobody sees the desktop under tiled windows, so the fall waits for it to be
-                // uncovered - unless it is settling on the windows themselves
-                running: !insets.occupied && PowerSaving.animations
             }
         }
 
@@ -433,11 +378,36 @@ Variants {
             }
         }
 
-        // The snow plugin's piles on top of the widget cards (filled in by Snow.qml)
-        Item {
-            id: snowCaps
+        Loader {
+            id: lyricsLoader
 
-            anchors.fill: parent
+            readonly property real reveal: insets.revealFor(Config.background.desktopLyrics.hideWithWindows ?? true)
+            readonly property string pos: Config.background.desktopLyrics.position ?? "bottom"
+            readonly property real scaleFactor: Math.max(0.8, Math.min(1.8, Config.background.desktopLyrics.scale ?? 1))
+            readonly property real boxHeight: Math.round(136 * scaleFactor)
+            readonly property var notchItem: ShellState.componentsFor(win.screen)?.panels?.notch
+            readonly property real notchH: notchItem ? Math.max(notchItem.height ?? 0, notchItem.implicitHeight ?? 0) : 0
+            readonly property real topNotch: (Config.notch.edge ?? "top") === "top" ? notchH : 0
+            readonly property real bottomNotch: (Config.notch.edge ?? "top") === "bottom" ? notchH : 0
+            readonly property real eqHeight: floorEqualizer.active && floorEqualizer.visible ? floorEqualizer.height : 0
+            readonly property real topInset: insets.barTop + topNotch + (floorEqualizer.ceiling ? eqHeight : 0) + 24
+            readonly property real bottomInset: insets.barBottom + bottomNotch + (!floorEqualizer.ceiling ? eqHeight : 0) + 24
+
+            asynchronous: true
+            active: Config.background.desktopLyrics.enabled
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: insets.barLeft + 48
+            anchors.rightMargin: insets.barRight + 48
+            y: pos === "top" ? topInset : pos === "center" ? Math.round((parent.height - boxHeight) / 2) : parent.height - boxHeight - bottomInset
+            height: boxHeight
+
+            sourceComponent: DesktopLyrics {
+                anchors.fill: parent
+                screen: win.modelData
+                reveal: lyricsLoader.reveal
+            }
         }
     }
 }

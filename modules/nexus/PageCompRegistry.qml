@@ -18,7 +18,6 @@ import qs.modules.nexus.pages.panels
 import qs.modules.nexus.pages.services
 import qs.modules.nexus.pages.wallandstyle
 import qs.modules.nexus.pages.panels.taskbar
-import qs.modules.nexus.pages.plugins
 
 QtObject {
     id: root
@@ -159,6 +158,16 @@ QtObject {
                 // System resources card readings sub-page
                 Component {
                     SystemPanel {}
+                }
+
+                // Floor equalizer settings sub-page
+                Component {
+                    EqualizerPanel {}
+                }
+
+                // Desktop lyrics settings sub-page
+                Component {
+                    LyricsPanel {}
                 }
             }
         },
@@ -321,9 +330,6 @@ QtObject {
             StackPage {
                 Component {
                     PluginsPage {}
-                }
-                Component {
-                    PluginDetailPage {}
                 }
             }
         },

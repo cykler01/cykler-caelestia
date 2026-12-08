@@ -37,6 +37,9 @@ Item {
     property color lit: Colours.palette.m3primary
     // A soft halo around the line while it is being sung; 0 for the lines that are only context.
     property real glow: 0
+    property int textStyle: Text.Normal
+    property color outlineColor: "transparent"
+    property real outlineWidth: 0
 
     readonly property var words: root.line?.words ?? []
     readonly property string plain: root.line?.text ?? ""
@@ -85,6 +88,28 @@ Item {
         renderType: Text.NativeRendering
     }
 
+    Repeater {
+        model: root.outlineWidth > 0 ? [
+            { dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 },
+            { dx: -0.71, dy: -0.71 }, { dx: 0.71, dy: -0.71 }, { dx: -0.71, dy: 0.71 }, { dx: 0.71, dy: 0.71 }
+        ] : []
+
+        StyledText {
+            required property var modelData
+
+            x: flow.x + Math.round(modelData.dx * root.outlineWidth)
+            y: flow.y + Math.round(modelData.dy * root.outlineWidth)
+            width: flow.width
+            horizontalAlignment: root.center ? Text.AlignHCenter : Text.AlignLeft
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            text: root.plain.length > 0 ? root.plain : ". . ."
+            color: root.outlineColor
+            font: Tokens.font.body.medium
+            style: Text.Outline
+            styleColor: root.outlineColor
+        }
+    }
+
     Flow {
         id: flow
 
@@ -112,6 +137,8 @@ Item {
                     text: word.modelData.text
                     color: root.dim
                     font: Tokens.font.body.medium
+                    style: root.textStyle
+                    styleColor: root.outlineColor
                 }
 
                 // The sung part, clipped from the left so the edge travels through the word. The
@@ -128,6 +155,8 @@ Item {
                         text: word.modelData.text
                         color: root.lit
                         font: Tokens.font.body.medium
+                        style: root.textStyle
+                        styleColor: root.outlineColor
                     }
                 }
             }
@@ -142,6 +171,8 @@ Item {
             text: root.plain.length > 0 ? root.plain : ". . ."
             color: root.current ? root.lit : root.dim
             font: Tokens.font.body.medium
+            style: root.textStyle
+            styleColor: root.outlineColor
         }
     }
 }

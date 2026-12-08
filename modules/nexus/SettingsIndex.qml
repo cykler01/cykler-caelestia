@@ -302,15 +302,6 @@ QtObject {
             page: "panels",
             path: [],
             title: Tr.tr("Panels"),
-            section: Tr.tr("Frame"),
-            label: Tr.tr("Unread dot"),
-            subtext: Tr.tr("A dot in the frame's top-right corner while there are notifications you haven't seen"),
-            keywords: "unread notification dot badge corner frame border"
-        },
-        {
-            page: "panels",
-            path: [],
-            title: Tr.tr("Panels"),
             section: Tr.tr("Wallpaper"),
             label: Tr.tr("Floor equalizer"),
             subtext: Tr.tr("A large audio spectrum across the bottom of the screen"),
@@ -670,6 +661,14 @@ QtObject {
             page: "panels",
             path: [3],
             title: Tr.tr("Launcher"),
+            section: Tr.tr("Behaviour"),
+            label: Tr.tr("Enable AI search"),
+            subtext: Tr.tr("Ask the configured AI service questions from the launcher with the AI action")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
             section: Tr.tr("Clipboard"),
             label: Tr.tr("Enable clipboard history"),
             subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
@@ -719,6 +718,36 @@ QtObject {
             section: Tr.tr("Fuzzy search"),
             label: Tr.tr("Wallpapers")
         },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("AI search"),
+            label: Tr.tr("Provider"),
+            subtext: Tr.tr("Which AI service the launcher asks")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("AI search"),
+            label: Tr.tr("API key"),
+            keywords: "token secret openai anthropic"
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("AI search"),
+            label: Tr.tr("Model")
+        },
+        {
+            page: "panels",
+            path: [3],
+            title: Tr.tr("Launcher"),
+            section: Tr.tr("AI search"),
+            label: Tr.tr("Base URL")
+        },
 
         {
             page: "panels",
@@ -764,6 +793,14 @@ QtObject {
             path: [4],
             title: Tr.tr("Sidebar"),
             section: Tr.tr("Tabs"),
+            label: Tr.tr("Music"),
+            subtext: Tr.tr("Show the local music library as a tab")
+        },
+        {
+            page: "panels",
+            path: [4],
+            title: Tr.tr("Sidebar"),
+            section: Tr.tr("Tabs"),
             label: Tr.tr("Checklist"),
             subtext: Tr.tr("Show the to-do list as a tab")
         },
@@ -782,6 +819,14 @@ QtObject {
             section: Tr.tr("Tabs"),
             label: Tr.tr("Notes"),
             subtext: Tr.tr("Show the notepad as a tab")
+        },
+        {
+            page: "panels",
+            path: [4],
+            title: Tr.tr("Sidebar"),
+            section: Tr.tr("Tabs"),
+            label: Tr.tr("AI chat"),
+            subtext: Tr.tr("Show a chat tab that saves conversations; it uses the provider and key set in the Launcher settings")
         },
         {
             page: "panels",
@@ -815,6 +860,14 @@ QtObject {
             section: Tr.tr("Cards"),
             label: Tr.tr("Screen recorder"),
             subtext: Tr.tr("Show the screen recorder card")
+        },
+        {
+            page: "panels",
+            path: [5],
+            title: Tr.tr("Utilities"),
+            section: Tr.tr("Cards"),
+            label: Tr.tr("Phone share"),
+            subtext: Tr.tr("Show the phone share card and run KDE Connect")
         },
         {
             page: "panels",
@@ -1176,14 +1229,6 @@ QtObject {
             section: Tr.tr("Behaviour"),
             label: Tr.tr("Show duration"),
             subtext: Tr.tr("How long the pill stays up after a track change (ms)")
-        },
-        {
-            page: "panels",
-            path: [11],
-            title: Tr.tr("Notch"),
-            section: Tr.tr("Content"),
-            label: Tr.tr("Compact"),
-            subtext: Tr.tr("Just the cover art and the visualiser either side of the clock, without the track title")
         },
         {
             page: "panels",
@@ -1556,6 +1601,207 @@ QtObject {
             label: Tr.tr("Line graph readings"),
             subtext: Tr.tr("Which readings the system card shows in this style"),
             keywords: "cpu ram memory disk temperature gpu metrics performance resources line"
+        },
+
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Floor equalizer"),
+            subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen")
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Lyrics"),
+            subtext: Tr.tr("Show synced lyrics on the wallpaper")
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Floor equalizer"),
+            label: Tr.tr("Enabled"),
+            subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen"),
+            keywords: "visualiser visualizer audio spectrum analyser wallpaper eq equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Floor equalizer"),
+            label: Tr.tr("Hide when windows are open"),
+            subtext: Tr.tr("Fade the equalizer out while the workspace has windows on it"),
+            keywords: "hide windows open tile equalizer equaliser visualiser visualizer auto"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Floor equalizer"),
+            label: Tr.tr("Hide when silent"),
+            subtext: Tr.tr("Fade the equalizer out while no audio is playing"),
+            keywords: "hide silent silence quiet idle equalizer equaliser auto"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer position"),
+            subtext: Tr.tr("Along the bottom of the screen, or hanging from the top"),
+            keywords: "ceiling top bottom floor equalizer equaliser position"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer style"),
+            subtext: Tr.tr("Bars, a filled wave, or just the wave's outline"),
+            keywords: "wave line bars equalizer equaliser style mode"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Bar shape"),
+            subtext: Tr.tr("Rounded pills or square blocks"),
+            keywords: "square rounded round corners bar shape equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer density"),
+            subtext: Tr.tr("How many bars it is drawn with. Only this equalizer, not the others"),
+            keywords: "density resolution bars count detail equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer colours"),
+            subtext: Tr.tr("The theme colour, a gradient across the screen, or a slowly turning rainbow"),
+            keywords: "colour color chroma rainbow gradient hue rgb equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer response"),
+            subtext: Tr.tr("How loudness maps to height. Logarithmic lifts quiet detail, exponential keeps only strong hits"),
+            keywords: "algorithm logarithmic log linear exponential response curve decibel equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer amplitude"),
+            keywords: "amplitude height size tall equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [24],
+            title: Tr.tr("Floor equalizer"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Equalizer smoothness"),
+            keywords: "smoothness smooth smoothing responsive snappy speed equalizer equaliser"
+        },
+
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Lyrics"),
+            label: Tr.tr("Enabled"),
+            subtext: Tr.tr("Show synced lyrics on the wallpaper"),
+            keywords: "lyrics desktop lyrics song text music wallpaper"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Lyrics"),
+            label: Tr.tr("Hide when windows are open"),
+            subtext: Tr.tr("Fade the lyrics out while the workspace has windows on it"),
+            keywords: "lyrics hide windows open tile auto wallpaper"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Lyrics"),
+            label: Tr.tr("Hide when silent"),
+            subtext: Tr.tr("Fade the lyrics out while no audio is playing"),
+            keywords: "lyrics hide silent silence paused quiet auto"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Backdrop"),
+            subtext: Tr.tr("Add a backing behind the lines so they stay readable over busy wallpapers"),
+            keywords: "lyrics backdrop background pill shadow none contrast readable"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Backdrop opacity"),
+            keywords: "lyrics pill outline backdrop stroke opacity transparency alpha glass"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Backdrop size"),
+            keywords: "lyrics pill outline backdrop size thickness padding width"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Position"),
+            subtext: Tr.tr("Where on the wallpaper the lyrics sit"),
+            keywords: "lyrics position bottom center top placement wallpaper"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Lyrics colour"),
+            subtext: Tr.tr("Use the theme accent, bright white, or dark text"),
+            keywords: "lyrics colour color theme light dark white contrast"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Text size"),
+            keywords: "lyrics size scale font text larger smaller"
+        },
+        {
+            page: "panels",
+            path: [25],
+            title: Tr.tr("Lyrics"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Lyrics opacity"),
+            keywords: "lyrics opacity transparency alpha fade"
         },
 
         {
@@ -2429,6 +2675,15 @@ QtObject {
             section: Tr.tr("Sound effects"),
             label: Tr.tr("Screen record")
         },
+        {
+            page: "audio",
+            path: [],
+            title: Tr.tr("Audio"),
+            section: Tr.tr("Equalizer"),
+            label: Tr.tr("System-wide equalizer"),
+            subtext: Tr.tr("Filter everything playing through a ten band equalizer, tuned in the media tab"),
+            keywords: "eq equaliser bass treble"
+        },
 
         {
             page: "audio",
@@ -2730,73 +2985,10 @@ QtObject {
             page: "plugins",
             path: [],
             title: Tr.tr("Plugins"),
-            section: "",
+            section: Tr.tr("Available plugins"),
             label: Tr.tr("GPU mode switching"),
             subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher"),
-            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Christmas lights"),
-            subtext: Tr.tr("Twinkling lights along the screen and around Nexus"),
-            keywords: "christmas lights festive bulbs twinkle fairy decorations xmas plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Shell priority fix"),
-            subtext: Tr.tr("Stop ananicy treating the shell as a background daemon"),
-            keywords: "ananicy nice priority scheduling background daemon lag stutter plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Let it snow"),
-            subtext: Tr.tr("Snowfall that settles on your desktop widgets"),
-            keywords: "snow winter christmas flakes falling weather festive xmas plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("AI search & chat"),
-            subtext: Tr.tr("Ask an AI from the launcher, or chat with it in the sidebar"),
-            keywords: "ai chat gpt gemini openai anthropic claude ollama llm assistant api key model provider launcher sidebar plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Phone integration"),
-            subtext: Tr.tr("Send files to and browse an Android phone over KDE Connect"),
-            keywords: "phone android kdeconnect kde connect share files mirror scrcpy utilities card plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Music player & library"),
-            subtext: Tr.tr("Play your own music from a tab in the sidebar"),
-            keywords: "music player library local songs mp3 flac queue shuffle sidebar tab plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("System-wide equalizer"),
-            subtext: Tr.tr("A ten band equalizer for everything you hear"),
-            keywords: "eq equaliser equalizer bass treble pipewire filter audio sound presets plugin"
+            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux"
         },
 
         {
