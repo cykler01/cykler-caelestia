@@ -112,6 +112,9 @@ class UtilitiesCards : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, recorder, true)
     CONFIG_PROPERTY(bool, quickToggles, true)
     CONFIG_PROPERTY(bool, phoneShare, false)
+    // NOTE(fork): show the phone card only while there is a phone to show, rather than leaving a
+    // card that says there is none
+    CONFIG_PROPERTY(bool, phoneShareAutoHide, false)
     CONFIG_PROPERTY(bool, appVolumes, false)
 };
 
