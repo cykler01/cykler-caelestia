@@ -643,18 +643,17 @@ Item {
             }
         }
 
-        // Holding anywhere on a tile starts editing. On a layer above the tile's content so it sees
-        // every press first; it only watches (a passive grab), so a tap still reaches the tile, and
-        // once editing starts the tile's own controls are switched off, which drops the press
-        Item {
-            anchors.fill: parent
-            visible: !root.editing
-
-            TapHandler {
-                gesturePolicy: TapHandler.DragThreshold
-                longPressThreshold: 0.45
-                onLongPressed: root.editing = true
-            }
+        // Holding on a tile starts editing.
+        //
+        // NOTE(fork): on the tile itself, under its content, rather than on a layer above it. Up
+        // there it was meant only to watch each press on its way through, but in practice it kept
+        // them: no button, link or arrow on any card in the grid could be clicked. Here a press
+        // reaches the tile's own controls first, and holding anywhere that isn't one still edits
+        TapHandler {
+            enabled: !root.editing
+            gesturePolicy: TapHandler.DragThreshold
+            longPressThreshold: 0.45
+            onLongPressed: root.editing = true
         }
 
         // While editing: an outline, the whole tile to drag, a corner to resize, a cross to remove

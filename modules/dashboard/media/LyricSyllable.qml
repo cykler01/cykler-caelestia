@@ -38,6 +38,13 @@ Item {
     // The glow comes on as the piece starts and fades once it is sung, rather than blinking
     property real shine: root.singing ? 1 : 0
 
+    // Eased, for the views that change a line's resting colour as it stops being sung
+    Behavior on dim {
+        ColorAnimation {
+            duration: 350
+        }
+    }
+
     Behavior on settled {
         Anim {
             type: Anim.DefaultEffects

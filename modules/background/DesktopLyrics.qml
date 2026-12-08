@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Caelestia.Config
 import Caelestia.Services
@@ -42,8 +43,19 @@ Item {
     readonly property real backdropOpacity: Math.max(0.1, Math.min(1, Config.background.desktopLyrics.backdropOpacity ?? 0.85))
     readonly property real backdropSize: Math.max(0.5, Math.min(2, Config.background.desktopLyrics.backdropSize ?? 1))
 
-    readonly property color litColor: colourMode === "light" ? "#ffffff" : colourMode === "dark" ? "#111116" : Colours.palette.m3primary
-    readonly property color dimColor: colourMode === "light" ? Qt.rgba(1, 1, 1, 0.5) : colourMode === "dark" ? Qt.rgba(0.07, 0.07, 0.09, 0.5) : Qt.alpha(Colours.palette.m3primary, 0.5)
+    // NOTE(fork): the theme colour is chosen against the wallpaper it is drawn on, not the scheme.
+    // A dark scheme over a pale wallpaper (or the other way round) made the scheme's primary nearly
+    // the wallpaper's own colour, and the lyrics vanished into it. Primary is the scheme's light
+    // accent in a dark scheme and its dark one in a light scheme, and onPrimary the opposite, so
+    // whichever is dark goes on a bright wallpaper and whichever is light on a dark one. On the
+    // pill it is the pill the text sits on, so plain primary, the scheme's own contrast, is right
+    readonly property bool wallBright: Colours.wallLuminance > 0.5
+    readonly property color themeInk: root.backdropMode === "pill" || root.wallBright === Colours.light ? Colours.palette.m3primary : Colours.palette.m3onPrimary
+    readonly property color litColor: colourMode === "light" ? "#ffffff" : colourMode === "dark" ? "#111116" : root.themeInk
+    readonly property color dimColor: Qt.alpha(root.litColor, 0.6)
+    // A soft shadow round the text in whatever sets it off: dark under light text, light under dark
+    readonly property color haloColor: root.litColor.hslLightness > 0.5 ? Qt.rgba(0, 0, 0, 1) : Qt.rgba(1, 1, 1, 1)
+    readonly property string currentText: root.currentLine >= 0 ? (Lyrics.lines[root.currentLine]?.text ?? "") : ""
     property bool playingRecently: root.source.isPlaying
     property var lyricList: Lyrics.lines
 
@@ -121,18 +133,89 @@ Item {
         onTriggered: root.source.refresh()
     }
 
+    // NOTE(fork): the pill is one pill, held in the middle where the current line sits, that
+    // resizes to each line as it comes; the lines pass through it. A pill for each line faded out
+    // on the old line and in on the new one as it scrolled up from below, so the backing seemed
+    // to rise up out of the bottom every line
+    TextMetrics {
+        id: currentMetrics
+
+        font: Tokens.font.body.medium
+        text: root.currentText.length > 0 ? root.currentText.split("\n").reduce((a, b) => a.length >= b.length ? a : b) : ". . ."
+    }
+
+    StyledRect {
+        readonly property real lines: Math.max(1, root.currentText.split("\n").length)
+        readonly property real lineHeight: Math.ceil(currentMetrics.height * root.textScale)
+
+        x: linesView.x + (linesView.width - width) / 2
+        y: linesView.y + (linesView.height - height) / 2
+        width: Math.min(linesView.width, Math.ceil(currentMetrics.advanceWidth * root.textScale) + Math.round(Tokens.padding.large * 3.5 * root.backdropSize))
+        // The current line's row already holds the pill's padding (the delegate's height below)
+        height: linesView.currentItem?.height ?? lineHeight * lines + Math.round(Tokens.padding.small * 1.5 * root.backdropSize)
+        radius: Tokens.rounding.full
+        visible: root.backdropMode === "pill" && opacity > 0
+        opacity: (root.currentLine >= 0 ? 1 : 0) * root.lyricsOpacity
+        color: Qt.alpha(Colours.tPalette.m3surfaceContainer, root.backdropOpacity)
+
+        Behavior on width {
+            Anim {
+                type: Anim.DefaultSpatial
+            }
+        }
+
+        Behavior on height {
+            Anim {
+                type: Anim.DefaultSpatial
+            }
+        }
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.DefaultEffects
+            }
+        }
+    }
+
     ListView {
         id: linesView
 
         anchors.fill: parent
         opacity: root.lyricsOpacity
+        // NOTE(fork): the "outline" backdrop is a soft shadow round the text rather than a stroke
+        // drawn round every letter, which at any thickness turned the words into dark blobs
+        layer.enabled: root.backdropMode === "outline"
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: root.haloColor
+            shadowBlur: 0.4 + 0.4 * Math.min(1, (root.backdropSize - 0.5) / 1.5)
+            shadowOpacity: root.backdropOpacity
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 0
+        }
         interactive: false
         clip: true
         spacing: Tokens.spacing.small
         model: root.lyricList
+        // NOTE(fork): half a view of room above the first line and below the last, so they can be
+        // centred like any other: without it the first lines of a song sat at the top while the mark
+        // for the sung line pointed at whatever happened to be in the middle
+        header: Item {
+            width: 1
+            height: linesView.height / 2
+        }
+        footer: Item {
+            width: 1
+            height: linesView.height / 2
+        }
+
+        readonly property LyricGlide glide: LyricGlide {
+            view: linesView
+        }
 
         currentIndex: root.currentLine
-        highlightRangeMode: ListView.ApplyRange
+        // NOTE(fork): the view is moved on by LyricGlide, in a staggered wave
+        highlightRangeMode: ListView.NoHighlightRange
         highlightMoveDuration: PowerSaving.animations ? Tokens.anim.durations.large : 0
         highlightMoveVelocity: -1
         preferredHighlightBegin: (height - (currentItem?.height ?? 0)) / 2
@@ -155,31 +238,36 @@ Item {
             required property var modelData
             required property int index
 
-            width: linesView.width
-            height: Math.ceil(lineItem.implicitHeight * root.textScale) + (root.backdropMode === "pill" ? Math.round(Tokens.padding.small * 1.5 * root.backdropSize) : 0)
+            // NOTE(fork): drawn away from its place and eased back, for the staggered scroll
+            property real glideY: 0
 
-            TextMetrics {
-                id: rowMetrics
-
-                font: Tokens.font.body.medium
-                text: (lineWrap.modelData?.text ?? "").length > 0 ? lineWrap.modelData.text : ". . ."
+            function glide(delta: real, delay: int): void {
+                glideAnim.stop();
+                lineWrap.glideY += delta;
+                glidePause.duration = delay;
+                glideAnim.start();
             }
 
-            StyledRect {
-                anchors.centerIn: parent
-                width: Math.min(lineWrap.width, Math.ceil(rowMetrics.advanceWidth * root.textScale) + Math.round(Tokens.padding.large * 3.5 * root.backdropSize))
-                height: Math.ceil(lineItem.implicitHeight * root.textScale) + Math.round(Tokens.padding.small * 1.5 * root.backdropSize)
-                radius: Tokens.rounding.full
-                visible: root.backdropMode === "pill"
-                opacity: lineWrap.ListView.isCurrentItem ? 1 : 0
-                color: Qt.alpha(Colours.tPalette.m3surfaceContainer, root.backdropOpacity)
+            transform: Translate {
+                y: lineWrap.glideY
+            }
 
-                Behavior on opacity {
-                    Anim {
-                        type: Anim.DefaultEffects
-                    }
+            SequentialAnimation {
+                id: glideAnim
+
+                PauseAnimation {
+                    id: glidePause
+                }
+                Anim {
+                    target: lineWrap
+                    property: "glideY"
+                    to: 0
+                    type: Anim.DefaultSpatial
                 }
             }
+
+            width: linesView.width
+            height: Math.ceil(lineItem.implicitHeight * root.textScale) + (root.backdropMode === "pill" ? Math.round(Tokens.padding.small * 1.5 * root.backdropSize) : 0)
 
             LyricLine {
                 id: lineItem
@@ -193,11 +281,8 @@ Item {
                 center: true
                 dim: root.dimColor
                 lit: root.litColor
-                textStyle: root.backdropMode === "outline" ? Text.Outline : Text.Normal
-                outlineColor: root.colourMode === "dark" ? Qt.rgba(1, 1, 1, root.backdropOpacity) : Qt.rgba(0, 0, 0, root.backdropOpacity)
-                outlineWidth: root.backdropMode === "outline" ? Math.round(((root.backdropSize - 0.5) / 1.5) * 3) : 0
                 glow: lineWrap.ListView.isCurrentItem ? 1 : 0
-                opacity: lineWrap.ListView.isCurrentItem ? 1 : 0.45
+                opacity: lineWrap.ListView.isCurrentItem ? 1 : 0.7
                 scale: root.textScale
 
                 Behavior on glow {

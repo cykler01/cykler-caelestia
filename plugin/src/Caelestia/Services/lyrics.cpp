@@ -4,7 +4,13 @@
 #include <qfileinfo.h>
 #include <qjsonarray.h>
 #include <qnetworkcookiejar.h>
+#include <qdbusconnection.h>
+#include <qdbuspendingcall.h>
+#include <qdbusmessage.h>
+#include <qdbusreply.h>
+#include <qdbusextratypes.h>
 #include <qsavefile.h>
+#include <qtimer.h>
 #include <qregularexpression.h>
 #include <qurlquery.h>
 #include <qvariantmap.h>
@@ -135,24 +141,46 @@ QStringList Lyrics::lyrics() const {
     return m_lyrics;
 }
 
+namespace {
+
+qreal progressThrough(const QList<LyricWord>& words, int word, qreal now) {
+    if (word < 0 || word >= words.size()) {
+        return 0.0;
+    }
+    const auto& w = words.at(word);
+    if (w.end <= w.start) {
+        return now >= w.start ? 1.0 : 0.0;
+    }
+    return std::clamp((now - w.start) / (w.end - w.start), 0.0, 1.0);
+}
+
+QVariantList wordsToVariant(const QList<LyricWord>& words) {
+    QVariantList out;
+    out.reserve(words.size());
+    for (const auto& word : words) {
+        out.append(QVariantMap{
+            { u"text"_s, word.text },
+            { u"start"_s, word.start },
+            { u"end"_s, word.end },
+            { u"joinNext"_s, word.joinNext },
+        });
+    }
+    return out;
+}
+
+} // namespace
+
 QVariantList Lyrics::lines() const {
     QVariantList out;
     out.reserve(m_lines.size());
     for (const auto& line : m_lines) {
-        QVariantList words;
-        words.reserve(line.words.size());
-        for (const auto& word : line.words) {
-            words.append(QVariantMap{
-                { u"text"_s, word.text },
-                { u"start"_s, word.start },
-                { u"end"_s, word.end },
-                { u"joinNext"_s, word.joinNext },
-            });
-        }
         out.append(QVariantMap{
             { u"time"_s, line.time },
             { u"text"_s, line.text },
-            { u"words"_s, words },
+            { u"words"_s, wordsToVariant(line.words) },
+            { u"background"_s, wordsToVariant(line.background) },
+            { u"interlude"_s, line.interlude },
+            { u"end"_s, line.end },
         });
     }
     return out;
@@ -199,6 +227,11 @@ void Lyrics::setSelectedCandidate(const LyricCandidate& value) {
 
     if (!value.isValid()) {
         return;
+    }
+
+    // A pick made by hand stands: a Spicy retry still waiting must not replace it
+    if (!m_settingFromPrefs) {
+        ++m_loadGeneration;
     }
 
     const auto b = value.backend();
@@ -306,18 +339,48 @@ qreal Lyrics::wordProgress(int line, int word, qreal time) const {
     if (line < 0 || line >= m_lines.size()) {
         return 0.0;
     }
-    const auto& words = m_lines.at(line).words;
-    if (word < 0 || word >= words.size()) {
+    // The offset moves the lyrics, not the track: a positive offset means the words land later.
+    return progressThrough(m_lines.at(line).words, word, time - m_offset);
+}
+
+void Lyrics::readPosition(const QString& busName) {
+    if (busName.isEmpty()) {
+        return;
+    }
+    auto msg = QDBusMessage::createMethodCall(
+        busName, u"/org/mpris/MediaPlayer2"_s, u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
+    msg << u"org.mpris.MediaPlayer2.Player"_s << u"Position"_s;
+    auto* watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg, 1000), this);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, busName] {
+        watcher->deleteLater();
+        const QDBusPendingReply<QDBusVariant> reply = *watcher;
+        if (reply.isError()) {
+            return;
+        }
+        bool ok = false;
+        const qlonglong micros = reply.value().variant().toLongLong(&ok);
+        if (ok) {
+            emit positionRead(busName, static_cast<qreal>(micros) / 1e6);
+        }
+    });
+}
+
+qreal Lyrics::interludeProgress(int line, qreal time) const {
+    if (line < 0 || line >= m_lines.size()) {
         return 0.0;
     }
-
-    const auto& w = words.at(word);
-    // The offset moves the lyrics, not the track: a positive offset means the words land later.
-    const qreal now = time - m_offset;
-    if (w.end <= w.start) {
-        return now >= w.start ? 1.0 : 0.0;
+    const auto& l = m_lines.at(line);
+    if (!l.interlude || l.end <= l.time) {
+        return 0.0;
     }
-    return std::clamp((now - w.start) / (w.end - w.start), 0.0, 1.0);
+    return std::clamp((time - m_offset - l.time) / (l.end - l.time), 0.0, 1.0);
+}
+
+qreal Lyrics::backgroundProgress(int line, int word, qreal time) const {
+    if (line < 0 || line >= m_lines.size()) {
+        return 0.0;
+    }
+    return progressThrough(m_lines.at(line).background, word, time - m_offset);
 }
 
 void Lyrics::setTrack(
@@ -409,11 +472,91 @@ void Lyrics::setLoading(bool value) {
 }
 
 void Lyrics::setLines(QVector<LyricLine> lines, LyricsBackend source) {
-    std::ranges::sort(lines, [](const LyricLine& a, const LyricLine& b) {
+    std::ranges::stable_sort(lines, [](const LyricLine& a, const LyricLine& b) {
         return a.time < b.time;
     });
 
-    m_lines = std::move(lines);
+    /*
+     * NOTE(fork): lines sung together come as separate lines starting a moment apart (a backing
+     * vocal in brackets under the lead, a duet), and only one line can be the current one: the
+     * second took over a fraction of a second after the first appeared, so the first was never
+     * read. Lines starting within a third of a second of each other become one line, shown
+     * together, and an empty line squeezed in between them is dropped.
+     */
+    constexpr qreal together = 0.3;
+    QVector<LyricLine> merged;
+    merged.reserve(lines.size());
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        auto& line = lines[i];
+        const bool blank = line.text.trimmed().isEmpty() && line.words.isEmpty();
+        if (blank && i + 1 < lines.size() && lines[i + 1].time - line.time < together) {
+            continue;
+        }
+        if (!merged.isEmpty() && !blank && line.time - merged.last().time < together) {
+            auto& prev = merged.last();
+            const bool prevBlank = prev.text.trimmed().isEmpty() && prev.words.isEmpty();
+            if (prevBlank) {
+                prev.text = line.text;
+                prev.words = line.words;
+                prev.background = line.background;
+                prev.end = line.end;
+                continue;
+            }
+            prev.background.append(line.background);
+            prev.text += u'\n' + line.text;
+            prev.end = std::max(prev.end, line.end);
+            // Swept together when both were timed by the word; otherwise lit whole, since the
+            // words of one alone would leave the other's text out
+            if (!prev.words.isEmpty() && !line.words.isEmpty()) {
+                prev.words.append(line.words);
+            } else {
+                prev.words.clear();
+            }
+            continue;
+        }
+        merged.append(std::move(line));
+    }
+
+    /*
+     * NOTE(fork): pauses. Where nothing is sung for a while - before the first line, or between a
+     * line's end and the next line's start - a pause entry goes in, shown as filling dots, rather
+     * than the last line sitting lit through a guitar solo. A line's end is known from word
+     * timings, or from the source when it gives one (Spicy's line-timed songs do); a line-timed
+     * file instead marks a break with an empty line, which becomes the pause itself. A gap under
+     * a few seconds is just a breath and gets none.
+     */
+    constexpr qreal minPause = 3.0;
+    const auto pause = [](qreal from, qreal to) {
+        return LyricLine{ .time = from, .text = {}, .words = {}, .background = {}, .end = to, .interlude = true };
+    };
+    QVector<LyricLine> paced;
+    paced.reserve(merged.size() * 2);
+    for (qsizetype i = 0; i < merged.size(); ++i) {
+        auto& line = merged[i];
+        const bool blank = line.text.trimmed().isEmpty() && line.words.isEmpty();
+        const qreal next = i + 1 < merged.size() ? merged.at(i + 1).time : -1.0;
+
+        if (blank) {
+            // A break marked by an empty line; one at the very end, or a short one, is dropped
+            if (next >= 0.0 && next - line.time >= minPause) {
+                paced.append(pause(line.time, next));
+            }
+            continue;
+        }
+
+        // The intro, when the first line comes a while in
+        if (paced.isEmpty() && i == 0 && line.time >= minPause) {
+            paced.append(pause(0.0, line.time));
+        }
+
+        const qreal end = line.end;
+        paced.append(std::move(line));
+        if (end > 0.0 && next >= 0.0 && next - end >= minPause) {
+            paced.append(pause(end, next));
+        }
+    }
+
+    m_lines = std::move(paced);
     m_wordTimed = std::ranges::any_of(m_lines, [](const LyricLine& l) {
         return !l.words.isEmpty();
     });
@@ -526,6 +669,9 @@ void Lyrics::doLoad() {
     m_settingFromPrefs = true;
     setOffset(m_lyricsMap.value(trackKey()).toObject().value(u"offset"_s).toDouble(0.0));
     m_settingFromPrefs = false;
+
+    m_spicyRetried = false;
+    ++m_loadGeneration;
 
     // Always populate online candidates for the picker, regardless of preferred backend
     searchLrclibCandidates(reqId);
@@ -881,6 +1027,25 @@ void Lyrics::trySpicy(int reqId) {
 
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QByteArray raw = reply->readAll();
+
+        /*
+         * NOTE(fork): a miss from Spicy isn't always the last word. It has been seen to answer
+         * without the syllable sync it gave the same track seconds before, and that miss stuck
+         * for the whole song: the line-timed fallback stayed up while Spicy had word timings all
+         * along. So after showing the fallback it is asked once more, a few seconds on, and a
+         * syllable sync then replaces the fallback's lines. A refused key is not retried.
+         */
+        const auto retryLater = [this] {
+            if (m_spicyRetried) {
+                return;
+            }
+            m_spicyRetried = true;
+            QTimer::singleShot(4000, this, [this, gen = m_loadGeneration] {
+                if (gen == m_loadGeneration && m_backend != LyricsBackend::SpicyLyrics) {
+                    trySpicy(m_currentRequestId);
+                }
+            });
+        };
         if (status == 401 || status == 403) {
             // Said out loud in the settings rather than only falling back without a word
             const QString why = QJsonDocument::fromJson(raw).object().value(u"Body"_s).toObject().value(u"message"_s).toString();
@@ -892,21 +1057,27 @@ void Lyrics::trySpicy(int reqId) {
         if (status == 0 || (reply->error() != QNetworkReply::NoError && status != 404)) {
             qCDebug(lcLyrics) << "spicy /lyrics error:" << status << reply->errorString();
             setSpicyStatus(u"unreachable"_s, reply->errorString());
-            loadFallback(reqId);
+            if (!m_spicyRetried) {
+                loadFallback(reqId);
+            }
+            retryLater();
             return;
         }
         // Answered with the key accepted, whether or not it had this track
         setSpicyStatus(u"working"_s);
-        if (status != 200) {
-            loadFallback(reqId);
-            return;
-        }
-
         const QJsonObject body = QJsonDocument::fromJson(raw).object().value(u"Body"_s).toObject();
-        const auto lines = parseSpicy(body);
+        const auto lines = status == 200 ? parseSpicy(body) : QVector<LyricLine>();
         if (lines.isEmpty()) {
-            qCDebug(lcLyrics) << "spicy: no word timings for" << m_artist << "-" << m_title;
-            loadFallback(reqId);
+            qCInfo(lcLyrics) << "spicy: no syllable sync for" << m_artist << "-" << m_title << "(HTTP" << status
+                             << "type" << body.value(u"Type"_s).toString() << (m_spicyRetried ? "on retry)" : ")");
+            // The retry lands after the fallback has loaded: leave its lines alone
+            if (!m_spicyRetried) {
+                loadFallback(reqId);
+            }
+            // A line-timed answer is a real answer, not a miss
+            if (body.value(u"Type"_s).toString() != u"Line"_s) {
+                retryLater();
+            }
             return;
         }
 
@@ -1420,53 +1591,35 @@ QString Lyrics::spicyKey() {
  * LRCLIB and NetEase give, and those are what the engine already knows how to fall back to, so
  * the fallback is left to do it rather than this picking up a second line-timed source.
  *
- * Background vocals are skipped: they are a second voice with timings of their own, and the views
- * here show one line at a time, which would turn them into a duplicate row flashing straight
- * after the lead rather than a voice singing over it.
+ * NOTE(fork): background vocals are kept with the line they are sung over, as its `background`
+ * words, rather than skipped: the views sweep them under the lead in smaller type.
  */
 QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
     const QString type = body.value(u"Type"_s).toString();
 
     /*
-     * NOTE(fork): a song Spicy Lyrics has only timed line by line still gets swept word by word,
-     * the way their own Spotify extension shows it: each line's time is shared out over its words
-     * by length, so a long word takes longer to light than a short one. Static (untimed) lyrics
-     * are left to the usual source.
+     * NOTE(fork): a song Spicy Lyrics has only timed line by line is lit a line at a time, not swept.
+     * Their lines run until the next one starts, so the time a line is actually sung isn't known:
+     * sharing it out over the words had the sweep crawl through a phrase sung in a second and a half
+     * and then held, landing seconds behind the voice. Their Spotify extension sweeps these songs
+     * from syllable timings on a private route that needs a Spotify login; the public API has
+     * only the lines. Static (untimed) lyrics are left to the usual source.
      */
     if (type == u"Line"_s) {
         QVector<LyricLine> result;
         for (const auto& value : body.value(u"Content"_s).toArray()) {
             const QJsonObject part = value.toObject();
             const QString text = part.value(u"Text"_s).toString().simplified();
-            const qreal start = part.value(u"StartTime"_s).toDouble();
-            const qreal end = part.value(u"EndTime"_s).toDouble();
-            if (text.isEmpty() || end <= start) {
+            if (text.isEmpty()) {
                 continue;
             }
-
-            const QStringList pieces = text.split(u' ', Qt::SkipEmptyParts);
-            qreal total = 0.0;
-            for (const auto& piece : pieces) {
-                total += piece.size() + 1.0;
-            }
-
-            QList<LyricWord> words;
-            qreal at = start;
-            for (const auto& piece : pieces) {
-                const qreal span = (end - start) * (piece.size() + 1.0) / total;
-                words.append(LyricWord{
-                    .start = at,
-                    .end = at + span,
-                    .text = piece,
-                    .joinNext = false,
-                });
-                at += span;
-            }
-
             result.append(LyricLine{
-                .time = start,
+                .time = part.value(u"StartTime"_s).toDouble(),
                 .text = text,
-                .words = words,
+                .words = {},
+                .background = {},
+                .end = part.value(u"EndTime"_s).toDouble(),
+                .interlude = false,
             });
         }
         return result;
@@ -1480,15 +1633,9 @@ QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
     const QJsonArray content = body.value(u"Content"_s).toArray();
     result.reserve(content.size());
 
-    for (const auto& value : content) {
-        const QJsonObject part = value.toObject().value(u"Lead"_s).toObject();
-        const QJsonArray syllables = part.value(u"Syllables"_s).toArray();
-        if (syllables.isEmpty()) {
-            continue;
-        }
-
+    // One run of syllables as words, and the text they spell
+    const auto readSyllables = [](const QJsonArray& syllables, QString& text) {
         QList<LyricWord> words;
-        QString text;
         for (const auto& sv : syllables) {
             const QJsonObject s = sv.toObject();
             const QString piece = s.value(u"Text"_s).toString();
@@ -1512,15 +1659,41 @@ QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
                 text += u' ';
             }
         }
+        return words;
+    };
 
+    for (const auto& value : content) {
+        const QJsonObject entry = value.toObject();
+        const QJsonObject part = entry.value(u"Lead"_s).toObject();
+        QString text;
+        const QList<LyricWord> words = readSyllables(part.value(u"Syllables"_s).toArray(), text);
         if (words.isEmpty()) {
             continue;
+        }
+
+        QList<LyricWord> background;
+        for (const auto& bv : entry.value(u"Background"_s).toArray()) {
+            QString unused;
+            QList<LyricWord> more = readSyllables(bv.toObject().value(u"Syllables"_s).toArray(), unused);
+            // Separate parts of the backing are separate words
+            if (!background.isEmpty() && !more.isEmpty()) {
+                background.last().joinNext = false;
+            }
+            background.append(more);
+        }
+
+        qreal end = words.last().end;
+        for (const auto& w : std::as_const(background)) {
+            end = std::max(end, w.end);
         }
 
         result.append(LyricLine{
             .time = part.value(u"StartTime"_s).toDouble(words.first().start),
             .text = text.trimmed(),
             .words = words,
+            .background = background,
+            .end = end,
+            .interlude = false,
         });
     }
 
@@ -1583,7 +1756,7 @@ QVector<LyricLine> Lyrics::parseLrc(const QString& text) {
 
         for (const auto& m : matches) {
             const qreal t = m.captured(1).toInt() * 60.0 + m.captured(2).toDouble();
-            result.append(LyricLine{ .time = t, .text = lyric, .words = {} });
+            result.append(LyricLine{ .time = t, .text = lyric, .words = {}, .background = {}, .end = 0.0, .interlude = false });
         }
     }
 

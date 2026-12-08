@@ -105,17 +105,28 @@ Item {
                 clip: true
                 interactive: false
                 fadeAmount: 0.1
-                spacing: Tokens.spacing.extraSmall
+                // The slots are all the sung line's height; the smaller lines sit closer than that
+                spacing: -Math.round(sungProbe.implicitHeight * 0.18)
                 model: Lyrics.lines
+                // NOTE(fork): half a view of room above the first line and below the last, so they can be
+                // centred like any other: without it the first lines of a song sat at the top while the mark
+                // for the sung line pointed at whatever happened to be in the middle
+                header: Item {
+                    width: 1
+                    height: lines.height / 2
+                }
+                footer: Item {
+                    width: 1
+                    height: lines.height / 2
+                }
+
+                // NOTE(fork): moved on in a staggered wave by LyricGlide rather than slid as a block
+                readonly property LyricGlide glide: LyricGlide {
+                    view: lines
+                }
 
                 currentIndex: root.currentLine
-                highlightRangeMode: ListView.ApplyRange
-                highlightMoveDuration: PowerSaving.animations ? Tokens.anim.durations.large : 0
-                highlightMoveVelocity: -1
-                // Banded on the sung line's size taken from the type rather than from currentItem, whose own
-                // height changes as it becomes current and would feed back into where the band is
-                preferredHighlightBegin: (height - sungProbe.implicitHeight) / 2
-                preferredHighlightEnd: (height + sungProbe.implicitHeight) / 2
+                highlightRangeMode: ListView.NoHighlightRange
                 displayMarginBeginning: height / 2
                 displayMarginEnd: height / 2
 
@@ -128,21 +139,75 @@ Item {
                         positionViewAtIndex(currentIndex, ListView.Center);
                 }
 
-                delegate: LyricsSweep {
+                // NOTE(fork): every line is set in the sung line's type and drawn smaller when it
+                // isn't the one being sung, growing into place with a spring as it becomes current.
+                // Swapping the font itself made the line pop to its new size in one frame and shove
+                // the lines round it. Each line keeps a slot the sung size tall, so nothing reflows
+                delegate: Item {
+                    id: slot
+
                     required property var modelData
                     required property int index
 
-                    readonly property bool sung: index < root.currentLine
+                    readonly property bool sung: slot.index < root.currentLine
+                    readonly property bool isCurrent: slot.ListView.isCurrentItem
+                    property real emphasis: slot.isCurrent ? 1 : 0
+                    readonly property real restScale: 0.76
+
+                    property real glideY: 0
+
+                    function glide(delta: real, delay: int): void {
+                        glideAnim.stop();
+                        slot.glideY += delta;
+                        glidePause.duration = delay;
+                        glideAnim.start();
+                    }
 
                     width: lines.width
-                    line: modelData
-                    lineIndex: index
-                    time: root.position
-                    current: ListView.isCurrentItem
-                    fontBuilder: ListView.isCurrentItem ? Tokens.font.title.builders.medium.weight(Font.DemiBold) : Tokens.font.body.builders.medium
-                    // The line just gone is quieter than the one coming, so the eye is pulled forward
-                    dim: ListView.isCurrentItem ? Colours.palette.m3outline : sung ? Qt.alpha(Colours.palette.m3outline, 0.7) : Colours.palette.m3onSurfaceVariant
-                    lit: Colours.palette.m3onSurface
+                    height: sweep.implicitHeight
+                    transform: Translate {
+                        y: slot.glideY
+                    }
+
+                    Behavior on emphasis {
+                        Anim {
+                            type: Anim.DefaultSpatial
+                        }
+                    }
+
+                    SequentialAnimation {
+                        id: glideAnim
+
+                        PauseAnimation {
+                            id: glidePause
+                        }
+                        Anim {
+                            target: slot
+                            property: "glideY"
+                            to: 0
+                            type: Anim.DefaultSpatial
+                        }
+                    }
+
+                    LyricsSweep {
+                        id: sweep
+
+                        readonly property real size: slot.restScale + (1 - slot.restScale) * slot.emphasis
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        // A fixed width: one that followed the size refitted the line on every frame
+                        width: slot.width
+                        scale: sweep.size
+                        transformOrigin: Item.Left
+                        line: slot.modelData
+                        lineIndex: slot.index
+                        time: root.position
+                        current: slot.isCurrent
+                        fontBuilder: Tokens.font.title.builders.medium.weight(Font.DemiBold)
+                        // The line just gone is quieter than the one coming, so the eye is pulled forward
+                        dim: slot.isCurrent ? Colours.palette.m3outline : slot.sung ? Qt.alpha(Colours.palette.m3outline, 0.7) : Colours.palette.m3onSurfaceVariant
+                        lit: Colours.palette.m3onSurface
+                    }
                 }
             }
         }

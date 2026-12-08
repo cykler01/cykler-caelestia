@@ -10,7 +10,7 @@ import qs.services
 import qs.modules.dashboard.media
 
 // The lyric card's single line: the cover for context and the line being sung beside it in display type.
-// A new line lifts in from below as the old one lifts away, so a change reads as the song moving on
+// A new line springs in from below as the old one rises away, so a change reads as the song moving on
 // rather than as the text flickering
 Item {
     id: root
@@ -19,62 +19,98 @@ Item {
     required property real position
     required property int currentLine
 
-    // The line on screen. It trails currentLine by the length of the swap below, so the old line can
-    // leave before the new one arrives
-    property int shownLine: -1
-    readonly property var shown: root.shownLine >= 0 ? (Lyrics.lines[root.shownLine] ?? null) : null
-    // Read here rather than in the animations: tokens are looked up through the item they are used on,
-    // and an animation is not one
-    readonly property real liftBy: Tokens.spacing.small
-    readonly property bool singing: root.source.available && Lyrics.hasLyrics && root.shown !== null
+    // NOTE(fork): two slots take turns holding the line. On a change the next line springs up into
+    // the free slot from below while the last one rises away out of the other, both at once, rather
+    // than the old line having to fade out before the new one could start coming in
+    property int lineA: -1
+    property int lineB: -1
+    property bool aFront: true
+    readonly property int shownLine: root.aFront ? root.lineA : root.lineB
+    readonly property real liftBy: Tokens.spacing.large
+    readonly property bool singing: root.source.available && Lyrics.hasLyrics && root.shownLine >= 0
 
     implicitWidth: 400
     implicitHeight: 48
 
-    Component.onCompleted: root.shownLine = root.currentLine
+    Component.onCompleted: root.lineA = root.currentLine
     onCurrentLineChanged: {
         if (root.currentLine === root.shownLine)
             return;
-        swap.restart();
+        if (root.aFront)
+            root.lineB = root.currentLine;
+        else
+            root.lineA = root.currentLine;
+        root.aFront = !root.aFront;
     }
 
-    SequentialAnimation {
-        id: swap
+    // One of the two places a line is shown in
+    component Slot: LyricsSweep {
+        id: slotItem
+
+        required property bool front
+        property real rise: 0
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.singing && slotItem.opacity > 0
+        opacity: 0
+        current: true
+        time: root.position
+        fontBuilder: Tokens.font.title.builders.large.weight(Font.DemiBold)
+        transform: Translate {
+            y: slotItem.rise
+        }
+
+        onFrontChanged: {
+            if (slotItem.front) {
+                leave.stop();
+                arrive.restart();
+            } else {
+                arrive.stop();
+                leave.restart();
+            }
+        }
+        Component.onCompleted: {
+            slotItem.opacity = slotItem.front ? 1 : 0;
+        }
 
         ParallelAnimation {
+            id: arrive
+
+            PropertyAction {
+                target: slotItem
+                property: "rise"
+                value: root.liftBy * 1.6
+            }
             Anim {
-                target: lineSlot
-                property: "opacity"
+                target: slotItem
+                property: "rise"
                 to: 0
-                type: Anim.FastEffects
+                type: Anim.DefaultSpatial
             }
             Anim {
-                target: lift
-                property: "y"
-                to: -root.liftBy
-                type: Anim.FastEffects
-            }
-        }
-        ScriptAction {
-            script: root.shownLine = root.currentLine
-        }
-        PropertyAction {
-            target: lift
-            property: "y"
-            value: root.liftBy
-        }
-        ParallelAnimation {
-            Anim {
-                target: lineSlot
+                target: slotItem
                 property: "opacity"
                 to: 1
                 type: Anim.DefaultEffects
             }
+        }
+
+        ParallelAnimation {
+            id: leave
+
             Anim {
-                target: lift
-                property: "y"
-                to: 0
+                target: slotItem
+                property: "rise"
+                to: -root.liftBy * 1.6
                 type: Anim.DefaultSpatial
+            }
+            Anim {
+                target: slotItem
+                property: "opacity"
+                to: 0
+                type: Anim.FastEffects
             }
         }
     }
@@ -108,22 +144,16 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            LyricsSweep {
-                id: lineSlot
+            Slot {
+                front: root.aFront
+                line: root.lineA >= 0 ? (Lyrics.lines[root.lineA] ?? null) : null
+                lineIndex: root.lineA
+            }
 
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.singing
-                line: root.shown
-                lineIndex: root.shownLine
-                time: root.position
-                current: true
-                fontBuilder: Tokens.font.title.builders.large.weight(Font.DemiBold)
-
-                transform: Translate {
-                    id: lift
-                }
+            Slot {
+                front: !root.aFront
+                line: root.lineB >= 0 ? (Lyrics.lines[root.lineB] ?? null) : null
+                lineIndex: root.lineB
             }
 
             // Everything that isn't a line being sung: what is playing, and why there is no line for it yet

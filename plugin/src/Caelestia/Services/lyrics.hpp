@@ -30,6 +30,14 @@ struct LyricLine {
     // list is the signal to light the line whole rather than sweep it, because a sweep is a
     // claim about where in the line the voice is and nothing else here can support one.
     QList<LyricWord> words;
+    // NOTE(fork): background vocals sung over this line (an echo, a second voice), timed by the
+    // word like the lead; empty when the source had none. Drawn smaller, under the lead
+    QList<LyricWord> background;
+    // NOTE(fork): when the line stops being sung, if the source said; 0 when it didn't
+    qreal end = 0.0;
+    // NOTE(fork): a pause between lines (an intro, a solo, a break) rather than a line, running
+    // from `time` to `end`. Shown as dots that fill over the pause, the way Spicy Lyrics shows one
+    bool interlude = false;
 };
 
 class Lyrics : public QObject {
@@ -83,6 +91,14 @@ public:
     [[nodiscard]] Q_INVOKABLE qreal timeForIndex(int index) const;
     // How far through one word the singing is, 0 to 1, with the per-track offset applied.
     [[nodiscard]] Q_INVOKABLE qreal wordProgress(int line, int word, qreal time) const;
+    // The same, for a word of the line's background vocals
+    [[nodiscard]] Q_INVOKABLE qreal backgroundProgress(int line, int word, qreal time) const;
+    // How far through a pause (an interlude line) playback is, 0 to 1
+    [[nodiscard]] Q_INVOKABLE qreal interludeProgress(int line, qreal time) const;
+    // NOTE(fork): asks an MPRIS player (by its D-Bus name) where it really is in the track, and
+    // answers with positionRead. Quickshell's own position is counted from the last play, pause or
+    // seek rather than read, so it drifts from the audio; the lyrics clock checks it against this
+    Q_INVOKABLE void readPosition(const QString& busName);
     Q_INVOKABLE void setTrack(const QString& artist, const QString& title, const QString& album = {},
         qreal duration = 0.0, const QString& spotifyId = {});
     Q_INVOKABLE void clearTrack();
@@ -103,6 +119,7 @@ signals:
     void offsetChanged();
     void trackChanged();
     void spicyStatusChanged();
+    void positionRead(const QString& busName, qreal seconds);
 
 private:
     void setSpicyStatus(const QString& status, const QString& message = {});
@@ -191,6 +208,10 @@ private:
     bool m_wordTimed = false;
 
     int m_currentRequestId = 0;
+    // Whether this load has already asked Spicy a second time (see trySpicy)
+    bool m_spicyRetried = false;
+    // Counts loads of a track: a request id also moves on when the fallback picks its candidate
+    int m_loadGeneration = 0;
     QHash<int, QList<QPointer<QNetworkReply>>> m_pendingReplies;
 
     QJsonObject m_lyricsMap;

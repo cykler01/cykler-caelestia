@@ -120,9 +120,25 @@ WidgetCard {
             interactive: false
             spacing: Tokens.spacing.small
             model: Lyrics.lines
+            // NOTE(fork): half a view of room above the first line and below the last, so they can be
+            // centred like any other: without it the first lines of a song sat at the top while the mark
+            // for the sung line pointed at whatever happened to be in the middle
+            header: Item {
+                width: 1
+                height: lines.height / 2
+            }
+            footer: Item {
+                width: 1
+                height: lines.height / 2
+            }
+
+            readonly property LyricGlide glide: LyricGlide {
+                view: lines
+            }
 
             currentIndex: lyrics.currentLine
-            highlightRangeMode: ListView.ApplyRange
+            // NOTE(fork): the view is moved on by LyricGlide, in a staggered wave
+            highlightRangeMode: ListView.NoHighlightRange
             highlightMoveDuration: Tokens.anim.durations.large
             highlightMoveVelocity: -1
             preferredHighlightBegin: (height - (currentItem?.implicitHeight ?? 0)) / 2
