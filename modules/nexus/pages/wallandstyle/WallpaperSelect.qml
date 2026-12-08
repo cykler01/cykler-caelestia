@@ -47,7 +47,7 @@ PageBase {
 
                     title: Tr.tr("Select a wallpaper")
                     filterLabel: Tr.tr("Images & videos")
-                    filters: Images.validImageExtensions.concat(["mp4", "webm", "mkv", "mov"])
+                    filters: Images.validImageExtensions.concat(WallpaperModes.videoExtensions)
                     onAccepted: path => {
                         Wallpapers.setWallpaper(path);
                         root.nState.closeSubPage();
@@ -120,6 +120,8 @@ PageBase {
         }
 
         StepperRow {
+            last: true
+            enabled: PersistentState.wallpaperPlaying
             label: Tr.tr("Playback speed")
             subtext: Tr.tr("Video wallpaper speed multiplier (0.25x - 2.0x)")
             value: PersistentState.wallpaperSpeed
@@ -129,15 +131,6 @@ PageBase {
             onMoved: v => PersistentState.wallpaperSpeed = v
         }
 
-        ComboBoxRow {
-            last: true
-            label: Tr.tr("Wallpaper colour mode")
-            subtext: Tr.tr("Override smart scheme detection for the current wallpaper (auto, dark, light)")
-            value: WallpaperModes.modeFor(Wallpapers.actualCurrent)
-            suggestions: ["auto", "dark", "light"]
-            onValueEdited: v => WallpaperModes.setMode(Wallpapers.actualCurrent, v)
-            onEditingFinished: v => WallpaperModes.setMode(Wallpapers.actualCurrent, v)
-        }
 
         WallItem {
             Layout.topMargin: Tokens.spacing.medium

@@ -96,6 +96,15 @@ fi
 WALL=""
 if [[ -r "$STATE/wallpaper/path.txt" ]]; then
     WALL=$(< "$STATE/wallpaper/path.txt")
+
+if [[ "$WALL" =~ \.(mp4|webm|mkv|mov|m4v|avi)$ ]]; then
+    FRAME="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/wallpaper/video-frame.jpg"
+    if [[ -r "$FRAME" ]]; then
+        WALL="$FRAME"
+    else
+        WALL=""
+    fi
+fi
 elif command -v qs >/dev/null; then
     WALL=$(qs -c caelestia ipc call wallpaper get 2>/dev/null | tr -d '\r' || true)
 fi

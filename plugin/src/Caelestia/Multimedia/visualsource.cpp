@@ -1,5 +1,7 @@
 #include "visualsource.hpp"
 
+#include <algorithm>
+
 #include <qcoreevent.h>
 #include <qmimedatabase.h>
 #include <qquickwindow.h>
@@ -95,7 +97,7 @@ qreal VisualSource::playbackRate() const {
 }
 
 void VisualSource::setPlaybackRate(qreal playbackRate) {
-    const qreal clamped = std::clamp(playbackRate, 0.25, 4.0);
+    const qreal clamped = std::clamp(playbackRate, 0.25, 2.0);
     if (qFuzzyCompare(m_playbackRate, clamped))
         return;
 
