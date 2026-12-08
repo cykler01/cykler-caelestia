@@ -30,6 +30,28 @@ Item {
     property string editingId: ""
     // The task whose deadline/reminder editor is open, or "" for none
     property string schedulingId: ""
+
+    // NOTE(fork): rows only glide and grow for something done to the list itself: a task added,
+    // ticked, removed, renamed or scheduled. A row changing size because the list did (the sidebar
+    // opening at a new width rewraps a long task) is placed at once. Animated, the row's background
+    // grew slowly while its text was already full height, and a long task's later lines were
+    // drawn over the task below until it caught up
+    property bool animateRows
+
+    function rowsChanging(): void {
+        root.animateRows = true;
+        rowsSettle.restart();
+    }
+
+    onEditingIdChanged: root.rowsChanging()
+    onSchedulingIdChanged: root.rowsChanging()
+
+    Timer {
+        id: rowsSettle
+
+        interval: 700
+        onTriggered: root.animateRows = false
+    }
     property bool addingList: false
 
     readonly property var currentTasks: {
@@ -344,11 +366,21 @@ Item {
                 property real total
 
                 function relayout(): void {
+                    // NOTE(fork): measured afresh from the rows themselves, not only from the heights
+                    // they last reported: a long task that wrapped after it reported (the sidebar
+                    // settling its width as it opens) kept its one-line height, and the task under it
+                    // was drawn over its second and later lines
+                    const live = {};
+                    for (let i = 0; i < taskRepeater.count; i++) {
+                        const it = taskRepeater.itemAt(i);
+                        if (it?.modelData)
+                            live[it.modelData.id] = it.implicitHeight;
+                    }
                     const o = {};
                     let y = 0;
                     for (const t of root.currentTasks) {
                         o[t.id] = y;
-                        y += (taskList.heights[t.id] ?? 0) + taskList.spacing;
+                        y += (live[t.id] ?? taskList.heights[t.id] ?? 0) + taskList.spacing;
                     }
                     taskList.offsets = o;
                     taskList.total = Math.max(0, y - taskList.spacing);
@@ -365,6 +397,7 @@ Item {
 
                 Connections {
                     function onCurrentTasksChanged(): void {
+                        root.rowsChanging();
                         taskList.relayout();
                     }
 
@@ -374,6 +407,9 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 implicitHeight: taskList.total
+                // A new width rewraps the tasks, so they are placed again once it has settled
+                onWidthChanged: Qt.callLater(taskList.relayout)
+                onVisibleChanged: Qt.callLater(taskList.relayout)
 
                 // A deleted task just disappears; the others glide into its old spot
                 //
@@ -415,10 +451,13 @@ Item {
                             taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight);
                             Qt.callLater(() => rowBg.placed = true);
                         }
-                        onImplicitHeightChanged: taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight)
+                        onImplicitHeightChanged: {
+                            taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight);
+                            Qt.callLater(taskList.relayout);
+                        }
 
                         Behavior on y {
-                            enabled: rowBg.placed
+                            enabled: rowBg.placed && root.animateRows
 
                             Anim {
                                 type: Anim.DefaultSpatial
@@ -444,6 +483,7 @@ Item {
                         // than snapping to its new height; the "move" transition above then
                         // carries the rows below it along smoothly too
                         Behavior on implicitHeight {
+                            enabled: root.animateRows
                             Anim {
                                 type: Anim.DefaultSpatial
                             }
