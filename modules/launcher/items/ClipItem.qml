@@ -64,7 +64,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: root.hasThumbnail ? Math.round(height * 1.45) : 0
             height: parent.height
-            radius: Tokens.rounding.normal
+            radius: Tokens.rounding.medium
             color: Colours.palette.m3surfaceContainerHigh
             clip: true
 
