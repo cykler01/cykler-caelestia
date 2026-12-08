@@ -35,18 +35,27 @@ WidgetCard {
     property bool editing
     property bool hovered
 
-    function startEditing(): void {
+    // `at` is where the note was clicked, in scene coordinates, so the caret lands under the pointer
+    // rather than at the end of the note
+    function startEditing(at: point): void {
         // A preview is not editable. It reads the same note file as the real card, so typing into a
         // tile in the Add-widget grid would save over the note actually on the desktop
         if (sticky.preview)
             return;
 
+        const caretFor = editor => {
+            const p = editor.mapFromItem(null, at.x, at.y);
+            return Math.max(0, Math.min(editor.text.length, editor.positionAt(p.x, p.y)));
+        };
+
         if (sticky.headline) {
             headInput.text = sticky.headText;
             restInput.text = sticky.restText;
             sticky.editing = true;
-            headInput.forceActiveFocus();
-            headInput.cursorPosition = headInput.text.length;
+            // A click below the headline's line lands in the rest of the note
+            const editor = restFlick.mapFromItem(null, at.x, at.y).y >= 0 ? restInput : headInput;
+            editor.forceActiveFocus();
+            editor.cursorPosition = caretFor(editor);
             return;
         }
 
@@ -54,8 +63,7 @@ WidgetCard {
         editor.text = sticky.note;
         sticky.editing = true;
         editor.forceActiveFocus();
-        if (sticky.lined)
-            editor.cursorPosition = editor.text.length;
+        editor.cursorPosition = sticky.body === "" ? editor.text.length : caretFor(editor);
     }
 
     // What is in the editor right now, put back together into the one note the file holds
@@ -180,7 +188,7 @@ WidgetCard {
             // could never be opened to type in. Disabled while typing so clicks place the caret
             TapHandler {
                 enabled: !sticky.editing
-                onTapped: sticky.startEditing()
+                onTapped: point => sticky.startEditing(point.scenePosition)
             }
 
             StyledText {
@@ -189,7 +197,7 @@ WidgetCard {
                 width: noteFlick.width
                 visible: !sticky.editing
                 text: sticky.body !== "" ? sticky.note : Tr.tr("Click to write a note")
-                color: sticky.body !== "" ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                color: sticky.body !== "" ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.medium
                 wrapMode: Text.Wrap
             }
@@ -268,7 +276,7 @@ WidgetCard {
 
             TapHandler {
                 enabled: !sticky.editing
-                onTapped: sticky.startEditing()
+                onTapped: point => sticky.startEditing(point.scenePosition)
             }
 
             // Ruled past the end of the writing, down to the bottom of the page, and scrolling with it
@@ -336,7 +344,7 @@ WidgetCard {
                 width: linedInput.width
                 visible: sticky.body === "" && !sticky.editing
                 text: Tr.tr("Click to write a note")
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
@@ -385,7 +393,7 @@ WidgetCard {
                     minimumPointSize: Tokens.font.title.medium.pointSize
                     textFormat: Text.PlainText
                     text: sticky.body !== "" ? sticky.headText : Tr.tr("Click to write a note")
-                    color: sticky.body !== "" ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                    color: sticky.body !== "" ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                     font: sticky.body !== "" ? Tokens.font.headline.small : Tokens.font.body.medium
                 }
 
@@ -494,7 +502,7 @@ WidgetCard {
 
         TapHandler {
             enabled: !sticky.editing
-            onTapped: sticky.startEditing()
+            onTapped: point => sticky.startEditing(point.scenePosition)
         }
 
         HoverHandler {

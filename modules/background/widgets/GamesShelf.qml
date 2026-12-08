@@ -69,7 +69,7 @@ Item {
 
             StyledText {
                 text: root.shown ? GameLibrary.lastPlayedText(root.shown.lastPlayed) : ""
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }

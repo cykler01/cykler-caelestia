@@ -99,6 +99,12 @@ StyledWindow {
         if (focusGrab.active || panels.popouts.isDetached)
             return 0;
 
+        // NOTE(fork): the desk editor's own controls sit near the edges of an empty workspace (its
+        // toolbar right down at the bottom on the Dashboard page), and this band took every click
+        // meant for them
+        if (screenState.deskEdit)
+            return 0;
+
         if (specialWs || monitor?.activeWorkspace?.toplevels.values.length > 0)
             return 0;
 
@@ -189,6 +195,10 @@ StyledWindow {
         active: {
             const s = root.screenState;
             const conf = root.contentItem.Config;
+            // NOTE(fork): the desktop editor holds panels open to show their settings working
+            // (DeskEditor.qml); clicking in its drawer must not put them away
+            if (s.deskEdit)
+                return false;
             if ((s.launcher && conf.launcher.enabled) || (s.session && conf.session.enabled) || (s.sidebar && conf.sidebar.enabled))
                 return true;
             if (!conf.dashboard.showOnHover && s.dashboard && conf.dashboard.enabled)

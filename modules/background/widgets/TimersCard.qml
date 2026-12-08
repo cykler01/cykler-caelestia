@@ -82,7 +82,7 @@ WidgetCard {
                                 return Tr.tr("Paused");
                             return Tr.tr("Timer");
                         }
-                        color: CountdownTimer.finished ? Colours.palette.m3error : Colours.palette.m3outline
+                        color: CountdownTimer.finished ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
                 }
@@ -159,7 +159,7 @@ WidgetCard {
                     MaterialIcon {
                         text: "timer"
                         fill: Stopwatch.running ? 1 : 0
-                        color: Stopwatch.running ? Colours.palette.m3primary : Colours.palette.m3outline
+                        color: Stopwatch.running ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -178,7 +178,7 @@ WidgetCard {
                     fontSizeMode: Text.HorizontalFit
                     minimumPointSize: Tokens.font.label.small.pointSize
                     text: PowerSaving.animations ? Stopwatch.display : Stopwatch.shortDisplay
-                    color: Stopwatch.running ? Colours.palette.m3onSurface : Stopwatch.active ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+                    color: Stopwatch.running ? Colours.palette.m3onSurface : Stopwatch.active ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.clock.size(Math.round(Tokens.font.headline.medium.pointSize * 1.3)).weight(Font.DemiBold).build()
                 }
 
@@ -240,7 +240,7 @@ WidgetCard {
 
                             StyledText {
                                 text: Tr.tr("Lap %1").arg(lapRow.modelData.index)
-                                color: Colours.palette.m3outline
+                                color: Colours.palette.m3onSurfaceVariant
                                 font: Tokens.font.label.small
                             }
 
@@ -259,7 +259,7 @@ WidgetCard {
                     anchors.centerIn: parent
                     visible: Stopwatch.laps.length === 0
                     text: Tr.tr("No laps yet")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -287,7 +287,7 @@ WidgetCard {
                     anchors.centerIn: parent
                     text: !root.alarm ? "alarm_add" : Alarms.ringing ? "alarm_on" : root.alarm.enabled ? "alarm" : "alarm_off"
                     fill: root.alarm?.enabled ? 1 : 0
-                    color: Alarms.ringing ? Colours.palette.m3onErrorContainer : root.alarm?.enabled ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3outline
+                    color: Alarms.ringing ? Colours.palette.m3onErrorContainer : root.alarm?.enabled ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurfaceVariant
                     fontStyle: Tokens.font.icon.large
                 }
             }
@@ -301,7 +301,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: root.alarm ? Alarms.timeText(root.alarm) : Tr.tr("No alarms")
-                    color: root.alarm?.enabled || !root.alarm ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                    color: root.alarm?.enabled || !root.alarm ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                     font: root.alarm ? Tokens.font.clock.size(Tokens.font.headline.medium.pointSize).weight(Font.DemiBold).build() : Tokens.font.title.medium
                 }
 

@@ -37,12 +37,15 @@ Item {
         const listId = root.selectedListId;
         const tasks = Todo.tasks.filter(t => t.listId === listId);
         // Not done first (soonest deadline first, then no deadline), done tasks last
+        // NOTE(fork): anything else equal keeps the order the tasks were added in. The engine's
+        // sort doesn't keep equal items in place, so ticking one task off reshuffled the rest
+        const order = new Map(tasks.map((t, i) => [t.id, i]));
         return tasks.slice().sort((a, b) => {
             if (a.done !== b.done)
                 return a.done ? 1 : -1;
             if (!a.deadline !== !b.deadline)
                 return a.deadline ? -1 : 1;
-            return a.deadline.localeCompare(b.deadline);
+            return a.deadline.localeCompare(b.deadline) || order.get(a.id) - order.get(b.id);
         });
     }
 
@@ -323,31 +326,60 @@ Item {
                 color: Colours.palette.m3outline
             }
 
-            // A plain Column (not a Layout) so completing a task can glide to its new spot at the
-            // bottom instead of snapping there
-            Column {
+            // NOTE(fork): each row places itself from where it is in the list and glides there, so
+            // completing a task carries it to its spot at the bottom. This was a Column, but the
+            // keyed model below moves rows rather than rebuilding them, and a Column keeps rows in
+            // the order they were made, not the list's: ticking one off shuffled the rest
+            Item {
                 id: taskList
+
+                readonly property real spacing: Tokens.spacing.extraSmall
+
+                // Where each row goes, by task id: the rows before it in the list's own order,
+                // stacked. Worked out here in one go from `currentTasks` and the heights the rows
+                // report, rather than by each row looking up the ones above it, which during a move
+                // could find the wrong row and leave rows overlapping or gapped
+                property var heights: ({})
+                property var offsets: ({})
+                property real total
+
+                function relayout(): void {
+                    const o = {};
+                    let y = 0;
+                    for (const t of root.currentTasks) {
+                        o[t.id] = y;
+                        y += (taskList.heights[t.id] ?? 0) + taskList.spacing;
+                    }
+                    taskList.offsets = o;
+                    taskList.total = Math.max(0, y - taskList.spacing);
+                }
+
+                function setHeight(id: string, h: real): void {
+                    if (taskList.heights[id] === h)
+                        return;
+                    const next = Object.assign({}, taskList.heights);
+                    next[id] = h;
+                    taskList.heights = next;
+                    taskList.relayout();
+                }
+
+                Connections {
+                    function onCurrentTasksChanged(): void {
+                        taskList.relayout();
+                    }
+
+                    target: root
+                }
 
                 anchors.left: parent.left
                 anchors.right: parent.right
-                spacing: Tokens.spacing.extraSmall
+                implicitHeight: taskList.total
 
-                move: Transition {
-                    Anim {
-                        properties: "y"
-                        type: Anim.DefaultSpatial
-                    }
-                }
-
-                // Positioners have no "remove" transition of their own (only add/move/populate),
-                // so a deleted task just disappears; the others glide into its old spot via "move"
+                // A deleted task just disappears; the others glide into its old spot
                 //
-                // NOTE(fork): a row's fade-in is the row's own animation, not an `add` transition
-                // here. The positioner cancels a running add transition when the list changes
-                // again under it, and a cancelled transition leaves the properties it was driving
-                // wherever they had got to - so a row caught mid-fade stayed parked at half
-                // opacity, looking greyed out, with nothing to ever put it back. A value source on
-                // the delegate always lands on its end value instead
+                // NOTE(fork): a row's fade-in is the row's own animation. It was an `add` transition
+                // on the old Column, which cancelled it when the list changed again under it and
+                // left the row parked at half opacity; a value source always lands on its end value
 
                 Repeater {
                     id: taskRepeater
@@ -372,8 +404,26 @@ Item {
                         readonly property bool isFirst: index === 0
                         readonly property bool isLast: index === taskRepeater.count - 1
 
+                        // Glides only once it has been placed, so rows don't fly in from the top
+                        property bool placed
+
+                        y: taskList.offsets[rowBg.modelData.id] ?? 0
                         width: taskList.width
+                        height: implicitHeight
                         implicitHeight: row.implicitHeight + Tokens.padding.medium * 2
+                        Component.onCompleted: {
+                            taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight);
+                            Qt.callLater(() => rowBg.placed = true);
+                        }
+                        onImplicitHeightChanged: taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight)
+
+                        Behavior on y {
+                            enabled: rowBg.placed
+
+                            Anim {
+                                type: Anim.DefaultSpatial
+                            }
+                        }
                         color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
                         clip: true
                         // Without this the translucent fill blends twice (itself over whatever's
@@ -382,7 +432,7 @@ Item {
                         // list changed again - see ContentWindow.qml for the same fix elsewhere
                         layer.enabled: true
 
-                        // The row fades itself in (see the positioner's note above): a value source
+                        // The row fades itself in rather than the list fading it: a value source
                         // runs to its end whatever the list does meanwhile
                         Anim on opacity {
                             from: 0

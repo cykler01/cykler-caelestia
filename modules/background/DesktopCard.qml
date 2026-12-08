@@ -31,7 +31,14 @@ Item {
     readonly property bool material: root.surface === "material"
     readonly property bool pureBlur: root.surface === "blur"
 
-    property real plateOpacity: root.material ? 1 : root.frosted ? Math.max(GlobalConfig.background.desktopWidgets.opacity, 0.55) : root.pureBlur ? GlobalConfig.background.desktopWidgets.opacity * 0.3 : GlobalConfig.background.desktopWidgets.opacity
+    // How badly the wallpaper fights the text: light text over a bright wallpaper (or dark over a dark
+    // one) reads as 1, a wallpaper that already contrasts with the scheme as 0. Below a third it is fine
+    readonly property real clash: Math.max(0, ((Colours.light ? 1 - Colours.wallLuminance : Colours.wallLuminance) - 0.35) / 0.65)
+    // The least plate a card keeps for its text to stay readable over that wallpaper. Only lifts a
+    // plate that is there at all: an opacity of 0 is asking for bare content and still gets it
+    readonly property real legibleFloor: root.clash * (root.pureBlur ? 0.55 : 0.8)
+    readonly property real stylePlate: root.material ? 1 : root.frosted ? Math.max(GlobalConfig.background.desktopWidgets.opacity, 0.55) : root.pureBlur ? GlobalConfig.background.desktopWidgets.opacity * 0.3 : GlobalConfig.background.desktopWidgets.opacity
+    property real plateOpacity: root.stylePlate > 0 ? Math.max(root.stylePlate, root.legibleFloor) : 0
     // At 0 the card is its bare content on the wallpaper: the plate, its tint and hairline, the blur
     // behind it and the shadow under it all go away, and only what the widget draws itself is left
     readonly property bool plateVisible: root.plateOpacity > 0
@@ -158,6 +165,9 @@ Item {
 
         anchors.fill: parent
         anchors.margins: root.padding
+        // NOTE(fork): a card squeezed smaller than its content (resized by hand) cuts it off at its
+        // padding rather than spilling over the next card
+        clip: root.height < root.implicitHeight - 1
         spacing: Tokens.spacing.medium
 
         RowLayout {
@@ -176,7 +186,9 @@ Item {
                 Layout.minimumWidth: 0
                 elide: Text.ElideRight
                 text: root.title.toUpperCase()
-                color: Colours.palette.m3onSurfaceVariant
+                // The muted variant washes out against a busy or clashing wallpaper, so the header
+                // steps up to the full text colour once the wallpaper starts to fight it
+                color: root.clash > 0.3 ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.builders.small.letterSpacing(1.5).weight(Font.DemiBold).build()
             }
         }

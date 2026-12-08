@@ -33,7 +33,7 @@ WidgetCard {
         Layout.fillWidth: true
         visible: !CalendarEvents.ready
         wrapMode: Text.Wrap
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
         text: {
             if (!CalendarEvents.available)

@@ -24,12 +24,23 @@ Item {
     // Whether the desktop is actually uncovered. Holding a card to rearrange is only offered then:
     // with windows over it there is no desktop to press on, and the cards are faded out anyway
     property bool deskClear: true
+    // NOTE(fork): the desktop is inside the desktop editor's card (see DeskEditor.qml). The editor's
+    // toolbar does what the floating Add/Done pills do, so those stay away, and the picker is shown in
+    // the editor's drawer rather than over a desktop drawn at a fraction of its size
+    property bool framed
+    property Item pickerHost: null
 
     // NOTE(fork): the surfaces a card can wear, in the order the palette button on its handle cycles
     // them (see modules/background/DesktopCard.qml for what each one draws)
     readonly property var surfaceStyles: ["glass", "blur", "frosted", "material"]
 
-    readonly property bool editMode: (screenState?.widgetEdit ?? false)
+    // NOTE(fork): set by the desk editor while one of its panel pages (dashboard, utilities, ...) is
+    // up: the cards are left as they are, neither rearranged nor pressed, so nothing is changed on
+    // the desktop by clicking about under the panel being customised
+    property bool editPaused
+    readonly property bool editMode: (screenState?.widgetEdit ?? false) && !editPaused
+
+    enabled: !editPaused
     // The cards take the hold themselves while the layout is settled; once rearranging, the drag
     // handles are over them and holding one means dragging it
     readonly property bool holdToRearrange: !root.editMode && root.deskClear
@@ -71,15 +82,23 @@ Item {
     readonly property int gridRows: Math.floor(height / WidgetGrid.unit)
     // Every node's enabled/col/row is read here so the layout is worked out again whenever one changes
     readonly property var placements: {
+        // NOTE(fork): held still while a change made of several writes goes in (see endResize), so
+        // the cards don't jump through the half-written layouts in between
+        if (root.layoutFrozen)
+            return root.frozenPlacements;
         const entries = widgetConfig.entries.values;
         for (const e of entries)
-            void [e.enabled, e.col, e.row, e.right, e.type];
+            void [e.enabled, e.col, e.row, e.right, e.type, e.w, e.h];
         // The variant decides how many squares the card takes. The heights go in alongside the entries rather than
         // into copies of them: entries.values hands out the config nodes themselves, and copying those into plain
         // objects loses every property the layout needs
-        const heights = entries.map(e => WidgetCatalog.heightFor(e.id, e.type));
-        const widths = entries.map(e => WidgetCatalog.widthFor(e.id, e.type));
-        return WidgetGrid.place(entries, gridCols, gridRows, widgetConfig.columns, widgetConfig.position, heights, widths);
+        // NOTE(fork): a card resized by hand takes its own size instead (see resizeCorner)
+        const heights = entries.map(e => WidgetCatalog.entryHeight(e.id, e.type, e.h));
+        const widths = entries.map(e => WidgetCatalog.entryWidth(e.id, e.type, e.w));
+        const out = WidgetGrid.place(entries, gridCols, gridRows, widgetConfig.columns, widgetConfig.position, heights, widths);
+        // A resized card is held to exactly its size, rather than growing to whatever its content asks
+        out.forEach((p, i) => p.sized = entries[i].w > 0 || entries[i].h > 0);
+        return out;
     }
 
     // The cards on screen, in entry order. Derived rather than kept in step by hand: adding, removing or turning
@@ -105,6 +124,10 @@ Item {
     readonly property bool snowPaused: editMode || heldIndex >= 0
 
     function slotFor(index: int): var {
+        if (index === resizingIndex && resizeRect && placements[index])
+            return Object.assign({}, placements[index], resizeRect, {
+                sized: true
+            });
         return placements[index] ?? ({
                 col: 0,
                 row: 0,
@@ -168,6 +191,12 @@ Item {
         if (!valid)
             return;
 
+        pinAll(index, col, row);
+    }
+
+    // Writes where every card is now into its entry, so nothing shifts once the layout stops flowing
+    // into place; the card at `index`, if any, goes to (col, row) instead
+    function pinAll(index: int, col: int, row: int): void {
         const cells = placements.map(p => ({
                     index: p.index,
                     enabled: p.enabled,
@@ -192,6 +221,164 @@ Item {
             entry.row = cell.row;
             entry.right = anchor.right;
         });
+    }
+
+    // NOTE(fork): dragging a card's corner to resize it, stretching or squeezing it from its style's
+    // own size within bounds (WidgetCatalog.boundsFor). The size is only a preview while the corner is
+    // held (slotFor hands it to the card and its handle) and is written on release: writing as it went
+    // rebuilt the handles, and the corner being dragged with them, after the first cell. A size that
+    // would run into another card or off the grid is skipped rather than shoving the rest about
+    property int resizingIndex: -1
+    property var resizeRect: null
+    property bool layoutFrozen
+    property var frozenPlacements: []
+
+    // The cards' real heights, which can be more than their cells when content asks for it, so the
+    // handles (and the corners on them) cover the card that is actually there
+    property var cardHeights: ({})
+
+    function reportHeight(index: int, h: real): void {
+        if (index < 0 || cardHeights[index] === h)
+            return;
+        const next = Object.assign({}, cardHeights);
+        next[index] = h;
+        cardHeights = next;
+    }
+
+    function beginResize(index: int): void {
+        const p = placementOf(index);
+        if (!p)
+            return;
+        resizingIndex = index;
+        resizeRect = {
+            col: p.col,
+            row: p.row,
+            w: p.w,
+            h: p.h
+        };
+    }
+
+    // sx/sy: which corner, -1 for left/top and 1 for right/bottom. px/py: the pointer, on this item
+    function resizeCorner(index: int, sx: int, sy: int, px: real, py: real): void {
+        const p = placementOf(index);
+        if (!p || resizingIndex !== index)
+            return;
+        const b = WidgetCatalog.boundsFor(p.id, p.type);
+        let left = p.col;
+        let right = p.col + p.w;
+        let top = p.row;
+        let bottom = p.row + p.h;
+        const cx = Math.round(px / WidgetGrid.unit);
+        const cy = Math.round(py / WidgetGrid.unit);
+        if (sx > 0)
+            right = Math.max(left + b.minW, Math.min(left + b.maxW, gridCols, cx));
+        else
+            left = Math.min(right - b.minW, Math.max(right - b.maxW, 0, cx));
+        if (sy > 0)
+            bottom = Math.max(top + b.minH, Math.min(top + b.maxH, gridRows, cy));
+        else
+            top = Math.min(bottom - b.minH, Math.max(bottom - b.maxH, 0, cy));
+
+        const next = {
+            col: left,
+            row: top,
+            w: right - left,
+            h: bottom - top
+        };
+        const cur = resizeRect;
+        if (cur && cur.col === next.col && cur.row === next.row && cur.w === next.w && cur.h === next.h)
+            return;
+        if (WidgetGrid.collides(placements, index, next.col, next.row, next.w, next.h))
+            return;
+        resizeRect = next;
+    }
+
+    function endResize(): void {
+        const index = resizingIndex;
+        const r = resizeRect;
+        const p = placementOf(index);
+        const entry = widgetConfig.entries.at(index);
+        if (p && r && entry && !(r.col === p.col && r.row === p.row && r.w === p.w && r.h === p.h)) {
+            // All of it goes in as one: the layout is held as it is until every write is done, and
+            // the card keeps showing its new size until the layout has it too
+            frozenPlacements = placements;
+            layoutFrozen = true;
+            // Everything else stays where it is, so nothing flowing re-flows round the new size
+            pinAll(index, r.col, r.row);
+            const anchor = WidgetGrid.anchor(r.col, r.w, gridCols);
+            entry.col = anchor.col;
+            entry.right = anchor.right;
+            entry.row = r.row;
+            const own = r.w === WidgetCatalog.widthFor(p.id, p.type) && r.h === WidgetCatalog.heightFor(p.id, p.type);
+            entry.w = own ? 0 : r.w;
+            entry.h = own ? 0 : r.h;
+            layoutFrozen = false;
+        }
+        resizingIndex = -1;
+        resizeRect = null;
+    }
+
+    // NOTE(fork): a widget being dragged in from the picker (AddWidgetSheet, in the desk editor). Its
+    // footprint, while it is over the desktop; the landing spot the move drag uses shows where it
+    // would go. Positions come in scene coordinates, so the editor shrinking the desktop is allowed for
+    property var incoming: null
+
+    function dragIncoming(kind: string, type: string, scenePos: point): bool {
+        const p = root.mapFromItem(null, scenePos.x, scenePos.y);
+        if (p.x < 0 || p.y < 0 || p.x >= width || p.y >= height) {
+            cancelIncoming();
+            return false;
+        }
+
+        const w = Math.min(gridCols, WidgetCatalog.widthFor(kind, type));
+        const h = WidgetCatalog.heightFor(kind, type);
+        incoming = {
+            w,
+            h
+        };
+        dropCol = Math.max(0, Math.min(gridCols - w, Math.round(p.x / WidgetGrid.unit - w / 2)));
+        dropRow = Math.max(0, Math.min(gridRows - h, Math.round(p.y / WidgetGrid.unit - h / 2)));
+        dropValid = !WidgetGrid.collides(placements, -1, dropCol, dropRow, w, h);
+        dropShown = true;
+        return true;
+    }
+
+    // How far the desktop is drawn zoomed out right now (the desk editor shrinks it into a card)
+    function sceneZoom(): real {
+        const a = root.mapToItem(null, 0, 0);
+        const b = root.mapToItem(null, 100, 0);
+        return (b.x - a.x) / 100;
+    }
+
+    function cancelIncoming(): void {
+        if (incoming === null)
+            return;
+        incoming = null;
+        dropShown = false;
+    }
+
+    // Adds the widget where its landing spot is, if there is room there. Every card already out is
+    // pinned where it is first, so the new one going in doesn't push the rest about
+    function dropIncoming(kind: string, type: string): bool {
+        const w = incoming?.w ?? 0;
+        const col = dropCol;
+        const row = dropRow;
+        const ok = incoming !== null && dropShown && dropValid;
+        cancelIncoming();
+        if (!ok)
+            return false;
+
+        pinAll(-1, 0, 0);
+        const anchor = WidgetGrid.anchor(col, w, gridCols);
+        widgetConfig.entries.insert({
+            id: kind,
+            type: type,
+            enabled: true,
+            col: anchor.col,
+            row: row,
+            right: anchor.right
+        });
+        return true;
     }
 
     // NOTE(fork): which surface a card wears: its own if it has one, the desktop's default otherwise
@@ -495,7 +682,7 @@ Item {
     StyledRect {
         id: landing
 
-        readonly property var held: root.heldIndex >= 0 ? root.placementOf(root.heldIndex) : null
+        readonly property var held: root.heldIndex >= 0 ? root.placementOf(root.heldIndex) : root.incoming
 
         z: 2
         visible: held !== null
@@ -538,10 +725,11 @@ Item {
     }
 
     // A clear handle over each card, since the cards themselves are for reading rather than grabbing.
-    // Kept in the tree rather than built when the mode is entered, so the handles can fade in with the
-    // grid; while the mode is off they are disabled, and presses fall through to the cards below
+    // NOTE(fork): only built while rearranging (and while fading in and out with the grid). Kept in
+    // the tree all the time, every handle and its four resize corners was thrown away and built
+    // again whenever the layout was worked out afresh, a few times a second, for nothing on screen
     Repeater {
-        model: root.placements
+        model: reveal.progress > 0 ? root.placements : []
 
         Item {
             id: handle
@@ -556,6 +744,8 @@ Item {
             readonly property bool held: root.heldIndex === modelData.index
             // Moves exactly as the card under it does (see WidgetCard.qml), so the two stay one thing
             readonly property bool glides: root.editMode && root.liftedIndex !== modelData.index
+            // Eases with the card while a corner is dragged (see `sizing` in WidgetCard.qml)
+            readonly property bool sizing: root.resizingIndex === modelData.index
 
             enabled: root.editMode
             opacity: reveal.progress
@@ -563,17 +753,21 @@ Item {
             // Over the card being dragged, which lifts itself above the rest, so the cross stays in
             // sight on the card it belongs to rather than passing under it
             z: handle.held ? 5 : 3
-            x: handle.held ? root.pointer.x - root.grab.x : modelData.col * WidgetGrid.unit
-            y: handle.held ? root.pointer.y - root.grab.y : modelData.row * WidgetGrid.unit
-            width: modelData.w * WidgetGrid.unit - WidgetGrid.gap
-            height: modelData.h * WidgetGrid.unit - WidgetGrid.gap
+            // NOTE(fork): the size being dragged out while a corner is held, and the card's real
+            // height otherwise (see resizeCorner, reportHeight)
+            readonly property var slot: root.resizingIndex === modelData.index ? root.slotFor(modelData.index) : modelData
+
+            x: handle.held ? root.pointer.x - root.grab.x : slot.col * WidgetGrid.unit
+            y: handle.held ? root.pointer.y - root.grab.y : slot.row * WidgetGrid.unit
+            width: slot.w * WidgetGrid.unit - WidgetGrid.gap
+            height: root.resizingIndex === modelData.index ? slot.h * WidgetGrid.unit - WidgetGrid.gap : root.cardHeights[modelData.index] ?? slot.h * WidgetGrid.unit - WidgetGrid.gap
             scale: handle.held ? WidgetGrid.liftScale : 1
 
             Behavior on x {
                 enabled: handle.glides
 
                 Anim {
-                    type: Anim.DefaultSpatial
+                    type: handle.sizing ? Anim.FastSpatial : Anim.DefaultSpatial
                 }
             }
 
@@ -581,7 +775,23 @@ Item {
                 enabled: handle.glides
 
                 Anim {
-                    type: Anim.DefaultSpatial
+                    type: handle.sizing ? Anim.FastSpatial : Anim.DefaultSpatial
+                }
+            }
+
+            Behavior on width {
+                enabled: handle.sizing
+
+                Anim {
+                    type: Anim.FastSpatial
+                }
+            }
+
+            Behavior on height {
+                enabled: handle.sizing
+
+                Anim {
+                    type: Anim.FastSpatial
                 }
             }
 
@@ -610,6 +820,21 @@ Item {
                 onCanceled: root.endDrag()
             }
 
+            // NOTE(fork): a corner on each corner of the card, to drag to resize it (resizeCorner).
+            // Double-click one to put the style's own size back
+            Repeater {
+                model: [[-1, -1], [1, -1], [-1, 1], [1, 1]]
+
+                ResizeCorner {
+                    required property var modelData
+
+                    sx: modelData[0]
+                    sy: modelData[1]
+                    index: handle.modelData.index
+                    shown: !handle.held && reveal.progress > 0
+                }
+            }
+
             // NOTE(fork): what can be done to a card from the desktop itself, rather than going back
             // through the settings for it: take it off, and change which style of it is showing.
             // Declared after the press that fills the card so these are what the pointer hits, and
@@ -629,7 +854,7 @@ Item {
                 HandleButton {
                     icon: "close"
                     fill: Colours.palette.m3error
-                    onFill: Colours.palette.m3onError
+                    ink: Colours.palette.m3onError
                     onActivated: root.widgetConfig.entries.remove(handle.modelData.index)
                 }
 
@@ -637,7 +862,7 @@ Item {
                 HandleButton {
                     icon: "style"
                     fill: Colours.palette.m3secondaryContainer
-                    onFill: Colours.palette.m3onSecondaryContainer
+                    ink: Colours.palette.m3onSecondaryContainer
                     visible: WidgetCatalog.typesFor(handle.modelData.id).length > 1
                     onActivated: root.stylingIndex = handle.modelData.index
                 }
@@ -649,7 +874,7 @@ Item {
                 HandleButton {
                     icon: "palette"
                     fill: Colours.palette.m3tertiaryContainer
-                    onFill: Colours.palette.m3onTertiaryContainer
+                    ink: Colours.palette.m3onTertiaryContainer
                     visible: handle.modelData.w >= 3
                     onActivated: root.cycleSurfaceStyle(handle.modelData.index)
                 }
@@ -671,8 +896,8 @@ Item {
         // In and out with the grid, and dropping the last few pixels into place, so the mode reads as
         // one thing coming up rather than a jump plus two buttons arriving separately
         opacity: reveal.progress
-        visible: reveal.progress > 0
-        enabled: root.editMode
+        visible: reveal.progress > 0 && !root.framed
+        enabled: root.editMode && !root.framed
         transform: Translate {
             y: -editBar.dropIn * (1 - reveal.progress)
         }
@@ -687,7 +912,7 @@ Item {
             icon: "add"
             text: Tr.tr("Add widget")
             fill: Colours.palette.m3secondaryContainer
-            onFill: Colours.palette.m3onSecondaryContainer
+            ink: Colours.palette.m3onSecondaryContainer
             onActivated: root.addingWidget = true
         }
 
@@ -695,7 +920,7 @@ Item {
             icon: "check"
             text: Tr.tr("Done")
             fill: Colours.palette.m3primary
-            onFill: Colours.palette.m3onPrimary
+            ink: Colours.palette.m3onPrimary
             onActivated: root.screenState.widgetEdit = false
         }
     }
@@ -729,11 +954,14 @@ Item {
 
         readonly property var styling: root.stylingIndex >= 0 ? root.placementOf(root.stylingIndex) : null
 
+        parent: root.framed && root.pickerHost ? root.pickerHost : root
         anchors.fill: parent
         z: 6
         active: root.editMode && (root.addingWidget || root.stylingIndex >= 0)
 
         sourceComponent: AddWidgetSheet {
+            embedded: root.framed && root.pickerHost !== null
+            desk: root
             entryIndex: root.stylingIndex
             entryKind: picker.styling?.id ?? ""
             entryType: picker.styling?.type ?? ""
@@ -750,7 +978,7 @@ Item {
 
         required property string icon
         required property color fill
-        required property color onFill
+        required property color ink
 
         signal activated
 
@@ -764,13 +992,13 @@ Item {
 
             anchors.centerIn: parent
             text: button.icon
-            color: button.onFill
+            color: button.ink
             fontStyle: Tokens.font.icon.small
         }
 
         StateLayer {
             radius: button.radius
-            color: button.onFill
+            color: button.ink
             onClicked: button.activated()
         }
     }
@@ -781,7 +1009,7 @@ Item {
         required property string icon
         required property string text
         required property color fill
-        required property color onFill
+        required property color ink
 
         signal activated
 
@@ -798,21 +1026,87 @@ Item {
 
             MaterialIcon {
                 text: pill.icon
-                color: pill.onFill
+                color: pill.ink
                 fontStyle: Tokens.font.icon.small
             }
 
             StyledText {
                 text: pill.text
-                color: pill.onFill
+                color: pill.ink
                 font: Tokens.font.label.medium
             }
         }
 
         StateLayer {
             radius: parent.radius
-            color: pill.onFill
+            color: pill.ink
             onClicked: pill.activated()
+        }
+    }
+
+    // A corner bracket that resizes the card it sits on from that corner
+    component ResizeCorner: Item {
+        id: corner
+
+        property int sx
+        property int sy
+        property int index
+        property bool shown
+        readonly property bool active: cornerMouse.pressed || cornerMouse.containsMouse
+        readonly property real arm: 14
+        readonly property real thick: 4
+
+        x: sx < 0 ? -6 : (parent?.width ?? 0) - width + 6
+        y: sy < 0 ? -6 : (parent?.height ?? 0) - height + 6
+        z: 2
+        width: 26
+        height: 26
+        visible: shown
+        opacity: active ? 1 : 0.75
+
+        // The bracket: two short bars meeting in the corner
+        Rectangle {
+            x: corner.sx < 0 ? 4 : corner.width - 4 - corner.arm
+            y: corner.sy < 0 ? 4 : corner.height - 4 - corner.thick
+            width: corner.arm
+            height: corner.thick
+            radius: corner.thick / 2
+            color: corner.active ? Colours.palette.m3primary : Colours.palette.m3onSurface
+        }
+
+        Rectangle {
+            x: corner.sx < 0 ? 4 : corner.width - 4 - corner.thick
+            y: corner.sy < 0 ? 4 : corner.height - 4 - corner.arm
+            width: corner.thick
+            height: corner.arm
+            radius: corner.thick / 2
+            color: corner.active ? Colours.palette.m3primary : Colours.palette.m3onSurface
+        }
+
+        MouseArea {
+            id: cornerMouse
+
+            anchors.fill: parent
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: corner.sx === corner.sy ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+
+            onPressed: root.beginResize(corner.index)
+            onPositionChanged: mouse => {
+                if (!pressed)
+                    return;
+                const p = mapToItem(root, mouse.x, mouse.y);
+                root.resizeCorner(corner.index, corner.sx, corner.sy, p.x, p.y);
+            }
+            onReleased: root.endResize()
+            onCanceled: root.endResize()
+            onDoubleClicked: {
+                const entry = root.widgetConfig.entries.at(corner.index);
+                if (entry) {
+                    entry.w = 0;
+                    entry.h = 0;
+                }
+            }
         }
     }
 }

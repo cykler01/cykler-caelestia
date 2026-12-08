@@ -155,7 +155,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: phone.charging ? Tr.tr("Connected · charging") : Tr.tr("Connected")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -218,7 +218,7 @@ WidgetCard {
 
                 anchors.centerIn: parent
                 text: phone.awayName !== "" ? "mobile_off" : "add_to_home_screen"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
             }
         }
@@ -249,7 +249,7 @@ WidgetCard {
                         return Tr.tr("Turn on Send to phone in the utilities panel");
                     return phone.awayName !== "" ? Tr.tr("Out of reach") : Tr.tr("Pair one with the KDE Connect app");
                 }
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -273,7 +273,7 @@ WidgetCard {
 
                 anchors.centerIn: parent
                 text: !phone.device ? "mobile_off" : phone.charging ? "mobile_charge" : "smartphone"
-                color: phone.device ? phone.accent : Colours.palette.m3outline
+                color: phone.device ? phone.accent : Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
             }
         }
@@ -294,7 +294,7 @@ WidgetCard {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: phone.device ? (phone.charging ? Tr.tr("Charging") : Tr.tr("Connected")) : !KdeConnect.available ? Tr.tr("KDE Connect is off") : phone.awayName !== "" ? Tr.tr("Out of reach") : Tr.tr("Not paired")
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }

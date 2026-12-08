@@ -88,7 +88,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: row.modelData.data ? Tr.tr("resets in %1").arg(ClaudeLimits.untilLabel(row.modelData.data.resetsAt)) : Tr.tr("No reading")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
 
@@ -176,7 +176,7 @@ WidgetCard {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: ring.modelData.data ? Tr.tr("Resets %1").arg(ClaudeLimits.resetLabel(ring.modelData.data.resetsAt)) : Tr.tr("No reading")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -191,7 +191,7 @@ WidgetCard {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
         text: root.note
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 }

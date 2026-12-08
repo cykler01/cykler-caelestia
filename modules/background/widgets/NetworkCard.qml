@@ -193,7 +193,7 @@ WidgetCard {
                     return [Tr.tr("Wi-Fi"), net.band(net.accessPoint.frequency), net.accessPoint.isSecure ? Tr.tr("Secured") : Tr.tr("Open")].filter(s => s).join(" · ");
                 return Nmcli.wifiEnabled ? Tr.tr("Not connected") : Tr.tr("Wi-Fi is off");
             }
-            color: net.online ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+            color: net.online ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurfaceVariant
             font: Tokens.font.body.medium
         }
 
@@ -394,7 +394,7 @@ WidgetCard {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: fact.label
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
 

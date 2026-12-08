@@ -28,11 +28,19 @@ Item {
     id: root
 
     // Adding a widget (-1), or changing the style of the one already on the desktop at this entry
+    // NOTE(fork): the widget layer (DesktopWidgets.qml). In the desk editor a tile can be dragged out
+    // of the picker and dropped where it should go on the desktop
+    property Item desk: null
+    readonly property bool canDrag: root.embedded && root.desk !== null && !root.switching
+
     property int entryIndex: -1
     // While changing a style: the kind it is, and the style it is wearing now
     property string entryKind: ""
     property string entryType: ""
     readonly property bool switching: root.entryIndex >= 0
+    // NOTE(fork): shown as the desktop editor's drawer page rather than over the desktop: no dimmer,
+    // and the sheet fills the drawer instead of floating in the middle of the screen
+    property bool embedded
 
     // What the search field holds, matched against both the widget's name and the style's
     property string filter: ""
@@ -135,6 +143,7 @@ Item {
     // Dims the desktop behind the sheet, and takes a click outside it as "never mind"
     StyledRect {
         anchors.fill: parent
+        visible: !root.embedded
         color: Qt.alpha(Colours.palette.m3scrim, 0.5)
         opacity: reveal.progress
 
@@ -149,11 +158,11 @@ Item {
 
         anchors.centerIn: parent
         // Wide enough for a few cards side by side at their own size, and never wider than the
-        // desktop it is laid over
-        width: Math.min(Math.max(root.minTileWidth + Tokens.padding.large * 2, 1100), parent.width - Tokens.padding.extraExtraLarge * 2)
-        height: Math.min(header.implicitHeight + body.implicitHeight + Tokens.padding.large * 3, parent.height * 0.8)
+        // desktop it is laid over. Embedded, it is simply the drawer
+        width: root.embedded ? parent.width : Math.min(Math.max(root.minTileWidth + Tokens.padding.large * 2, 1100), parent.width - Tokens.padding.extraExtraLarge * 2)
+        height: root.embedded ? parent.height : Math.min(header.implicitHeight + body.implicitHeight + Tokens.padding.large * 3, parent.height * 0.8)
         radius: Tokens.rounding.extraLarge
-        color: Colours.palette.m3surfaceContainer
+        color: root.embedded ? "transparent" : Colours.palette.m3surfaceContainer
         // Up a touch small and a little below its place, settling as the dimmer comes in, so the
         // picker arrives as a surface over the desktop rather than as a frame that was always there
         opacity: reveal.progress
@@ -318,7 +327,6 @@ Item {
                                     kindIcon: section.modelData.kind.icon
                                     variant: modelData.id
                                     name: modelData.name
-                                    subtext: Tr.tr("%1 rows tall").arg(modelData.height)
                                     // Near enough the viewport to be worth building? Every term
                                     // here is a positioner's own assignment or the flickable's own
                                     // scroll, so it follows a search narrowing the list, the sheet
@@ -335,7 +343,57 @@ Item {
         }
     }
 
-    // One pickable style: the real card at its own size, with what it is underneath
+    // NOTE(fork): what follows the pointer while a tile is dragged out: a picture of its card, put on
+    // the window itself so the drawer it came from doesn't clip it
+    Item {
+        id: ghost
+
+        property Item tile: null
+        property point at
+        // Over the desktop: shrunk by however far the editor has zoomed the desktop out. The preview
+        // is drawn at the card's real size, so scaled evenly it is the card as it will land, without
+        // being stretched into the shape of its cells
+        property bool over
+        property real zoom: 1
+
+        function follow(t: Item, scenePos: point, isOver: bool, deskZoom: real): void {
+            ghost.tile = t;
+            ghost.at = scenePos;
+            ghost.over = isOver;
+            ghost.zoom = deskZoom;
+        }
+
+        parent: root.Window.window?.contentItem ?? root
+        z: 1000
+        visible: ghost.tile !== null
+        width: (ghost.tile?.previewItem.width ?? 0) * (ghost.over ? ghost.zoom : 1)
+        height: (ghost.tile?.previewItem.height ?? 0) * (ghost.over ? ghost.zoom : 1)
+        x: ghost.at.x - width / 2
+        y: ghost.at.y - height / 2
+        opacity: 0.9
+
+        Behavior on width {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on height {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        ShaderEffectSource {
+            anchors.fill: parent
+            sourceItem: ghost.tile?.previewItem ?? null
+            hideSource: false
+            smooth: true
+            mipmap: true
+        }
+    }
+
+    // One pickable style: the real card, at its own size
     component Tile: StyledRect {
         id: tile
 
@@ -343,7 +401,6 @@ Item {
         required property string kindIcon
         required property string variant
         required property string name
-        required property string subtext
         // Whether the tile is near enough the viewport to draw the real widget rather than its
         // outline; set where the tile is placed, which is where the scroll is in scope
         required property bool live
@@ -357,10 +414,12 @@ Item {
         readonly property real cardHeight: WidgetCatalog.heightFor(tile.kind, tile.variant) * WidgetGrid.unit - WidgetGrid.gap
         readonly property real previewHeight: tile.cardHeight * Math.min(1, tile.previewWidth / tile.cardWidth)
 
+        readonly property Item previewItem: previewBox
+
         signal activated
 
         implicitWidth: root.tileWidth
-        implicitHeight: tile.previewHeight + labels.implicitHeight + Tokens.padding.small * 3
+        implicitHeight: tile.previewHeight + Tokens.padding.small * 2
         radius: Tokens.rounding.large
         color: tile.current ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainerLow
 
@@ -417,26 +476,34 @@ Item {
             }
         }
 
-        ColumnLayout {
-            id: labels
+        // The card speaks for itself; its name only comes up while the pointer is on it
+        HoverHandler {
+            id: tileHover
+        }
 
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: Tokens.padding.small
-            spacing: 0
+        StyledRect {
+            anchors.horizontalCenter: previewBox.horizontalCenter
+            anchors.bottom: previewBox.bottom
+            anchors.bottomMargin: Tokens.padding.small
+            implicitWidth: Math.min(previewBox.width - Tokens.padding.small * 2, nameRow.implicitWidth + Tokens.padding.medium * 2)
+            implicitHeight: nameRow.implicitHeight + Tokens.padding.extraSmall * 2
+            radius: Tokens.rounding.full
+            color: tile.current ? Colours.palette.m3secondaryContainer : Colours.palette.m3inverseSurface
+            opacity: tileHover.hovered || tile.current ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.FastEffects
+                }
+            }
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: Tokens.spacing.extraSmall
+                id: nameRow
 
-                StyledText {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: tile.name
-                    color: Colours.palette.m3onSurface
-                    font: Tokens.font.label.medium
-                }
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Tokens.padding.medium * 2)
+                spacing: Tokens.spacing.extraSmall
 
                 MaterialIcon {
                     visible: tile.current
@@ -444,20 +511,61 @@ Item {
                     color: Colours.palette.m3onSecondaryContainer
                     fontStyle: Tokens.font.icon.small
                 }
-            }
 
-            StyledText {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                text: tile.current ? Tr.tr("Current style") : tile.subtext
-                color: Colours.palette.m3outline
-                font: Tokens.font.label.small
+                StyledText {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: tile.name
+                    color: tile.current ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3inverseOnSurface
+                    font: Tokens.font.label.medium
+                }
             }
         }
 
         StateLayer {
             radius: parent.radius
             onClicked: tile.activated()
+        }
+
+        // In the desk editor: drag the tile out onto the desktop to put the widget there. A press
+        // that doesn't move is still a click, and adds it wherever there is room
+        MouseArea {
+            property point press
+            property bool dragging
+
+            anchors.fill: parent
+            enabled: root.canDrag
+            preventStealing: true
+            cursorShape: dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+            onPressed: e => {
+                press = Qt.point(e.x, e.y);
+                dragging = false;
+            }
+            onPositionChanged: e => {
+                if (!pressed)
+                    return;
+                if (!dragging && Math.hypot(e.x - press.x, e.y - press.y) < 8)
+                    return;
+                dragging = true;
+                const sp = mapToItem(null, e.x, e.y);
+                const over = root.desk.dragIncoming(tile.kind, tile.variant, sp);
+                ghost.follow(tile, sp, over, root.desk.sceneZoom());
+            }
+            onReleased: {
+                if (!dragging) {
+                    tile.activated();
+                    return;
+                }
+                dragging = false;
+                ghost.tile = null;
+                root.desk.dropIncoming(tile.kind, tile.variant);
+            }
+            onCanceled: {
+                dragging = false;
+                ghost.tile = null;
+                root.desk.cancelIncoming();
+            }
         }
     }
 }

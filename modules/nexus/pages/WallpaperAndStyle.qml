@@ -10,9 +10,11 @@ import qs.components.controls
 import qs.components.widgets
 import qs.services
 import qs.modules.nexus.common
+import qs.modules.nexus.pages.battery
 
 PageBase {
     id: root
+
 
     // TRANSLATORS: %1 = an opacity from 0 to 100
     function percent(value: real): string {
@@ -122,6 +124,66 @@ PageBase {
             text: Tr.tr("Display wallpaper")
             checked: Config.background.wallpaperEnabled
             onToggled: GlobalConfig.background.wallpaperEnabled = checked
+        }
+
+        // NOTE(fork): a light or dark scheme pinned to the wallpaper that is up now, for when
+        // smart scheme picks the one that doesn't suit it (services/WallpaperModes.qml)
+        ConnectedRect {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            // SEARCH: dark mode light mode theme scheme per wallpaper
+            searchLabel: Tr.tr("Colour mode for this wallpaper")
+            implicitHeight: modeRow.implicitHeight + Tokens.padding.medium * 2
+
+            RowLayout {
+                id: modeRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Tokens.padding.largeIncreased
+                anchors.rightMargin: Tokens.padding.largeIncreased
+                spacing: Tokens.spacing.medium
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Tr.tr("Colour mode for this wallpaper")
+                        font: Tokens.font.body.small
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: WallpaperModes.currentMode === "auto" ? Tr.tr("Picked from how bright it is") : Tr.tr("Always used with this wallpaper")
+                        color: Colours.palette.m3outline
+                        font: Tokens.font.label.small
+                        elide: Text.ElideRight
+                    }
+                }
+
+                SegmentedButtons {
+                    value: WallpaperModes.currentMode
+                    options: [
+                        {
+                            text: Tr.trCtx("Auto", "wallpaper colour mode"),
+                            value: "auto"
+                        },
+                        {
+                            text: Tr.trCtx("Dark", "wallpaper colour mode"),
+                            value: "dark"
+                        },
+                        {
+                            text: Tr.trCtx("Light", "wallpaper colour mode"),
+                            value: "light"
+                        }
+                    ]
+                    onPicked: v => WallpaperModes.setMode(Wallpapers.actualCurrent, v)
+                }
+            }
         }
 
         ToggleRow {

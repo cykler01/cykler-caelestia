@@ -217,7 +217,7 @@ WidgetCard {
         visible: gh.message !== ""
         wrapMode: Text.Wrap
         text: gh.message
-        color: gh.error !== "" ? Colours.palette.m3error : Colours.palette.m3outline
+        color: gh.error !== "" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -668,7 +668,7 @@ WidgetCard {
 
         StyledText {
             text: Tr.tr("Less")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
 
@@ -687,7 +687,7 @@ WidgetCard {
 
         StyledText {
             text: Tr.tr("More")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
 
@@ -734,7 +734,7 @@ WidgetCard {
                         Layout.alignment: Qt.AlignVCenter
                         text: "local_fire_department"
                         fill: gh.streaks.current > 0 ? 1 : 0
-                        color: gh.streaks.current > 0 ? Colours.palette.m3tertiary : Colours.palette.m3outline
+                        color: gh.streaks.current > 0 ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                         fontStyle: Tokens.font.icon.large
                     }
                 }
@@ -804,7 +804,7 @@ WidgetCard {
         StyledText {
             Layout.alignment: Qt.AlignBaseline
             text: streakStat.label
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
 
@@ -852,7 +852,7 @@ WidgetCard {
 
         StyledText {
             text: figure.label
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
     }

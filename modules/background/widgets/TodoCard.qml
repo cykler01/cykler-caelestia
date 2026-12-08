@@ -87,7 +87,7 @@ WidgetCard {
         visible: !todo.focusView && todo.shown.length === 0
         wrapMode: Text.Wrap
         text: todo.mode === "today" ? Tr.tr("Nothing due today") : Tr.tr("Nothing to do")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -137,7 +137,7 @@ WidgetCard {
                     MaterialIcon {
                         anchors.centerIn: parent
                         text: "radio_button_unchecked"
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.m3onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -161,7 +161,7 @@ WidgetCard {
                 StyledText {
                     visible: text !== ""
                     text: todo.deadlineText(taskRow.modelData)
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -255,7 +255,7 @@ WidgetCard {
 
             StyledText {
                 text: todo.open.length <= 1 ? Tr.tr("Nothing else waiting") : Tr.tr("+%1 more").arg(todo.open.length - 1)
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }

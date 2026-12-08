@@ -41,7 +41,7 @@ Item {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.source.available ? -Tokens.spacing.extraLarge : -Tokens.spacing.large
             text: "album"
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.builders.extraLarge.scale(1.4).build()
         }
 
@@ -105,7 +105,7 @@ Item {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: root.source.available ? (root.source.artist || Tr.tr("Unknown artist")) : Tr.tr("Play something in any app")
-            color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+            color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurfaceVariant
             font: root.source.available ? Tokens.font.label.medium : Tokens.font.label.small
         }
 

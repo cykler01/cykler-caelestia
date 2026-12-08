@@ -74,6 +74,8 @@ if("shell" IN_LIST ENABLE_MODULES)
 
     install(PROGRAMS assets/wrap_term_launch.sh DESTINATION "${INSTALL_QSCONFDIR}/assets")
     install(PROGRAMS assets/fetch-tile.sh DESTINATION "${INSTALL_QSCONFDIR}/assets")
+    # Repaints the login screen from the shell's palette (daemons/LoginScreenSync.qml)
+    install(PROGRAMS sddm/sync-sddm.sh DESTINATION "${INSTALL_QSCONFDIR}/sddm")
     # Runtime helpers spawned through Quickshell.shellPath (the process list,
     # the calendar's event reader, the Claude limits reader, and the system updater); the dev-only scripts beside them stay out of
     # the install

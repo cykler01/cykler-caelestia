@@ -119,7 +119,20 @@ ColumnLayout {
             color: Colours.palette.m3secondaryContainer
             textColor: Colours.palette.m3onSecondaryContainer
             text: root.client?.lastIpcObject.floating ? Tr.tr("Tile") : Tr.tr("Float")
-            onClicked: Hypr.dispatch(`hl.dsp.window.float({ window = "address:0x${root.client?.address}" })`)
+            // Floating a tiled window gives it a set size in the middle of its monitor rather than
+            // the tile's shape, which is often most of the screen
+            onClicked: {
+                const w = `address:0x${root.client?.address}`;
+                if (root.client?.lastIpcObject.floating) {
+                    Hypr.dispatch(`hl.dsp.window.float({ action = "off", window = "${w}" })`);
+                    return;
+                }
+                const mon = root.client?.monitor;
+                Hypr.dispatch(`hl.dsp.window.float({ action = "on", window = "${w}" })`);
+                if (mon)
+                    Hypr.dispatch(`hl.dsp.window.resize({ x = ${Math.floor(mon.width / mon.scale * 0.5)}, y = ${Math.floor(mon.height / mon.scale * 0.55)}, relative = false, window = "${w}" })`);
+                Hypr.dispatch(`hl.dsp.window.center({ window = "${w}" })`);
+            }
         }
 
         Loader {

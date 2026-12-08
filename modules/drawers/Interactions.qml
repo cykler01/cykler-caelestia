@@ -32,6 +32,18 @@ CustomMouseArea {
     // popout open for as long as it stays there
     readonly property int safeTriangleGrace: 350
     property bool dashboardShortcutActive
+
+    // NOTE(fork): the panel the desk editor is holding open to customise (DeskEditor.qml). The
+    // hover and drag rules below would otherwise put it away the moment the pointer left it, the
+    // editor would put it straight back, and the two would fight over it (and over the dashboard's
+    // edit mode, which closing it ends)
+    readonly property string deskHeld: screenState.deskEdit ? screenState.deskEditPanel : ""
+
+    function setPanel(name: string, value: bool): void {
+        if (!value && root.deskHeld === (name === "bar" ? "taskbar" : name))
+            return;
+        root.screenState[name] = value;
+    }
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
 
@@ -299,7 +311,7 @@ CustomMouseArea {
                 break;
             case HotCornerAction.Sidebar:
                 root.sidebarCornerActive = true;
-                root.screenState.sidebar = true;
+                root.setPanel("sidebar", true);
                 break;
             case HotCornerAction.Screenshot:
                 ShellState.openScreenshot(false);
@@ -337,10 +349,10 @@ CustomMouseArea {
             }
 
             if (!dashboardShortcutActive)
-                screenState.dashboard = false;
+                root.setPanel("dashboard", false);
 
             if (!utilitiesShortcutActive)
-                screenState.utilities = false;
+                root.setPanel("utilities", false);
 
             if (!popouts.currentName.startsWith("traymenu") || ((popouts.current as StackView)?.depth ?? 0) <= 1) {
                 popouts.hasCurrent = false;
@@ -354,7 +366,7 @@ CustomMouseArea {
             // as once the pointer is off the drawer window no further movement reaches this area.
             // One opened some other way (a keybind) stays open regardless of where the pointer is.
             if (root.sidebarHoverActive || root.sidebarCornerActive)
-                screenState.sidebar = false;
+                root.setPanel("sidebar", false);
         }
     }
 
@@ -382,9 +394,9 @@ CustomMouseArea {
         if (pressed && bar.isOver(dragStart.x, dragStart.y, width, height, true)) {
             const barDrag = bar.onLeft ? dragX : bar.onRight ? -dragX : bar.onTop ? dragY : -dragY;
             if (barDrag > Config.bar.dragThreshold)
-                screenState.bar = true;
+                root.setPanel("bar", true);
             else if (barDrag < -Config.bar.dragThreshold)
-                screenState.bar = false;
+                root.setPanel("bar", false);
         }
 
         if (panels.sidebar.offsetScale === 1) {
@@ -409,7 +421,7 @@ CustomMouseArea {
                 const showSidebarHover = atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar) {
                     root.sidebarHoverActive = true;
-                    screenState.sidebar = true;
+                    root.setPanel("sidebar", true);
                 }
             }
 
@@ -423,10 +435,10 @@ CustomMouseArea {
 
                 // Show sidebar on drag if in session area and session is nearly fully visible
                 if (showSidebar && panels.session.offsetScale <= 0 && inward(dragX, panels.stackLeft) > Config.sidebar.dragThreshold)
-                    screenState.sidebar = true;
+                    root.setPanel("sidebar", true);
             } else if (showSidebar && inward(dragX, panels.stackLeft) > Config.sidebar.dragThreshold) {
                 // Show sidebar on drag if not in session area
-                screenState.sidebar = true;
+                root.setPanel("sidebar", true);
             }
         } else {
             // Show osd on hover
@@ -460,18 +472,18 @@ CustomMouseArea {
                 const showSidebarHover = Config.sidebar.showOnHover && atSideEdge(x, panels.sidebar, panels.stackLeft) && y <= sidebarTriggerY;
                 if (showSidebarHover && !screenState.sidebar) {
                     root.sidebarHoverActive = true;
-                    screenState.sidebar = true;
+                    root.setPanel("sidebar", true);
                 } else if (root.sidebarHoverActive || root.sidebarCornerActive) {
                     // Hovering the utilities panel that shares the stack keeps the sidebar open too
                     const inSidebarArea = inRestingSidePanel(panels.sidebar, panels.stackLeft, x, y) || (panels.sessionWithStack && inRestingSidePanel(panels.sessionWrapper, panels.sessionLeft, x, y)) || inRestingSidePanel(panels.utilities, panels.stackLeft, x, y);
                     if (!inSidebarArea)
-                        screenState.sidebar = false;
+                        root.setPanel("sidebar", false);
                 }
             }
 
             // Hide sidebar on drag
             if (pressed && inSidePanel(panels.sidebar, panels.stackLeft, dragStart.x, 0) && inward(dragX, panels.stackLeft) < -Config.sidebar.dragThreshold)
-                screenState.sidebar = false;
+                root.setPanel("sidebar", false);
         }
 
         // Show launcher on hover, or show/hide on drag if hover is disabled
@@ -492,7 +504,7 @@ CustomMouseArea {
 
         // Always update visibility based on hover if not in shortcut mode
         if (!dashboardShortcutActive) {
-            screenState.dashboard = showDashboard;
+            root.setPanel("dashboard", showDashboard);
         } else if (showDashboard) {
             // If hovering over dashboard area while in shortcut mode, transition to hover control
             dashboardShortcutActive = false;
@@ -502,9 +514,9 @@ CustomMouseArea {
         if (pressed && inEdgePanel(panels.dashboard, panels.dashboard.atTop, dragStart.x, dragStart.y) && withinPanelWidth(panels.dashboard, x, y)) {
             const dashboardDrag = panels.dashboard.atTop ? dragY : -dragY;
             if (dashboardDrag > Config.dashboard.dragThreshold)
-                screenState.dashboard = true;
+                root.setPanel("dashboard", true);
             else if (dashboardDrag < -Config.dashboard.dragThreshold)
-                screenState.dashboard = false;
+                root.setPanel("dashboard", false);
         }
 
         // Show utilities on hover. Not while a full-height sidebar is covering the space they would open in
@@ -512,7 +524,7 @@ CustomMouseArea {
 
         // Always update visibility based on hover if not in shortcut mode
         if (!utilitiesShortcutActive) {
-            screenState.utilities = showUtilities;
+            root.setPanel("utilities", showUtilities);
         } else if (showUtilities) {
             // If hovering over utilities area while in shortcut mode, transition to hover control
             utilitiesShortcutActive = false;
@@ -563,7 +575,7 @@ CustomMouseArea {
             const showUtilities = root.inBottomPanel(root.panels.utilities, x, y, true) && !(Config.sidebar.fullHeight && root.screenState.sidebar);
 
             if (!root.utilitiesShortcutActive)
-                root.screenState.utilities = showUtilities;
+                root.setPanel("utilities", showUtilities);
             else if (showUtilities)
                 root.utilitiesShortcutActive = false;
         }
@@ -595,7 +607,7 @@ CustomMouseArea {
                 const inOsdArea = root.inSidePanel(root.panels.osdWrapper, root.panels.osdLeft, root.mouseX, root.mouseY);
 
                 if (!inDashboardArea) {
-                    root.screenState.dashboard = false;
+                    root.setPanel("dashboard", false);
                 }
                 if (!inOsdArea) {
                     root.screenState.osd = false;

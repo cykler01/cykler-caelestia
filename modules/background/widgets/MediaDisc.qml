@@ -160,7 +160,7 @@ Item {
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: !root.source.available ? "album" : root.source.isPlaying ? "pause" : "play_arrow"
-                            color: root.source.available ? Colours.palette.m3onPrimary : Colours.palette.m3outline
+                            color: root.source.available ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
                             fill: 1
                             fontStyle: Tokens.font.icon.large
                         }
@@ -215,7 +215,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: root.source.available ? (root.source.artist || Tr.tr("Unknown artist")) : Tr.tr("Play something in any app")
-                color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+                color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurfaceVariant
                 font: root.source.available ? Tokens.font.label.medium : Tokens.font.label.small
             }
         }

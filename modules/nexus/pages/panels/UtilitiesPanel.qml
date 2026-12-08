@@ -27,35 +27,13 @@ PageBase {
             lock: Tr.tr("Lock"),
             gameMode: Tr.tr("Game mode"),
             keepAwake: Tr.tr("Keep awake"),
+            floatWs: Tr.tr("Floating workspace"),
+            floatAll: Tr.tr("Floating everywhere"),
             wallpaperPlaying: Tr.tr("Live wallpaper"),
             dnd: Tr.tr("Do not disturb"),
             nightLight: Tr.tr("Night light"),
             vpn: Tr.tr("VPN")
         })
-    // Only these have a smaller form: Keep awake drops the line under its title and the "active since" chip, the
-    // recorder drops its list of recordings, and app volumes folds its sliders away behind a caret or stands them
-    // upright
-    readonly property var cardSizeOptions: {
-        const sizes = [
-            {
-                value: "normal",
-                label: Tr.trCtx("Normal", "card size")
-            },
-            {
-                value: "compact",
-                label: Tr.trCtx("Compact", "card size")
-            }
-        ];
-        return {
-            keepAwake: sizes,
-            recorder: sizes,
-            appVolumes: [...sizes, {
-                    value: "vertical",
-                    label: Tr.trCtx("Vertical", "card size")
-                }]
-        };
-    }
-
     function isCardOn(id: string): bool {
         return Config.utilities.cards[id] ?? false;
     }
@@ -117,7 +95,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             Layout.bottomMargin: Tokens.spacing.small
-            text: Tr.tr("The cards in the panel, top to bottom. Drag to reorder, switch one off to hide it, and press the size to change how much of the card shows.")
+            text: Tr.tr("The cards in the panel, top to bottom. Drag to reorder, or switch one off to hide it. A card's size is set by dragging its bottom edge in the preview.")
             color: Colours.palette.m3outline
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
@@ -136,8 +114,9 @@ PageBase {
                 return item.size;
             }
 
+            // Sizes are set by dragging a card's bottom edge in the preview above
             function sizeOptionsFor(item: var): var {
-                return root.cardSizeOptions[item.id] ?? [];
+                return [];
             }
 
             z: 1

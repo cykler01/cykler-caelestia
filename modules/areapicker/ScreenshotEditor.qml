@@ -400,12 +400,26 @@ FloatingWindow {
         }, Qt.size(Math.round(root.crop.width), Math.round(root.crop.height)));
     }
 
+    // NOTE(fork): a soft drop shadow round the result, on a transparent margin, the way macOS frames
+    // a window capture. Added to the exported png (ImageMagick), so the canvas stays as it is
+    property bool shadow
+
+    function finishExport(path: string, done: var): void {
+        if (!path || !root.shadow) {
+            done(path);
+            return;
+        }
+        shadowProcess.file = path;
+        shadowProcess.then = done;
+        shadowProcess.running = true;
+    }
+
     function exportPath(): string {
         return `/tmp/caelestia-editor-${Quickshell.processId}-${Date.now()}-out.png`;
     }
 
     function copy(): void {
-        root.exportTo(root.exportPath(), path => {
+        root.exportTo(root.exportPath(), exported => root.finishExport(exported, path => {
             if (!path) {
                 Toaster.toast(Tr.tr("Failed to copy screenshot"), "", "error", Toast.Error);
                 return;
@@ -413,13 +427,13 @@ FloatingWindow {
             // wl-copy reads the whole image before it forks, so the file can go straight away.
             Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < \"$1\"; rm -f -- \"$1\"", "sh", path]);
             Toaster.toast(Tr.tr("Screenshot copied"), Tr.tr("The edited screenshot is on the clipboard"), "content_copy", Toast.Success);
-        });
+        }));
     }
 
     function save(): void {
         if (saveProcess.running)
             return;
-        root.exportTo(root.exportPath(), path => {
+        root.exportTo(root.exportPath(), exported => root.finishExport(exported, path => {
             if (!path) {
                 Toaster.toast(Tr.tr("Failed to save screenshot"), "", "error", Toast.Error);
                 return;
@@ -427,7 +441,7 @@ FloatingWindow {
             saveProcess.savePath = `${Paths.desktop}/Screenshot ${Qt.formatDateTime(new Date(), "yyyy-MM-dd HH.mm.ss")}.png`;
             saveProcess.command = ["sh", "-c", "mkdir -p \"$1\" && mv -- \"$2\" \"$3\"", "sh", Paths.desktop, path, saveProcess.savePath];
             saveProcess.running = true;
-        });
+        }));
     }
 
     function cleanUp(): void {
@@ -508,6 +522,23 @@ FloatingWindow {
                 for (const p of images)
                     root.addImage(p);
             }
+        }
+    }
+
+    Process {
+        id: shadowProcess
+
+        property string file
+        property var then: null
+
+        command: ["sh", "-c", "magick \"$1\" \\( +clone -background black -shadow 45x26+0+16 \\) +swap -background none -layers merge +repage \"$1\"", "sh", file]
+        onExited: code => { // qmllint disable signal-handler-parameters
+            const done = then;
+            then = null;
+            if (code !== 0)
+                Toaster.toast(Tr.tr("Couldn't add the shadow"), Tr.tr("Needs ImageMagick (magick)"), "error", Toast.Warning);
+            // Without the shadow is better than nothing
+            done?.(file);
         }
     }
 
@@ -819,6 +850,15 @@ FloatingWindow {
             color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
             elide: Text.ElideRight
+        }
+
+        IconButton {
+            icon: "shadow"
+            type: IconButton.Tonal
+            isToggle: true
+            optimistic: false
+            checked: root.shadow
+            onClicked: root.shadow = !root.shadow
         }
 
         IconButton {

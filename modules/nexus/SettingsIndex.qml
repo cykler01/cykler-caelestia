@@ -166,8 +166,7 @@ QtObject {
             title: Tr.tr("Desktop text"),
             section: Tr.tr("Display"),
             label: Tr.tr("Cycle interval"),
-            subtext: Tr.tr("How often the line changes (s)"),
-            keywords: "timer rotate rotation speed frequency delay how long"
+            subtext: Tr.tr("How often the line changes (s)")
         },
         {
             page: "assets",
@@ -175,8 +174,7 @@ QtObject {
             title: Tr.tr("Desktop text"),
             section: Tr.tr("Display"),
             label: Tr.tr("Animation between messages"),
-            subtext: Tr.tr("Transition used when rotating to the next message"),
-            keywords: "fade slide typewriter scramble pop transition effect"
+            subtext: Tr.tr("Transition used when rotating to the next message")
         },
 
         {
@@ -286,6 +284,15 @@ QtObject {
             page: "panels",
             path: [],
             title: Tr.tr("Panels"),
+            section: Tr.tr("Frame"),
+            label: Tr.tr("Unread dot"),
+            subtext: Tr.tr("A dot in the frame's top-right corner while there are notifications you haven't seen"),
+            keywords: "unread notification dot badge corner frame border"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
             section: Tr.tr("Wallpaper"),
             label: Tr.tr("Desktop"),
             subtext: Tr.tr("App shortcuts on the wallpaper")
@@ -302,19 +309,89 @@ QtObject {
             page: "panels",
             path: [],
             title: Tr.tr("Panels"),
-            section: Tr.tr("Frame"),
-            label: Tr.tr("Unread dot"),
-            subtext: Tr.tr("A dot in the frame's top-right corner while there are notifications you haven't seen"),
-            keywords: "unread notification dot badge corner frame border"
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Floor equalizer"),
+            subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen"),
+            keywords: "visualiser visualizer audio spectrum analyser wallpaper eq equaliser"
         },
         {
             page: "panels",
             path: [],
             title: Tr.tr("Panels"),
             section: Tr.tr("Wallpaper"),
-            label: Tr.tr("Floor equalizer"),
-            subtext: Tr.tr("A large audio spectrum across the bottom of the screen"),
-            keywords: "visualiser visualizer audio spectrum analyser wallpaper eq equaliser square bars density resolution chroma rainbow gradient colour color"
+            label: Tr.tr("Equalizer position"),
+            subtext: Tr.tr("Along the bottom of the screen, or hanging from the top"),
+            keywords: "ceiling top bottom floor equalizer equaliser position"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer style"),
+            subtext: Tr.tr("Bars, a filled wave, or just the wave's outline"),
+            keywords: "wave line bars equalizer equaliser style mode"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Bar shape"),
+            subtext: Tr.tr("Rounded pills or square blocks"),
+            keywords: "square rounded round corners bar shape equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer density"),
+            subtext: Tr.tr("How many bars it is drawn with. Only this equalizer, not the other visualisers"),
+            keywords: "density resolution bars count detail equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer colours"),
+            subtext: Tr.tr("The theme colour, a gradient across the screen, or a slowly turning rainbow"),
+            keywords: "colour color chroma rainbow gradient hue rgb equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer response"),
+            subtext: Tr.tr("How loudness maps to height. Logarithmic lifts quiet detail, exponential keeps only strong hits"),
+            keywords: "algorithm logarithmic log linear exponential response curve decibel equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer amplitude"),
+            keywords: "amplitude height size tall equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Equalizer smoothness"),
+            keywords: "smoothness smooth smoothing responsive snappy speed equalizer equaliser"
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Hide when silent"),
+            subtext: Tr.tr("Fade the equalizer out while no audio is playing"),
+            keywords: "hide silent silence quiet idle equalizer equaliser auto"
         },
 
         {
@@ -356,15 +433,6 @@ QtObject {
             label: Tr.tr("Calendar events"),
             subtext: Tr.tr("Read GNOME Calendar for the calendar card and the event widgets"),
             keywords: "gnome calendar events agenda evolution appointments"
-        },
-        {
-            page: "panels",
-            path: [1],
-            title: Tr.tr("Dashboard"),
-            section: Tr.tr("Event types"),
-            label: Tr.tr("Event types"),
-            subtext: Tr.tr("Regular, special and rare events, per calendar"),
-            keywords: "calendar regular special rare birthdays holidays lessons routine colour green blue grey"
         },
         {
             page: "panels",
@@ -672,7 +740,7 @@ QtObject {
             title: Tr.tr("Launcher"),
             section: Tr.tr("Clipboard"),
             label: Tr.tr("Enable clipboard history"),
-            subtext: Tr.tr("Record text and image clipboard entries with 24h expiry and pinning")
+            subtext: Tr.tr("Record text and image clipboard entries with pinning and an optional expiry")
         },
         {
             page: "panels",
@@ -687,8 +755,8 @@ QtObject {
             path: [3],
             title: Tr.tr("Launcher"),
             section: Tr.tr("Clipboard"),
-            label: Tr.tr("Expire after 24 hours"),
-            subtext: Tr.tr("Automatically remove unpinned entries older than 24 hours")
+            label: Tr.tr("Clear after (hours)"),
+            subtext: Tr.tr("Remove unpinned entries older than this, 0 keeps them until you clear them")
         },
         {
             page: "panels",
@@ -804,92 +872,11 @@ QtObject {
             page: "panels",
             path: [5],
             title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Keep awake"),
-            subtext: Tr.tr("Show the idle inhibitor card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Screen recorder"),
-            subtext: Tr.tr("Show the screen recorder card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Cards"),
-            label: Tr.tr("Quick toggles"),
-            subtext: Tr.tr("Show the quick toggles card")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
             section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Wi-Fi"),
-            subtext: Tr.tr("Toggle wireless networking")
+            label: Tr.tr("Columns"),
+            subtext: Tr.tr("How many toggles fit side by side in a row")
         },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Bluetooth"),
-            subtext: Tr.tr("Toggle the Bluetooth adapter")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Microphone"),
-            subtext: Tr.tr("Mute or unmute the default source")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Timer"),
-            subtext: Tr.tr("Open the timer panel")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Settings"),
-            subtext: Tr.tr("Open the settings window")
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Game mode"),
-            subtext: Tr.tr("Toggle game mode"),
-            keywords: "gaming performance"
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("Do not disturb"),
-            subtext: Tr.tr("Silence notifications"),
-            keywords: "dnd silence quiet"
-        },
-        {
-            page: "panels",
-            path: [5],
-            title: Tr.tr("Utilities"),
-            section: Tr.tr("Quick toggles"),
-            label: Tr.tr("VPN"),
-            subtext: Tr.tr("Connect or disconnect the VPN")
-        },
+
         {
             page: "panels",
             path: [2, 6],
@@ -1288,8 +1275,24 @@ QtObject {
             path: [14],
             title: Tr.tr("Lock screen"),
             section: Tr.tr("Background"),
-            label: Tr.tr("Use the wallpaper"),
-            subtext: Tr.tr("Show the wallpaper rather than a capture of the session behind it")
+            label: Tr.tr("Use the wallpaper")
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Background"),
+            label: Tr.tr("Lock screen wallpaper"),
+            subtext: Tr.tr("Shown only on the lock screen, in place of the desktop wallpaper"),
+            keywords: "wallpaper background image picture lock screen separate different"
+        },
+        {
+            page: "panels",
+            path: [14],
+            title: Tr.tr("Lock screen"),
+            section: Tr.tr("Background"),
+            label: Tr.tr("Blur"),
+            keywords: "blur blurry sharp frosted background strength"
         },
         {
             page: "panels",
@@ -1352,16 +1355,7 @@ QtObject {
             path: [14],
             title: Tr.tr("Lock screen"),
             section: Tr.tr("Session controls"),
-            label: Tr.tr("Reveal on the lock screen"),
-            subtext: Tr.tr("Show the buttons below when hovering the lock screen")
-        },
-        {
-            page: "panels",
-            path: [14],
-            title: Tr.tr("Lock screen"),
-            section: Tr.tr("Widgets"),
-            label: Tr.tr("Widgets"),
-            subtext: Tr.tr("Reorder, resize and show or hide what's on the side columns")
+            label: Tr.tr("Reveal on the lock screen")
         },
         {
             page: "panels",
@@ -1427,6 +1421,15 @@ QtObject {
             path: [18],
             title: Tr.tr("Widgets"),
             section: Tr.tr("Cards"),
+            label: Tr.tr("Card surface"),
+            subtext: Tr.tr("How the cards are drawn against the wallpaper"),
+            keywords: "card surface glass blur frosted material solid transparent"
+        },
+        {
+            page: "panels",
+            path: [18],
+            title: Tr.tr("Widgets"),
+            section: Tr.tr("Cards"),
             label: Tr.tr("Card opacity"),
             keywords: "transparent see through invisible remove no background bare naked card"
         },
@@ -1483,6 +1486,24 @@ QtObject {
             page: "panels",
             path: [1, 20],
             title: Tr.tr("Widgets"),
+            section: Tr.tr("Grid"),
+            label: Tr.tr("Columns"),
+            subtext: Tr.tr("How many cells across the home page is"),
+            keywords: "grid width cells across dashboard"
+        },
+        {
+            page: "panels",
+            path: [1, 20],
+            title: Tr.tr("Widgets"),
+            section: Tr.tr("Grid"),
+            label: Tr.tr("Rows"),
+            subtext: Tr.tr("How many cells down the home page is"),
+            keywords: "grid height cells down dashboard"
+        },
+        {
+            page: "panels",
+            path: [1, 20],
+            title: Tr.tr("Widgets"),
             label: Tr.tr("Dashboard widgets"),
             subtext: Tr.tr("Reorder, resize and show or hide the dashboard cards"),
             keywords: "cards tiles home"
@@ -1531,34 +1552,6 @@ QtObject {
         },
 
         {
-            page: "panels",
-            path: [18, 23],
-            title: Tr.tr("System"),
-            section: Tr.tr("Rings"),
-            label: Tr.tr("Rings readings"),
-            subtext: Tr.tr("Which readings the system card shows in this style"),
-            keywords: "cpu ram memory disk temperature gpu metrics performance resources ring"
-        },
-        {
-            page: "panels",
-            path: [18, 23],
-            title: Tr.tr("System"),
-            section: Tr.tr("Bars"),
-            label: Tr.tr("Bars readings"),
-            subtext: Tr.tr("Which readings the system card shows in this style"),
-            keywords: "cpu ram memory disk temperature gpu metrics performance resources bar"
-        },
-        {
-            page: "panels",
-            path: [18, 23],
-            title: Tr.tr("System"),
-            section: Tr.tr("Line graph"),
-            label: Tr.tr("Line graph readings"),
-            subtext: Tr.tr("Which readings the system card shows in this style"),
-            keywords: "cpu ram memory disk temperature gpu metrics performance resources line"
-        },
-
-        {
             page: "layout",
             path: [],
             title: Tr.tr("Layout"),
@@ -1595,7 +1588,7 @@ QtObject {
             path: [],
             title: Tr.tr("Apps"),
             section: Tr.tr("Default applications"),
-            label: Tr.trCtx("Web browser", "default app category")
+            label: Tr.tr("Web browser")
         },
         {
             page: "apps",
@@ -1670,6 +1663,20 @@ QtObject {
             page: "services",
             path: [],
             title: Tr.tr("Services"),
+            section: Tr.tr("Display"),
+            label: Tr.tr("Night light")
+        },
+        {
+            page: "services",
+            path: [],
+            title: Tr.tr("Services"),
+            section: Tr.tr("Display"),
+            label: Tr.tr("Temperature")
+        },
+        {
+            page: "services",
+            path: [],
+            title: Tr.tr("Services"),
             section: Tr.tr("Polling"),
             label: Tr.tr("Media refresh"),
             subtext: Tr.tr("How often the media position updates (ms)")
@@ -1697,6 +1704,14 @@ QtObject {
             section: Tr.tr("Media & lyrics"),
             label: Tr.tr("Lyrics backend"),
             subtext: Tr.tr("Source used to fetch synced lyrics")
+        },
+        {
+            page: "services",
+            path: [],
+            title: Tr.tr("Services"),
+            section: Tr.tr("Media & lyrics"),
+            label: Tr.tr("Spicy Lyrics key"),
+            keywords: "spicy lyrics word by word karaoke syllable timed key"
         },
         {
             page: "services",
@@ -2349,6 +2364,15 @@ QtObject {
             page: "audio",
             path: [],
             title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
+            label: Tr.tr("No other output devices"),
+            subtext: Tr.tr("Plug in or connect another one and it shows up here")
+        },
+        {
+            page: "audio",
+            path: [],
+            title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
             label: Tr.tr("Input"),
             keywords: "microphone mic source recording device"
         },
@@ -2356,6 +2380,7 @@ QtObject {
             page: "audio",
             path: [],
             title: Tr.tr("Audio"),
+            section: Tr.tr("Play on several devices"),
             label: Tr.tr("App volumes")
         },
         {
@@ -2527,33 +2552,49 @@ QtObject {
             page: "power",
             path: [],
             title: Tr.tr("Power & battery"),
-            section: Tr.tr("Power Saver"),
-            label: Tr.tr("Pause the performance graph"),
-            subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
-        },
-        {
-            page: "power",
-            path: [],
-            title: Tr.tr("Power & battery"),
-            section: Tr.tr("Power Saver"),
-            label: Tr.tr("Pause audio visualisers and live wallpaper"),
-            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
-        },
-        {
-            page: "power",
-            path: [],
-            title: Tr.tr("Power & battery"),
-            section: Tr.tr("When plugged in"),
-            label: Tr.tr("Power profile"),
+            section: Tr.tr("Plugging in and out"),
+            label: Tr.tr("Profile when plugged in"),
             subtext: Tr.tr("Previous goes back to the profile from before unplugging")
         },
         {
             page: "power",
             path: [],
             title: Tr.tr("Power & battery"),
-            section: Tr.tr("On battery"),
+            section: Tr.tr("Plugging in and out"),
+            label: Tr.tr("Profile on battery"),
+            subtext: Tr.tr("Keep current leaves whatever profile is already active alone, rather than switching it")
+        },
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Plugging in and out"),
             label: Tr.tr("Use battery level thresholds"),
             subtext: Tr.tr("Also apply the threshold actions below as the battery drains")
+        },
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Saving power"),
+            label: Tr.tr("Keep the notch visualiser moving on battery"),
+            subtext: Tr.tr("Off, the bars beside the track only move for a moment after it changes, then rest as dots")
+        },
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Saving power"),
+            label: Tr.tr("Pause the performance graph in Power Saver"),
+            subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
+        },
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Saving power"),
+            label: Tr.tr("Pause visualisers and live wallpaper in Power Saver"),
+            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
         },
         {
             page: "power",
@@ -2595,24 +2636,9 @@ QtObject {
             path: [],
             title: Tr.tr("Power & battery"),
             section: Tr.tr("Screen & lock"),
-            label: Tr.tr("Lock after"),
-            subtext: Tr.tr("Idle time before the device locks")
-        },
-        {
-            page: "power",
-            path: [],
-            title: Tr.tr("Power & battery"),
-            section: Tr.tr("Screen & lock"),
-            label: Tr.tr("Turn off display after"),
-            subtext: Tr.tr("Idle time before the display turns off")
-        },
-        {
-            page: "power",
-            path: [],
-            title: Tr.tr("Power & battery"),
-            section: Tr.tr("Screen & lock"),
-            label: Tr.tr("Sleep after"),
-            subtext: Tr.tr("Idle time before the device suspends")
+            label: Tr.tr("Keep awake"),
+            subtext: Tr.tr("Hold off all three for now, the same as the toggle in the utilities panel"),
+            keywords: "caffeine idle inhibit stay awake"
         },
 
         {
@@ -2687,35 +2713,21 @@ QtObject {
             path: [],
             title: Tr.tr("Updates"),
             section: Tr.tr("System & Ecosystem"),
-            label: Tr.tr("Update All"),
-            subtext: Tr.tr("CachyOS packages, Hyprland ecosystem & Caelestia CLI"),
-            keywords: "pacman paru yay system upgrade all"
+            label: Tr.tr("CachyOS & AUR Packages")
         },
         {
             page: "updates",
             path: [],
             title: Tr.tr("Updates"),
             section: Tr.tr("System & Ecosystem"),
-            label: Tr.tr("CachyOS & AUR Packages"),
-            subtext: Tr.tr("System kernel & packages up to date"),
-            keywords: "pacman paru yay kernel packages"
+            label: Tr.tr("Hyprland Ecosystem")
         },
         {
             page: "updates",
             path: [],
             title: Tr.tr("Updates"),
             section: Tr.tr("System & Ecosystem"),
-            label: Tr.tr("Hyprland Ecosystem"),
-            subtext: Tr.tr("Compositor & portals up to date"),
-            keywords: "hyprland aquamarine portals compositor"
-        },
-        {
-            page: "updates",
-            path: [],
-            title: Tr.tr("Updates"),
-            section: Tr.tr("System & Ecosystem"),
-            label: Tr.tr("Caelestia Packages & CLI"),
-            keywords: "caelestia-cli dotfiles packages"
+            label: Tr.tr("Caelestia Packages & CLI")
         },
         {
             page: "updates",
@@ -2724,79 +2736,6 @@ QtObject {
             section: Tr.tr("Repository"),
             label: Tr.tr("Branch"),
             keywords: "git channel version update"
-        },
-
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("GPU mode switching"),
-            subtext: Tr.tr("Switch graphics modes with supergfxctl from the launcher"),
-            keywords: "gpu graphics supergfxctl asus hybrid integrated dedicated mux plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Christmas lights"),
-            subtext: Tr.tr("Twinkling lights along the screen and around Nexus"),
-            keywords: "christmas lights festive bulbs twinkle fairy decorations xmas plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Shell priority fix"),
-            subtext: Tr.tr("Stop ananicy treating the shell as a background daemon"),
-            keywords: "ananicy nice priority scheduling background daemon lag stutter plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Let it snow"),
-            subtext: Tr.tr("Snowfall that settles on your desktop widgets"),
-            keywords: "snow winter christmas flakes falling weather festive xmas plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("AI search & chat"),
-            subtext: Tr.tr("Ask an AI from the launcher, or chat with it in the sidebar"),
-            keywords: "ai chat gpt gemini openai anthropic claude ollama llm assistant api key model provider launcher sidebar plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Phone integration"),
-            subtext: Tr.tr("Send files to and browse an Android phone over KDE Connect"),
-            keywords: "phone android kdeconnect kde connect share files mirror scrcpy utilities card plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("Music player & library"),
-            subtext: Tr.tr("Play your own music from a tab in the sidebar"),
-            keywords: "music player library local songs mp3 flac queue shuffle sidebar tab plugin"
-        },
-        {
-            page: "plugins",
-            path: [],
-            title: Tr.tr("Plugins"),
-            section: "",
-            label: Tr.tr("System-wide equalizer"),
-            subtext: Tr.tr("A ten band equalizer for everything you hear"),
-            keywords: "eq equaliser equalizer bass treble pipewire filter audio sound presets plugin"
         },
 
         {
@@ -2861,6 +2800,30 @@ QtObject {
             title: Tr.tr("About"),
             section: Tr.tr("Software"),
             label: Tr.tr("Qt")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("FPS overlay"),
+            subtext: Tr.tr("Hyprland's debug overlay with frame time and FPS")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("Damage blink"),
+            subtext: Tr.tr("Flash regions Hyprland redraws")
+        },
+        {
+            page: "about",
+            path: [],
+            title: Tr.tr("About"),
+            section: Tr.tr("Debug"),
+            label: Tr.tr("Hide debug menu"),
+            subtext: Tr.tr("Lock this section again until the next 7 taps")
         }
     ]
 }

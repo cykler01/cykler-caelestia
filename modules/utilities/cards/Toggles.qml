@@ -57,6 +57,8 @@ StyledRect {
             lock: ["lock", Tr.tr("Lock")],
             gameMode: ["gamepad", Tr.tr("Game mode")],
             keepAwake: ["coffee", Tr.tr("Keep awake")],
+            floatWs: ["select_window", Tr.tr("Floating workspace")],
+            floatAll: ["filter_none", Tr.tr("Floating everywhere")],
             wallpaperPlaying: ["smart_display", Tr.tr("Live wallpaper")],
             dnd: ["notifications_off", Tr.tr("Do not disturb")],
             vpn: ["vpn_key", Tr.tr("VPN")]
@@ -493,6 +495,10 @@ StyledRect {
                         return gameModeComp;
                     case "keepAwake":
                         return keepAwakeComp;
+                    case "floatWs":
+                        return floatWsComp;
+                    case "floatAll":
+                        return floatAllComp;
                     case "wallpaperPlaying":
                         return wallpaperPlayingComp;
                     case "dnd":
@@ -747,6 +753,27 @@ StyledRect {
             // RuntimeState.gameMode, so that it survives restarts as it did before
             checked: GameMode.enabled
             onClicked: GameMode.enabled = !GameMode.enabled
+        }
+    }
+
+    Component {
+        id: floatWsComp
+
+        // NOTE(fork): floating mode for the workspace in focus (services/FloatingWorkspaces.qml)
+        Toggle {
+            icon: "select_window"
+            checked: FloatingWorkspaces.focusedFloating
+            onClicked: FloatingWorkspaces.toggleFocused()
+        }
+    }
+
+    Component {
+        id: floatAllComp
+
+        Toggle {
+            icon: "filter_none"
+            checked: FloatingWorkspaces.all
+            onClicked: FloatingWorkspaces.toggleAll()
         }
     }
 

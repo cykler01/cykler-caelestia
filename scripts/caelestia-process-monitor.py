@@ -172,7 +172,9 @@ def snapshot(previous, previous_total, cpu_count, previous_time):
         delta_net = max(0, net_bytes - old[2]) if old else 0
         next_previous[key] = (proc["cpu_ticks"], proc["io_bytes"], net_bytes)
         total_io += delta_io
-        proc["cpu"] = delta_cpu / delta_total * cpu_count * 100
+        # NOTE(fork): a share of the whole processor, the same as the CPU figure above the list,
+        # rather than of one core (top's way, where a busy process on 8 cores can read 400%)
+        proc["cpu"] = delta_cpu / delta_total * 100
         proc["disk_bytes"] = delta_io
         proc["memoryBytes"] = proc.pop("rss_bytes")
         proc["memory"] = proc["memoryBytes"] / memory_total * 100

@@ -114,6 +114,9 @@ class GeneralPowerManagement : public settings::ObjectNode {
     // Shell features paused while the Power Saver profile is active
     CONFIG_GLOBAL_PROPERTY(bool, pauseGraphInPowerSaver, true)
     CONFIG_GLOBAL_PROPERTY(bool, pauseVisualisersInPowerSaver, true)
+    // NOTE(fork): keep the notch's music visualiser moving on battery, rather than only for the
+    // moment after a track changes
+    CONFIG_GLOBAL_PROPERTY(bool, notchVisualiserOnBattery, false)
     CONFIG_GLOBAL_PROPERTY(QVariantList, thresholds, {})
     CONFIG_GLOBAL_SUBOBJECT(GeneralShellShutdown, shellShutdown)
     CONFIG_GLOBAL_SUBOBJECT(GeneralChargingBehavior, onCharging)

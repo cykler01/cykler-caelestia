@@ -157,7 +157,7 @@ WidgetCard {
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: Weather.formatTemp(fc.modelData.minTempC, true)
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                     }
                 }
@@ -196,7 +196,7 @@ WidgetCard {
                 anchors.centerIn: parent
                 visible: weather.nextHours.length === 0
                 text: Tr.tr("No forecast yet")
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.medium
             }
 
@@ -366,7 +366,7 @@ WidgetCard {
                         elide: Text.ElideRight
                         // TRANSLATORS: today's high and low, e.g. "High 13° · Low 9°"
                         text: Weather.forecast.length > 0 ? Tr.tr("High %1 \u00b7 Low %2").arg(Weather.formatTemp(Weather.forecast[0].maxTempC, true)).arg(Weather.formatTemp(Weather.forecast[0].minTempC, true)) : ""
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                     }
                 }
@@ -518,7 +518,7 @@ component Stat: RowLayout {
 
     MaterialIcon {
         text: parent.icon
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         fontStyle: Tokens.font.icon.small
     }
 

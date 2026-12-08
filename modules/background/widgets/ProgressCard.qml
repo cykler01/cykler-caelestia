@@ -36,7 +36,7 @@ WidgetCard {
         visible: progress.message !== ""
         wrapMode: Text.Wrap
         text: progress.message
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -110,7 +110,7 @@ WidgetCard {
                         visible: text !== ""
                         elide: Text.ElideRight
                         text: milestone.info?.target ?? ""
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                     }
 
@@ -257,7 +257,7 @@ WidgetCard {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: compactRow.info?.status ?? ""
-                        color: compactRow.info?.rest ? Colours.palette.m3secondary : compactRow.info?.done ? Colours.palette.m3tertiary : Colours.palette.m3outline
+                        color: compactRow.info?.rest ? Colours.palette.m3secondary : compactRow.info?.done ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                     }
                 }
@@ -365,7 +365,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: field.info?.status ?? ""
-                    color: field.info?.rest ? Colours.palette.m3secondary : field.info?.done ? Colours.palette.m3tertiary : Colours.palette.m3outline
+                    color: field.info?.rest ? Colours.palette.m3secondary : field.info?.done ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

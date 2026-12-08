@@ -32,6 +32,8 @@ Item {
             lock: "lock",
             gameMode: "gamepad",
             keepAwake: "coffee",
+            floatWs: "select_window",
+            floatAll: "filter_none",
             wallpaperPlaying: "smart_display",
             dnd: "notifications_off",
             nightLight: "bedtime",
@@ -129,11 +131,13 @@ Item {
         };
     }
 
-    // The phone card is the phone integration plugin's, added by installing that rather than here
+    // The phone card is the phone integration plugin's, added by installing that rather than here.
+    // Hidden toggles are only offered while the quick toggles card is out to put them in
+    readonly property bool togglesShown: cardWork.some(c => c.id === "quickToggles" && c.enabled)
     readonly property var hiddenItems: [...cardWork.filter(c => !c.enabled && c.id !== "phoneShare").map(c => ({
                     kind: "card",
                     id: c.id
-                })), ...toggleWork.filter(t => !t.enabled && root.toggleNames[t.id] !== undefined).map(t => ({
+                })), ...toggleWork.filter(t => root.togglesShown && !t.enabled && root.toggleNames[t.id] !== undefined).map(t => ({
                     kind: "toggle",
                     id: t.id
                 }))]
@@ -275,6 +279,38 @@ Item {
 
     function commitCards(): void {
         applyOrder(GlobalConfig.utilities.cards.order, cardWork.map(c => c.id));
+        for (const c of cardWork)
+            if (c.size && (cardsCfg.find(x => x.id === c.id)?.size ?? c.size) !== c.size)
+                setCardSize(c.id, c.size);
+    }
+
+    // NOTE(fork): a card's size, picked by dragging its bottom edge rather than by name. The card
+    // takes whichever of its sizes comes nearest the height being dragged to, as the drag goes, and
+    // keeps it when the drag lets go (finishDrag)
+    property string resizingCard
+
+    function resizeCard(id: string, height: real): void {
+        const sizes = root.cardSizes[id];
+        const card = root.cardWork.find(c => c.id === id);
+        if (!sizes || !card)
+            return;
+        const togglesHeight = 0;
+        let best = card.size;
+        let bestGap = Infinity;
+        for (const size of sizes) {
+            const gap = Math.abs(root.cardHeight({
+                id,
+                size
+            }, togglesHeight) - height);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = size;
+            }
+        }
+        if (best !== card.size)
+            root.cardWork = root.cardWork.map(c => c.id === id ? Object.assign({}, c, {
+                    size: best
+                }) : c);
     }
 
     function commitToggles(): void {
@@ -292,6 +328,7 @@ Item {
         commitCards();
         commitToggles();
         draggingCard = "";
+        resizingCard = "";
         draggingToggle = "";
         resizingToggle = "";
         busy = false;
@@ -315,7 +352,7 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        text: Tr.tr("Drag a card to move it. Drag a toggle to move it, or its right edge to make it wider. Hover a card to hide it or change its size.")
+        text: Tr.tr("Drag a card to move it. Drag a toggle to move it, or its right edge to make it wider. Drag the bottom edge of a card to change its size, or hover it to hide it.")
         color: Colours.palette.m3outline
         font: Tokens.font.label.small
         wrapMode: Text.WordWrap
@@ -501,6 +538,9 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             height: card.cid === "quickToggles" ? root.innerPad + root.headerHeight : parent.height
+            // The page around the preview scrolls; without this a vertical drag is taken for a
+            // scroll as soon as it starts, and the card never moves
+            preventStealing: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
             onPressed: e => {
@@ -550,27 +590,6 @@ Item {
             }
 
             StyledRect {
-                visible: root.cardSizes[card.cid] !== undefined
-                implicitWidth: sizeLabel.implicitWidth + Tokens.padding.large * 2
-                implicitHeight: 28
-                radius: Tokens.rounding.full
-                color: Colours.palette.m3secondaryContainer
-
-                StyledText {
-                    id: sizeLabel
-
-                    anchors.centerIn: parent
-                    text: root.sizeLabel(card.work.size)
-                    color: Colours.palette.m3onSecondaryContainer
-                    font: Tokens.font.label.medium
-                }
-
-                StateLayer {
-                    onClicked: root.cycleCardSize(card.cid)
-                }
-            }
-
-            StyledRect {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: Tokens.rounding.full
@@ -586,6 +605,68 @@ Item {
                 StateLayer {
                     onClicked: root.setCardOn(card.cid, false)
                 }
+            }
+        }
+
+        // The bottom edge, for cards that come in more than one size: drag it to make the card
+        // taller or shorter
+        Item {
+            visible: root.cardSizes[card.cid] !== undefined && !card.dragging
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 14
+            z: 5
+
+            StyledRect {
+                readonly property bool active: root.resizingCard === card.cid || edgeMouse.containsMouse
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 4
+                implicitWidth: active ? 48 : 32
+                implicitHeight: 4
+                radius: Tokens.rounding.full
+                color: active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3onSurface, 0.4)
+                opacity: hover.hovered || root.resizingCard === card.cid ? 1 : 0
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.StandardSmall
+                    }
+                }
+
+                Behavior on implicitWidth {
+                    Anim {
+                        type: Anim.FastSpatial
+                    }
+                }
+            }
+
+            MouseArea {
+                id: edgeMouse
+
+                property real startY
+                property real startH
+
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: Qt.SizeVerCursor
+
+                onPressed: e => {
+                    startY = mapToItem(frame, e.x, e.y).y;
+                    startH = card.height;
+                    root.busy = true;
+                    root.resizingCard = card.cid;
+                }
+                onPositionChanged: e => {
+                    if (!pressed)
+                        return;
+                    root.resizeCard(card.cid, startH + mapToItem(frame, e.x, e.y).y - startY);
+                }
+                onReleased: root.finishDrag()
+                onCanceled: root.finishDrag()
             }
         }
 
@@ -988,6 +1069,16 @@ Item {
             Anim {}
         }
 
+        // Picked up only while the pointer is on it: moving off puts it down again, unless its edge
+        // is being dragged right now
+        HoverHandler {
+            margin: 10
+            onHoveredChanged: {
+                if (!hovered && root.selectedToggle === view.tid && root.resizingToggle !== view.tid && !view.dragging)
+                    root.selectedToggle = "";
+            }
+        }
+
         Row {
             anchors.centerIn: parent
             spacing: Tokens.spacing.small
@@ -1013,6 +1104,7 @@ Item {
             property point press
 
             anchors.fill: parent
+            preventStealing: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
             onPressed: e => {
@@ -1070,6 +1162,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 anchors.margins: -8
+                preventStealing: true
                 cursorShape: Qt.SizeHorCursor
 
                 onPressed: {
@@ -1086,7 +1179,7 @@ Item {
             }
         }
 
-        // The badge on the picked-up toggle: its width in columns, and a way to hide it
+        // The badge on the picked-up toggle: a way to hide it
         StyledRect {
             anchors.horizontalCenter: parent.left
             anchors.verticalCenter: parent.top
@@ -1105,25 +1198,6 @@ Item {
 
             StateLayer {
                 onClicked: root.setToggleOn(view.tid, false)
-            }
-        }
-
-        StyledRect {
-            anchors.horizontalCenter: parent.right
-            anchors.verticalCenter: parent.top
-            visible: view.selected
-            implicitWidth: spanText.implicitWidth + Tokens.padding.medium * 2
-            implicitHeight: 22
-            radius: Tokens.rounding.full
-            color: Colours.palette.m3primary
-
-            StyledText {
-                id: spanText
-
-                anchors.centerIn: parent
-                text: "×" + ToggleRows.spanOf(view.work, root.columns)
-                color: Colours.palette.m3onPrimary
-                font: Tokens.font.label.small
             }
         }
     }

@@ -13,6 +13,7 @@ Item {
     id: root
 
     property bool completed
+    readonly property bool ready: impl.ready
 
     Component.onCompleted: completed = true
 

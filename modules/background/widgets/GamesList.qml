@@ -73,7 +73,7 @@ Item {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: GameLibrary.lastPlayedText(row.modelData.lastPlayed)
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.m3onSurfaceVariant
                         font: Tokens.font.label.small
                     }
                 }

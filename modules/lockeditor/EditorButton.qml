@@ -14,10 +14,12 @@ StyledRect {
     property string tone: "tonal"
     property bool checked: false
     property bool disabled: false
+    // Off when something else draws the switched-on fill, e.g. a highlight sliding between buttons
+    property bool fillChecked: true
 
     readonly property color fill: {
         // Switched on is the tonal fill, so a toggle never outshouts the one primary button (Save)
-        if (root.checked)
+        if (root.checked && root.fillChecked)
             return Colours.palette.m3secondaryContainer;
         switch (root.tone) {
         case "primary":
@@ -30,7 +32,9 @@ StyledRect {
             return Colours.palette.m3secondaryContainer;
         }
     }
-    readonly property color onFill: {
+    // The colour drawn on the fill. It was called onFill, and beside the `fill` property above that
+    // name never resolved: the label and icon came out black
+    readonly property color ink: {
         if (root.checked)
             return Colours.palette.m3onSecondaryContainer;
         if (root.tone === "primary")
@@ -59,21 +63,21 @@ StyledRect {
         MaterialIcon {
             visible: root.icon !== ""
             text: root.icon
-            color: root.onFill
+            color: root.ink
             fontStyle: Tokens.font.icon.small
         }
 
         StyledText {
             visible: root.text !== ""
             text: root.text
-            color: root.onFill
+            color: root.ink
             font: Tokens.font.label.large
         }
     }
 
     StateLayer {
         radius: root.radius
-        color: root.onFill
+        color: root.ink
         disabled: root.disabled
         onClicked: root.activated()
     }

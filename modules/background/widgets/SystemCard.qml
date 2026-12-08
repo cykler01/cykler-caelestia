@@ -295,7 +295,7 @@ component Tile: StyledRect {
             Layout.fillWidth: true
             elide: Text.ElideRight
             text: tile.info.detail
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
     }

@@ -444,7 +444,7 @@ PageBase {
                     property real dragDY
 
                     readonly property color fill: modelData.kind === "bar" ? Colours.palette.m3primary : modelData.kind === "panel" ? Colours.palette.m3secondaryContainer : modelData.kind === "side" ? Colours.palette.m3tertiaryContainer : Colours.palette.m3surfaceContainerHighest
-                    readonly property color onFill: modelData.kind === "bar" ? Colours.palette.m3onPrimary : modelData.kind === "panel" ? Colours.palette.m3onSecondaryContainer : modelData.kind === "side" ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurface
+                    readonly property color ink: modelData.kind === "bar" ? Colours.palette.m3onPrimary : modelData.kind === "panel" ? Colours.palette.m3onSecondaryContainer : modelData.kind === "side" ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurface
 
                     readonly property bool active: root.inActiveLayer(modelData.kind)
 
@@ -496,7 +496,7 @@ PageBase {
                         radius: tile.modelData.kind === "bar" ? Tokens.rounding.small : Tokens.rounding.medium
                         color: Qt.alpha(tile.fill, tile.dragging ? 1 : 0.85)
                         border.width: tile.dragging ? 2 : 1
-                        border.color: tile.dragging ? Colours.palette.m3primary : Qt.alpha(tile.onFill, 0.3)
+                        border.color: tile.dragging ? Colours.palette.m3primary : Qt.alpha(tile.ink, 0.3)
                     }
 
                     RowLayout {
@@ -507,7 +507,7 @@ PageBase {
 
                         MaterialIcon {
                             text: tile.modelData.icon
-                            color: tile.onFill
+                            color: tile.ink
                             fontStyle: Tokens.font.icon.small
                         }
 
@@ -515,7 +515,7 @@ PageBase {
                             visible: tile.width > 110 && tile.height > 30
                             Layout.maximumWidth: tile.width - 40
                             text: tile.modelData.label
-                            color: tile.onFill
+                            color: tile.ink
                             font: Tokens.font.label.small
                             elide: Text.ElideRight
                         }

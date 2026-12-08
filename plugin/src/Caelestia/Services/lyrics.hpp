@@ -54,6 +54,11 @@ class Lyrics : public QObject {
     Q_PROPERTY(qreal offset READ offset WRITE setOffset NOTIFY offsetChanged)
     Q_PROPERTY(QString trackArtist READ trackArtist NOTIFY trackChanged)
     Q_PROPERTY(QString trackTitle READ trackTitle NOTIFY trackChanged)
+    // NOTE(fork): how the word-timed source (Spicy Lyrics) is getting on, for the settings: "noKey",
+    // "untried" (a key, but no Spotify track asked with it yet), "working", "refused" (the key was
+    // turned away; spicyMessage says why) or "unreachable"
+    Q_PROPERTY(QString spicyStatus READ spicyStatus NOTIFY spicyStatusChanged)
+    Q_PROPERTY(QString spicyMessage READ spicyMessage NOTIFY spicyStatusChanged)
 
 public:
     explicit Lyrics(QObject* parent = nullptr);
@@ -82,6 +87,10 @@ public:
         qreal duration = 0.0, const QString& spotifyId = {});
     Q_INVOKABLE void clearTrack();
     Q_INVOKABLE void refresh();
+    // Writes the key file (readable only by its owner); empty removes it
+    Q_INVOKABLE void setSpicyKey(const QString& key);
+    [[nodiscard]] QString spicyStatus() const;
+    [[nodiscard]] QString spicyMessage() const;
 
 signals:
     void lyricsChanged();
@@ -93,8 +102,10 @@ signals:
     void hasLyricsChanged();
     void offsetChanged();
     void trackChanged();
+    void spicyStatusChanged();
 
 private:
+    void setSpicyStatus(const QString& status, const QString& message = {});
     void setBackend(LyricsBackend value);
     void setLoading(bool value);
     void setLines(QVector<LyricLine> lines, LyricsBackend source);
@@ -175,6 +186,8 @@ private:
     // The key as it was last seen, so a stir in the config directory that left it alone costs a
     // read and nothing else.
     QString m_lastSpicyKey;
+    QString m_spicyStatus;
+    QString m_spicyMessage;
     bool m_wordTimed = false;
 
     int m_currentRequestId = 0;

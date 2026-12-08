@@ -81,6 +81,46 @@ Item {
 
     Component.onCompleted: root.closeHiddenTab()
 
+    // NOTE(fork): a two-finger swipe sideways on the touchpad, with the pointer over the panel, moves
+    // between the tabs: right to left for the next one, left to right for the one before. One tab
+    // per swipe; the swipe has to pause before it can turn another
+    WheelHandler {
+        id: tabSwipe
+
+        property real travel
+        property bool turned
+
+        acceptedDevices: PointerDevice.TouchPad
+        orientation: Qt.Horizontal
+        target: null
+
+        onWheel: e => {
+            if (Math.abs(e.pixelDelta.x) <= Math.abs(e.pixelDelta.y))
+                return;
+            swipeRest.restart();
+            if (turned)
+                return;
+            // The way the fingers moved, whichever way round scrolling is set to go
+            travel += e.inverted ? e.pixelDelta.x : -e.pixelDelta.x;
+            if (Math.abs(travel) < 90)
+                return;
+            const next = root.tab + (travel < 0 ? 1 : -1);
+            turned = true;
+            if (next >= 0 && next < root.tabs.length)
+                root.showTab(next);
+        }
+    }
+
+    Timer {
+        id: swipeRest
+
+        interval: 220
+        onTriggered: {
+            tabSwipe.travel = 0;
+            tabSwipe.turned = false;
+        }
+    }
+
     onTabChanged: {
         if (root.screenState.notifPopoutTabKey === "music")
             root.libraryLoaded = true;

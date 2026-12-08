@@ -222,7 +222,7 @@ WidgetCard {
                     visible: input.text === ""
                     elide: Text.ElideRight
                     text: search.scoped ? Tr.tr("Search %1").arg(search.scoped.name) : Tr.tr("Search the web")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.medium
                 }
             }

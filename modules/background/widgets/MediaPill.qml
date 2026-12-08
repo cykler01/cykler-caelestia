@@ -33,7 +33,7 @@ Item {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "music_note"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
             }
 

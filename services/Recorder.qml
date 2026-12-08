@@ -125,12 +125,13 @@ Singleton {
         onTriggered: checkProc.running = true
     }
 
-    Connections {
-        function onSecondsChanged(): void {
-            props.elapsed++;
-        }
-
-        enabled: props.running && !props.paused
-        target: Time
+    // NOTE(fork): its own second, rather than the shared clock's. That only ticks every second
+    // while something showing seconds asks it to, and once a minute otherwise, so a recording
+    // started with nothing else showing seconds sat at 0:00
+    Timer {
+        interval: 1000
+        repeat: true
+        running: props.running && !props.paused
+        onTriggered: props.elapsed++
     }
 }

@@ -70,7 +70,7 @@ WidgetCard {
         visible: shortcuts.apps.length === 0
         wrapMode: Text.Wrap
         text: Tr.tr("Pin apps in the launcher to see them here")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 

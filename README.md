@@ -158,9 +158,8 @@ are grouped by area below; the smaller additions are listed after them.
 <details>
 <summary><h2>Installation</h2></summary>
 
-> [!NOTE]
-> This installs the shell only. For the full Caelestia dotfiles (themes, Hyprland config, keybinds),
-> see [the main dotfiles repo](https://github.com/caelestia-dots/caelestia).
+> **Note:** This installs the shell only. For the full Caelestia dotfiles (themes, Hyprland config,
+> keybinds), see [the main dotfiles repo](https://github.com/caelestia-dots/caelestia).
 
 Optional dependencies:
 
@@ -183,9 +182,8 @@ Optional dependencies:
 The phone share card is off by default - turn it on under **Cards** in *Nexus → Panels → Utilities*, which
 loads KDE Connect and starts its daemon with it.
 
-> [!IMPORTANT]
-> If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR, remove it
-> first - this fork provides the same package and they conflict.
+> **Important:** If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR,
+> remove it first - this fork provides the same package and they conflict.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/cykler01/cykler-caelestia/main/bootstrap.sh | bash
@@ -213,16 +211,11 @@ nix run github:cykler01/cykler-caelestia#with-cli
 
 ### Keeping up to date
 
-```sh
-./update.sh
-```
-
-It pulls this fork and rebuilds and reinstalls, and refuses to run with uncommitted changes. Pass
-`--upstream` to also merge `caelestia-dots/shell`, or `-y` to skip the prompts. We try to keep the
-fork merged with upstream regularly (best effort, no promises).
-
-Or do the same thing from inside the session: *Settings → Updates* checks the repo, shows what is
-incoming, and can pull, rebuild, install and restart the shell for you.
+Updates are done from inside the session: *Settings → Updates* checks the repo, shows what is
+incoming, and can pull, rebuild, install and restart the shell for you. Uncommitted changes are
+stashed while it builds and put back afterwards (or left in the stash if they would clash with the
+update), and you can pick which branch to track there. The same page also updates your system
+packages and manages restore points.
 
 </details>
 

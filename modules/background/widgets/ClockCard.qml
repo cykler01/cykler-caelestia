@@ -130,7 +130,7 @@ WidgetCard {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             text: Qt.formatDate(clock.now, "dddd d MMMM")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
         }
     }
@@ -401,7 +401,7 @@ WidgetCard {
                                 StyledText {
                                     visible: text !== ""
                                     text: clock.dayShift(city.index) !== 0 ? (clock.dayShift(city.index) > 0 ? "+1" : "\u22121") : clock.twelveHour ? Qt.formatTime(city.time, "AP") : ""
-                                    color: clock.dayShift(city.index) !== 0 ? Colours.palette.m3tertiary : Colours.palette.m3outline
+                                    color: clock.dayShift(city.index) !== 0 ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                                     font: Tokens.font.label.builders.small.weight(Font.Bold).build()
                                 }
                             }
@@ -426,7 +426,7 @@ WidgetCard {
                                 MaterialIcon {
                                     text: city.day ? "light_mode" : "dark_mode"
                                     fill: 1
-                                    color: city.day ? Colours.palette.m3tertiary : Colours.palette.m3outline
+                                    color: city.day ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                                     fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
                                 }
 
@@ -434,7 +434,7 @@ WidgetCard {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: clock.offsetText(city.index)
-                                    color: Colours.palette.m3outline
+                                    color: Colours.palette.m3onSurfaceVariant
                                     font: Tokens.font.label.small
                                 }
                             }

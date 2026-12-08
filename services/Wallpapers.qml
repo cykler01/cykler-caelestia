@@ -35,7 +35,8 @@ Searcher {
 
     function setWallpaper(path: string): void {
         actualCurrent = path;
-        Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...smartArg]);
+        // NOTE(fork): a wallpaper with a colour mode of its own gets it (WallpaperModes.qml)
+        Quickshell.execDetached(WallpaperModes.wallpaperCommand(path));
     }
 
     function preview(path: string): void {

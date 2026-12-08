@@ -118,7 +118,7 @@ WidgetCard {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: Gpu.name
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -301,7 +301,7 @@ WidgetCard {
                             return bat.rate > 0 && !bat.full ? `${bat.charging ? "+" : "−"}${bat.rate.toFixed(1)} W` : "";
                         return bat.charging ? Tr.tr("Full in %1").arg(bat.duration(bat.seconds)) : Tr.tr("%1 left").arg(bat.duration(bat.seconds));
                     }
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -408,7 +408,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: device.modelData.detail
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -444,7 +444,7 @@ WidgetCard {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
         text: Tr.tr("No batteries in reach. Connect a Bluetooth device or pair a phone to see its charge here")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 }

@@ -271,6 +271,16 @@ Item {
     implicitWidth: Math.max(root.gridWidth, root.editing ? 620 : 0)
     implicitHeight: root.gridHeight + (root.editing ? root.gap + editor.implicitHeight : 0)
 
+    // NOTE(fork): the desk editor's Dashboard page opens the dashboard straight into editing, and
+    // leaving that page ends it
+    readonly property bool deskEditing: (root.screenState?.deskEdit ?? false) && root.screenState.deskEditPanel === "dashboard"
+
+    onDeskEditingChanged: root.editing = root.deskEditing
+    Component.onCompleted: {
+        if (root.deskEditing)
+            root.editing = true;
+    }
+
     // Editing ends with the dashboard, so it doesn't come back up mid-edit next time
     Connections {
         target: root.screenState
@@ -278,6 +288,8 @@ Item {
         function onDashboardChanged(): void {
             if (!root.screenState.dashboard)
                 root.editing = false;
+            else if (root.deskEditing)
+                root.editing = true;
         }
     }
 

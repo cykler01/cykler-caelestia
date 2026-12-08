@@ -43,7 +43,7 @@ PAGES: dict[str, list[str]] = {
         "PanelsPage", "DashboardPanel", "TaskbarPanel", "LauncherPanel", "SidebarPanel",
         "UtilitiesPanel", "BarWorkspaces", "BarActiveWindow", "BarTray", "BarStatusIcons",
         "BarClock", "NotchPanel", "OverviewPanel", "DesktopPanel", "LockPanel", "BarLayout",
-        "SessionPanel", "LockWidgetsPanel", "WidgetsPanel", "AddWidgetPanel", "DashWidgetsPanel",
+        "SessionPanel", "_retired", "WidgetsPanel", "AddWidgetPanel", "DashWidgetsPanel",
         "StocksPanel", "ProgressPanel", "SystemPanel",
     ],
     "layout": ["LayoutPage"],
@@ -61,7 +61,7 @@ PAGES: dict[str, list[str]] = {
     "power": ["BatteryPage"],
     "language": ["LanguageAndRegion", "WeatherLocation"],
     "updates": ["UpdatesPage"],
-    "plugins": ["PluginsPage"],
+    "plugins": ["PluginsPage", "PluginDetailPage"],
     "about": ["AboutPage"],
 }
 
@@ -69,6 +69,7 @@ PAGES: dict[str, list[str]] = {
 # device, a monitor, a saved network. A search result cannot push those, so its
 # rows link to the nearest page that opens without a selection, named here.
 NEEDS_SELECTION = {
+    "PluginDetailPage": "PluginsPage",
     "WallpaperCategory": "WallpaperSelect",
     "AppInfo": "AllApps",
     "EthernetDetailPage": "NetworkPage",
@@ -116,9 +117,6 @@ MANUAL_ENTRIES: dict[str, list[tuple[str, str, str, str]]] = {
     ],
     "NotificationSourcesPage": [
         ("", "Notification sources", "Mute or allow notifications per app", "app block mute allow per app"),
-    ],
-    "LockWidgetsPanel": [
-        ("", "Lock screen widgets", "Reorder, resize and show or hide what's on the lock screen", "lockscreen cards columns"),
     ],
     "DashWidgetsPanel": [
         ("", "Dashboard widgets", "Reorder, resize and show or hide the dashboard cards", "cards tiles home"),
@@ -286,6 +284,9 @@ def build() -> list[dict[str, object]]:
             comp_page[comp] = (page_key, idx)
 
     for comp, (page_key, _) in comp_page.items():
+        # An empty slot kept so the sub-pages after it keep their numbers (see PageCompRegistry)
+        if comp.startswith("_"):
+            continue
         src = sources.get(comp)
         if src is None:
             sys.exit(f"No source found for {comp} (page {page_key})")
@@ -295,6 +296,8 @@ def build() -> list[dict[str, object]]:
     # back arrow walks out the way the user would have come in
     opener: dict[str, str] = {}
     for comp, (page_key, _) in comp_page.items():
+        if comp.startswith("_"):
+            continue
         text = sources[comp].read_text()
         for m in re.finditer(r"openSubPage\((\d+)\)", text):
             target = PAGES[page_key][int(m.group(1))]
@@ -318,6 +321,8 @@ def build() -> list[dict[str, object]]:
     seen: dict[tuple[str, tuple[int, ...], str], dict[str, object]] = {}
     for page_key, comps in PAGES.items():
         for comp in comps:
+            if comp.startswith("_"):
+                continue
             # A sub-page needing a selection cannot be deep linked, so point its
             # rows at the last page that does open on its own
             link = NEEDS_SELECTION.get(comp, comp)

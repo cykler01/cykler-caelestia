@@ -89,7 +89,7 @@ WidgetCard {
         visible: card.note !== ""
         wrapMode: Text.Wrap
         text: card.note
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -207,7 +207,7 @@ WidgetCard {
                     visible: text !== ""
                     text: card.next?.location ?? ""
                     elide: Text.ElideRight
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

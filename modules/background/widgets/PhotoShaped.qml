@@ -73,7 +73,7 @@ Item {
             anchors.centerIn: parent
             visible: !root.entry
             text: "photo"
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.large
         }
 
@@ -105,7 +105,7 @@ Item {
         visible: !root.entry
         horizontalAlignment: Text.AlignHCenter
         text: Tr.tr("No photos in the folder")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
         wrapMode: Text.Wrap
     }

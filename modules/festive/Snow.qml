@@ -898,9 +898,27 @@ Item {
         onSampled: root.updateWindows()
     }
 
-    FrameAnimation {
-        running: root.running && !windowSource.fullscreen && root.visible && root.width > 0
-        onTriggered: root.step(Math.min(0.05, frameTime))
+    readonly property bool simulating: root.running && !windowSource.fullscreen && root.visible && root.width > 0
+    // On battery or in power saver the fall steps 30 times a second, and 60 otherwise
+    readonly property bool throttled: PowerSaving.onBattery || PowerSaving.powerSaver
+
+    // NOTE(fork): always a timer, never every frame. A frame-driven animation keeps the whole
+    // background surface - wallpaper, blurred cards and all - redrawing at the screen's refresh rate,
+    // 120 a second on this panel, which cost the shell about a third of a core for some small white
+    // dots. Flakes drift slowly enough that 60 steps a second looks no different
+    Timer {
+        property real last
+
+        interval: root.throttled ? 33 : 16
+        repeat: true
+        running: root.simulating
+        onRunningChanged: last = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            const dt = Math.min(0.05, (now - last) / 1000);
+            last = now;
+            root.step(dt);
+        }
     }
 
     // The flakes

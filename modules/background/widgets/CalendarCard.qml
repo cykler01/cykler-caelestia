@@ -215,7 +215,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: weekDay.modelData.weekday.toUpperCase()
-                    color: weekDay.modelData.today ? Colours.palette.m3primary : Colours.palette.m3outline
+                    color: weekDay.modelData.today ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
 
@@ -454,7 +454,7 @@ WidgetCard {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: Tr.tr("No deadlines or alarms this week")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
             }

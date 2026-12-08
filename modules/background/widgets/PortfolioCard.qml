@@ -55,7 +55,7 @@ WidgetCard {
         visible: portfolio.message !== ""
         wrapMode: Text.Wrap
         text: portfolio.message
-        color: Stocks.error !== "" ? Colours.palette.m3error : Colours.palette.m3outline
+        color: Stocks.error !== "" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -94,7 +94,7 @@ WidgetCard {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
                 text: Stocks.timeFrameLabel
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -136,7 +136,7 @@ WidgetCard {
 
                 StyledText {
                     text: portfolio.allocation(holdingRow.modelData.value)
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
 
@@ -155,7 +155,7 @@ WidgetCard {
             Layout.fillWidth: true
             visible: Stocks.holdings.length > portfolio.shown.length
             text: Tr.tr("+%1 more").arg(Stocks.holdings.length - portfolio.shown.length)
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
     }

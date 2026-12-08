@@ -140,13 +140,14 @@ Item {
     // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
     // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
     ServiceRef {
-        service: Config.notch.enabled && root.playing && !PowerSaving.onBattery && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
+        service: Config.notch.enabled && root.playing && (!PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery) && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
     }
 
     // Whether the pill's visualiser is allowed to run: the brief pill after a track change always, the standing
     // one (clock plus music, kept up as long as there is something playing) only on mains power, so a track playing
     // in the background on battery doesn't keep an analyser and a redraw loop going for nobody's benefit
-    readonly property bool visualiserLive: trackActive || !PowerSaving.onBattery
+    // (unless Power & battery says to keep it going there too)
+    readonly property bool visualiserLive: trackActive || !PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery
 
     // With windows open the notch sits inside the bar (where the active window's title used to be) instead of
     // hanging below the top edge, as a flat pill - on a side bar it would have to rotate to read along it, which

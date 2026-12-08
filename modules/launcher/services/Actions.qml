@@ -45,7 +45,8 @@ Searcher {
             } else if (command[0] === "widgets") {
                 // Hands the desktop over to its own rearrange mode rather than running anything
                 list.screenState.launcher = false;
-                list.screenState.widgetEdit = true;
+                list.screenState.deskEditPage = "widgets";
+                list.screenState.deskEdit = true;
             } else if (["ocr", "lens", "colourpicker"].includes(command[0])) {
                 list.screenState.launcher = false;
                 // Lens ends in a browser, so it is handed the one picked in Nexus → Apps (nothing,

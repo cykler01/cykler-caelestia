@@ -96,7 +96,7 @@ WidgetCard {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "album"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.large.build()
             }
         }
@@ -114,7 +114,7 @@ WidgetCard {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: Tr.tr("Play something in any app and it shows up here")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
     }
@@ -133,7 +133,7 @@ WidgetCard {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "album"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.large
             }
 
@@ -230,7 +230,7 @@ WidgetCard {
 
             StyledText {
                 text: media.unknownLength ? "--:--" : media.lengthStr(media.source.length)
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -253,7 +253,7 @@ WidgetCard {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "album"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.extraLarge.build()
             }
 

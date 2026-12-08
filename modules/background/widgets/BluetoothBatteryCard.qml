@@ -84,7 +84,7 @@ WidgetCard {
         // Three different nothings: the radio is off, nothing is connected, or what is connected has no
         // battery to report
         text: !bt.adapterOn ? Tr.tr("Bluetooth is off") : bt.connected.length === 0 ? Tr.tr("No connected devices") : Tr.tr("No battery readings")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 }

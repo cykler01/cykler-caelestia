@@ -116,6 +116,11 @@ class DesktopWidgetEntry : public settings::ObjectNode {
     // This card's own surface, overriding background.desktopWidgets.surfaceStyle ("glass", "blur", "frosted",
     // "material"); empty follows the default
     CONFIG_PROPERTY(QString, style, {})
+    // NOTE(fork): the card's own size in grid cells, stretched or squeezed from its style's by dragging
+    // its corner while rearranging; 0 keeps the style's own. Held within bounds round the style's size
+    // (WidgetCatalog.boundsFor)
+    CONFIG_PROPERTY(int, w, 0)
+    CONFIG_PROPERTY(int, h, 0)
 };
 CONFIG_LIST_TYPE(DesktopWidgetEntry, DesktopWidgetList)
 

@@ -195,7 +195,7 @@ WidgetCard {
                     visible: root.known && !root.daytime
                     text: "bedtime"
                     fill: 1
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     fontStyle: Tokens.font.icon.large
                 }
             }

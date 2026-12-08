@@ -52,7 +52,24 @@ MouseArea {
         });
     }
 
+    // NOTE(fork): the whole screen until the pointer moves; from then on the window under it, or the
+    // whole screen again over bare desktop. Where the pointer first showed up is only a starting
+    // point: a capture taken without touching the mouse shouldn't depend on where it was left
+    property bool pointerMoved
+    property bool dragging
+    property point firstPointer: Qt.point(-1, -1)
+
+    function selectScreen(): void {
+        onClient = false;
+        sx = 0;
+        sy = 0;
+        ex = screen.width;
+        ey = screen.height;
+    }
+
     function checkClientRects(x: real, y: real): void {
+        if (!pointerMoved)
+            return;
         for (const client of clients) {
             if (!client)
                 continue;
@@ -73,21 +90,44 @@ MouseArea {
                 sy = cy;
                 ex = cx + cw;
                 ey = cy + ch;
-                break;
+                return;
             }
         }
+        selectScreen();
     }
 
     function save(): void {
         const tmpfile = Qt.resolvedUrl(`/tmp/caelestia-picker-${Quickshell.processId}-${Date.now()}.png`);
-        CUtils.saveItem(screencopy, tmpfile, Qt.rect(Math.ceil(rsx), Math.ceil(rsy), Math.floor(sw), Math.floor(sh)), path => {
-            // NOTE(fork): the capture always goes to the clipboard, and the preview
-            // (which outlives this window) offers the editor and clears the temporary
-            // file once it is no longer needed.
-            Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < " + path]);
-            root.loader.capture(path, root.screen);
-            closeAnim.start();
+        // NOTE(fork): a window is taken with its whole border round it. Its own size leaves the
+        // border out, but the edge pixels it blends into the window still came along, so the capture
+        // had a sliver of border down each side; all of it reads as intended, none of it can't be
+        // promised. The border's outer edge is rounded that much further out
+        const border = onClient ? realBorderWidth : 0;
+        const rounding = onClient ? realRounding + border : 0;
+        const ax = Math.max(0, Math.floor(rsx - border));
+        const ay = Math.max(0, Math.floor(rsy - border));
+        const area = Qt.rect(ax, ay, Math.min(screen.width - ax, Math.ceil(sw + border * 2)), Math.min(screen.height - ay, Math.ceil(sh + border * 2)));
+        const logicalWidth = area.width;
+        CUtils.saveItem(screencopy, tmpfile, area, path => {
+            // NOTE(fork): a window comes out with its own rounded corners rather than the bits of
+            // whatever was behind them
+            if (rounding > 0) {
+                cornerProcess.file = path;
+                cornerProcess.command = ["sh", "-c", 'set -- "$1" "$2" "$3" $(magick identify -format "%w %h" "$1") && r=$(awk -v r="$2" -v w="$4" -v l="$3" "BEGIN { printf \\"%d\\", r * w / l + 0.5 }") && magick "$1" -define png:compression-level=1 \\( -size "$4x$5" xc:black -fill white -draw "roundrectangle 0,0,$(($4 - 1)),$(($5 - 1)),$r,$r" \\) -alpha off -compose CopyOpacity -composite "$1"', "sh", path, String(rounding), String(logicalWidth)];
+                cornerProcess.running = true;
+                return;
+            }
+            root.finishSave(path);
         });
+    }
+
+    function finishSave(path: string): void {
+        // NOTE(fork): the capture always goes to the clipboard, and the preview
+        // (which outlives this window) offers the editor and clears the temporary
+        // file once it is no longer needed.
+        Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < " + path]);
+        root.loader.capture(path, root.screen);
+        closeAnim.start();
     }
 
     onClientsChanged: checkClientRects(mouseX, mouseY)
@@ -106,24 +146,11 @@ MouseArea {
 
         opacity = 1;
 
-        const ipc = clients[0]?.lastIpcObject;
-        if (ipc?.at && ipc?.size) {
-            const cx = ipc.at[0] - screen.x;
-            const cy = ipc.at[1] - screen.y;
-            onClient = true;
-            sx = cx;
-            sy = cy;
-            ex = cx + ipc.size[0];
-            ey = cy + ipc.size[1];
-        } else {
-            sx = screen.width / 2 - 100;
-            sy = screen.height / 2 - 100;
-            ex = screen.width / 2 + 100;
-            ey = screen.height / 2 + 100;
-        }
+        selectScreen();
     }
 
     onPressed: event => {
+        dragging = false;
         ssx = event.x;
         ssy = event.y;
     }
@@ -146,12 +173,25 @@ MouseArea {
         const y = event.y;
 
         if (pressed) {
+            // A click is a capture of what is picked; only a real drag draws a box of its own
+            if (!dragging && Math.abs(x - ssx) + Math.abs(y - ssy) < 6)
+                return;
+            dragging = true;
             onClient = false;
             sx = ssx;
             sy = ssy;
             ex = x;
             ey = y;
         } else {
+            if (!pointerMoved) {
+                if (firstPointer.x < 0) {
+                    firstPointer = Qt.point(x, y);
+                    return;
+                }
+                if (Math.abs(x - firstPointer.x) + Math.abs(y - firstPointer.y) < 4)
+                    return;
+                pointerMoved = true;
+            }
             checkClientRects(x, y);
         }
     }
@@ -197,15 +237,13 @@ MouseArea {
         }
     }
 
+    // Square corners if this fails (no ImageMagick): the capture still goes through
     Process {
-        running: true
-        command: ["hyprctl", "cursorpos", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const pos = JSON.parse(text);
-                root.checkClientRects(pos.x - root.screen.x, pos.y - root.screen.y);
-            }
-        }
+        id: cornerProcess
+
+        property string file
+
+        onExited: root.finishSave(file)
     }
 
     Loader {
@@ -287,24 +325,32 @@ MouseArea {
     Behavior on rsx {
         enabled: !root.pressed
 
-        Anim {}
+        Anim {
+            type: Anim.FastSpatial
+        }
     }
 
     Behavior on rsy {
         enabled: !root.pressed
 
-        Anim {}
+        Anim {
+            type: Anim.FastSpatial
+        }
     }
 
     Behavior on sw {
         enabled: !root.pressed
 
-        Anim {}
+        Anim {
+            type: Anim.FastSpatial
+        }
     }
 
     Behavior on sh {
         enabled: !root.pressed
 
-        Anim {}
+        Anim {
+            type: Anim.FastSpatial
+        }
     }
 }

@@ -82,6 +82,11 @@ PageBase {
 
         PowerStatusCard {}
 
+        BatteryHistory {
+            Layout.topMargin: Tokens.spacing.small
+            visible: root.hasBattery
+        }
+
         // General
         SectionHeader {
             text: Tr.tr("Power management")
@@ -149,28 +154,6 @@ PageBase {
             }
         }
 
-        // Power Saver is a profile of its own, so these apply whenever it is active - picked by
-        // hand or switched to automatically - even with automatic power management off
-        SectionHeader {
-            text: Tr.tr("Power Saver")
-        }
-
-        ToggleRow {
-            first: true
-            text: Tr.tr("Pause the performance graph")
-            subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
-            checked: root.pm.pauseGraphInPowerSaver
-            onToggled: root.pm.pauseGraphInPowerSaver = checked
-        }
-
-        ToggleRow {
-            last: true
-            text: Tr.tr("Pause audio visualisers and live wallpaper")
-            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
-            checked: root.pm.pauseVisualisersInPowerSaver
-            onToggled: root.pm.pauseVisualisersInPowerSaver = checked
-        }
-
         // Everything in this block needs a battery, and only runs with automatic power
         // management on - the profile behaviours further down apply regardless of either
         ColumnLayout {
@@ -186,16 +169,15 @@ PageBase {
                 }
             }
 
-            // Plugged in: just which profile to switch to. What that profile actually does
-            // (effects, refresh rate) lives in Profile behaviours below, not duplicated here
+            // Which profile plugging in and unplugging switch to: just the profile, what it does is
+            // in Profile behaviours below
             SectionHeader {
-                text: Tr.tr("When plugged in")
+                text: Tr.tr("Plugging in and out")
             }
 
             PowerProfileSelector {
                 first: true
-                last: true
-                label: Tr.tr("Power profile")
+                label: Tr.tr("Profile when plugged in")
                 subtext: Tr.tr("Previous goes back to the profile from before unplugging")
                 showRestore: true
                 showUnchanged: true
@@ -203,14 +185,8 @@ PageBase {
                 onProfileChanged: v => root.pm.onCharging.setPowerProfile = v
             }
 
-            // Unplugged: same idea - just which profile, not its own copy of what it does
-            SectionHeader {
-                text: Tr.tr("On battery")
-            }
-
             PowerProfileSelector {
-                first: true
-                label: Tr.tr("Power profile")
+                label: Tr.tr("Profile on battery")
                 subtext: Tr.tr("Keep current leaves whatever profile is already active alone, rather than switching it")
                 showUnchanged: true
                 value: root.pm.onUnplugged.setPowerProfile === "restore" ? "" : root.pm.onUnplugged.setPowerProfile
@@ -282,6 +258,38 @@ PageBase {
             }
         }
 
+        // NOTE(fork): what the shell stops running to save power, in one place: on battery, and
+        // whenever Power Saver is on (picked by hand or switched to automatically, even with
+        // automatic power management off)
+        SectionHeader {
+            text: Tr.tr("Saving power")
+        }
+
+        ToggleRow {
+            visible: root.hasBattery
+            first: true
+            text: Tr.tr("Keep the notch visualiser moving on battery")
+            subtext: Tr.tr("Off, the bars beside the track only move for a moment after it changes, then rest as dots")
+            checked: root.pm.notchVisualiserOnBattery
+            onToggled: root.pm.notchVisualiserOnBattery = checked
+        }
+
+        ToggleRow {
+            first: !root.hasBattery
+            text: Tr.tr("Pause the performance graph in Power Saver")
+            subtext: Tr.tr("Stop recording usage history; the dashboard shows the original cards")
+            checked: root.pm.pauseGraphInPowerSaver
+            onToggled: root.pm.pauseGraphInPowerSaver = checked
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Pause visualisers and live wallpaper in Power Saver")
+            subtext: Tr.tr("Stop audio capture for the visualisers and freeze animated wallpapers")
+            checked: root.pm.pauseVisualisersInPowerSaver
+            onToggled: root.pm.pauseVisualisersInPowerSaver = checked
+        }
+
         // Power profile behaviours: always available, battery or not, automatic management on
         // or off - this is what a manual switch (the card up top) applies too
         SectionHeader {
@@ -341,27 +349,21 @@ PageBase {
             text: Tr.tr("Screen & lock")
         }
 
-        TimeoutRow {
+        IdleTimeline {
             first: true
-            label: Tr.tr("Lock after")
-            subtext: Tr.tr("Idle time before the device locks")
-            value: root.idleTimeout("lock")
-            onTimeoutChanged: seconds => root.setIdleTimeout("lock", seconds)
+            lockMins: Math.round(root.idleTimeout("lock") / 60)
+            displayMins: Math.round(root.idleTimeout("display") / 60)
+            sleepMins: Math.round(root.idleTimeout("sleep") / 60)
+            onChanged: (kind, minutes) => root.setIdleTimeout(kind, minutes * 60)
         }
 
-        TimeoutRow {
-            label: Tr.tr("Turn off display after")
-            subtext: Tr.tr("Idle time before the display turns off")
-            value: root.idleTimeout("display")
-            onTimeoutChanged: seconds => root.setIdleTimeout("display", seconds)
-        }
-
-        TimeoutRow {
+        ToggleRow {
             last: true
-            label: Tr.tr("Sleep after")
-            subtext: Tr.tr("Idle time before the device suspends")
-            value: root.idleTimeout("sleep")
-            onTimeoutChanged: seconds => root.setIdleTimeout("sleep", seconds)
+            // SEARCH: caffeine idle inhibit stay awake
+            text: Tr.tr("Keep awake")
+            subtext: Tr.tr("Hold off all three for now, the same as the toggle in the utilities panel")
+            checked: IdleInhibitor.enabled
+            onToggled: IdleInhibitor.mode = checked ? IdleInhibitor.preventLockAndSleepMode : IdleInhibitor.off
         }
 
         Item {

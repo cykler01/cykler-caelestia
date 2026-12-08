@@ -45,6 +45,11 @@ DesktopCard {
     // cards don't fly in as the shell starts or as the screen changes size, and off while it follows
     // the pointer, which has to be immediate
     readonly property bool glides: (gridHost?.editMode ?? false) && gridHost.liftedIndex !== entryIndex
+    // NOTE(fork): while a corner of it is dragged, its size eases from cell to cell along with its
+    // position, all four on the same quick curve. Only the position used to move smoothly, and on
+    // a left or top corner that left the card a cell past its far edge, over its neighbour, until
+    // the glide caught up; moving together, the edge not being dragged stays where it is
+    readonly property bool sizing: gridHost ? gridHost.resizingIndex === entryIndex : false
 
     // A card that needs the keyboard says so here rather than writing to the shell: the desktop
     // passes it up to the background surface, and a preview ignores it
@@ -59,8 +64,11 @@ DesktopCard {
     // press then (see DesktopWidgets.qml)
     holdEnabled: gridHost?.holdToRearrange ?? false
     onLongPressed: {
-        if (gridHost?.screenState)
-            gridHost.screenState.widgetEdit = true;
+        // NOTE(fork): opens the desk editor on its Widgets page
+        if (gridHost?.screenState) {
+            gridHost.screenState.deskEditPage = "widgets";
+            gridHost.screenState.deskEdit = true;
+        }
     }
 
     // NOTE(fork): which surface the card is drawn as, from the entry's own style or the desktop's
@@ -75,7 +83,7 @@ DesktopCard {
         enabled: root.glides
 
         Anim {
-            type: Anim.DefaultSpatial
+            type: root.sizing ? Anim.FastSpatial : Anim.DefaultSpatial
         }
     }
 
@@ -83,7 +91,23 @@ DesktopCard {
         enabled: root.glides
 
         Anim {
-            type: Anim.DefaultSpatial
+            type: root.sizing ? Anim.FastSpatial : Anim.DefaultSpatial
+        }
+    }
+
+    Behavior on width {
+        enabled: root.sizing
+
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
+
+    Behavior on height {
+        enabled: root.sizing
+
+        Anim {
+            type: Anim.FastSpatial
         }
     }
 
@@ -98,6 +122,15 @@ DesktopCard {
     // Geometry is applied through Bindings rather than plain bindings so that a preview, which has no
     // slot to read, is left with whatever size it was given instead of a binding loop on itself. A
     // Binding works its value out even while `when` is false, so the slot is read with a fallback
+    // NOTE(fork): tells the grid how tall the card really is, so its handle covers all of it
+    function reportHeight(): void {
+        if (!root.preview && root.gridHost?.reportHeight)
+            root.gridHost.reportHeight(root.entryIndex, root.height);
+    }
+
+    onHeightChanged: reportHeight()
+    onEntryIndexChanged: reportHeight()
+
     Binding {
         target: root
         property: "x"
@@ -128,7 +161,8 @@ DesktopCard {
         target: root
         property: "height"
         when: !root.preview
-        value: Math.max(root.slot?.h ?? 0, Math.ceil((root.implicitHeight + WidgetGrid.gap) / WidgetGrid.unit)) * WidgetGrid.unit - WidgetGrid.gap
+        // NOTE(fork): unless it has been resized by hand, when it is exactly the size it was given
+        value: (root.slot?.sized ? (root.slot?.h ?? 0) : Math.max(root.slot?.h ?? 0, Math.ceil((root.implicitHeight + WidgetGrid.gap) / WidgetGrid.unit))) * WidgetGrid.unit - WidgetGrid.gap
         restoreMode: Binding.RestoreNone
     }
 }

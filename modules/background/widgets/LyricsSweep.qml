@@ -5,6 +5,7 @@ import Caelestia.Config
 import Caelestia.Services
 import qs.components
 import qs.services
+import qs.modules.dashboard.media
 
 // One line of lyrics on a single row in display type, swept word by word as it is sung.
 //
@@ -35,7 +36,8 @@ Item {
     readonly property real fit: ruler.implicitWidth > 0 && root.width > 0 ? Math.max(0.6, Math.min(1, root.width / ruler.implicitWidth)) : 1
     readonly property font face: root.fontBuilder.scale(root.fit).build()
 
-    implicitHeight: ruler.implicitHeight
+    // Room above the words for them to lift into, since the line clips
+    implicitHeight: ruler.implicitHeight + 4
     clip: true
 
     // The whole line at full size, never shown: the measure the fit is taken from
@@ -59,50 +61,33 @@ Item {
         id: row
 
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 2
         x: root.center ? Math.max(0, Math.round((root.width - width) / 2)) : 0
         visible: root.words.length > 0
 
+        // NOTE(fork): drawn by the same piece as the dashboard's lyrics (LyricSyllable.qml), so
+        // the card sweeps, glows and lifts its words the same way
         Repeater {
             model: root.words
 
-            Item {
-                id: word
+            LyricSyllable {
+                id: syllable
 
                 required property var modelData
                 required property int index
 
-                readonly property real progress: root.current ? Lyrics.wordProgress(root.lineIndex, word.index, root.time) : 0
-
-                implicitWidth: label.implicitWidth + (word.modelData.joinNext ? 0 : space.advanceWidth)
-                implicitHeight: label.implicitHeight
-
-                StyledText {
-                    id: label
-
-                    text: word.modelData.text
-                    color: root.dim
-                    font: root.face
-                }
-
-                // The sung part, clipped from the left so the edge travels through the word
-                Item {
-                    width: Math.round(label.implicitWidth * Math.max(0, Math.min(1, word.progress)))
-                    height: label.implicitHeight
-                    clip: true
-                    visible: width > 0
-
-                    StyledText {
-                        width: label.implicitWidth
-                        text: word.modelData.text
-                        color: root.lit
-                        font: root.face
-                    }
-                }
+                text: syllable.modelData.text
+                font: root.face
+                dim: root.dim
+                lit: root.lit
+                held: root.current
+                raw: root.current || syllable.settled > 0 ? Lyrics.wordProgress(root.lineIndex, syllable.index, root.time) : 0
+                // The space after a whole word, which the piece itself doesn't draw
+                width: implicitWidth + (syllable.modelData.joinNext ? 0 : space.advanceWidth)
             }
         }
     }
 
-    // A line with no word timings: lit or not, never part-lit
     StyledText {
         anchors.verticalCenter: parent.verticalCenter
         width: root.width

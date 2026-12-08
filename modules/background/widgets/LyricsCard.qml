@@ -90,7 +90,7 @@ WidgetCard {
             wrapMode: Text.Wrap
             visible: !lyrics.source.available
             text: Tr.tr("Nothing playing")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
         }
 
@@ -103,7 +103,7 @@ WidgetCard {
             wrapMode: Text.Wrap
             visible: lyrics.source.available && !Lyrics.hasLyrics
             text: Lyrics.loading ? Tr.tr("Loading lyrics...") : Tr.tr("No lyrics found")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
         }
 

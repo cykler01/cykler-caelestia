@@ -143,7 +143,7 @@ WidgetCard {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
         text: Tr.tr("No temperature sensors found")
-        color: Colours.palette.m3outline
+        color: Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -189,7 +189,7 @@ WidgetCard {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: compact.hot ? compact.hot.label : Sensors.loaded ? Tr.tr("No sensors") : ""
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -308,7 +308,7 @@ WidgetCard {
 
                 MaterialIcon {
                     text: "mode_fan"
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     fontStyle: Tokens.font.icon.size(Tokens.font.label.small.pointSize).build()
                 }
 
@@ -316,7 +316,7 @@ WidgetCard {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: gauge.fan ? `${gauge.fan.value}` : ""
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

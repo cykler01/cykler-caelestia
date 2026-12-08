@@ -47,6 +47,10 @@ ShellRoot {
         Alarms;
         Players;
         Brightness;
+        // NOTE(fork): holds the floating-mode shortcut and puts the workspaces' float rules back
+        FloatingWorkspaces;
+        // NOTE(fork): watches for wallpaper changes to put a wallpaper's own colour mode back
+        WallpaperModes;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)
@@ -100,6 +104,7 @@ ShellRoot {
         lock: lock
     }
     WallpaperRotator {}
+    LoginScreenSync {}
     MonitorIdentifier {
         id: monitorIdentifier
     }

@@ -830,6 +830,34 @@ Singleton {
         return typeFor(id, type)?.width ?? 8;
     }
 
+    // NOTE(fork): how far a card can be resized from its style's own size: down to about 60% (never
+    // under 3 wide or 2 tall, where nothing reads) and up to twice it
+    function boundsFor(id: string, type: string): var {
+        const w = widthFor(id, type);
+        const h = heightFor(id, type);
+        return {
+            minW: Math.max(3, Math.ceil(w * 0.6)),
+            maxW: w * 2,
+            minH: Math.max(2, Math.ceil(h * 0.6)),
+            maxH: Math.max(h * 2, h + 3)
+        };
+    }
+
+    // The size an entry takes: its own when it has been resized, held to the bounds, or its style's
+    function entryWidth(id: string, type: string, w: int): int {
+        if (!(w > 0))
+            return widthFor(id, type);
+        const b = boundsFor(id, type);
+        return Math.max(b.minW, Math.min(b.maxW, w));
+    }
+
+    function entryHeight(id: string, type: string, h: int): int {
+        if (!(h > 0))
+            return heightFor(id, type);
+        const b = boundsFor(id, type);
+        return Math.max(b.minH, Math.min(b.maxH, h));
+    }
+
     function nameFor(id: string): string {
         return kindFor(id)?.name ?? id;
     }

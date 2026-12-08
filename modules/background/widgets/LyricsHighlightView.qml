@@ -68,7 +68,7 @@ Item {
                         return Tr.tr("Nothing playing");
                     return Lyrics.loading ? Tr.tr("Loading lyrics...") : Tr.tr("No lyrics found");
                 }
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.title.small
             }
 

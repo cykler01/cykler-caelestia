@@ -160,6 +160,38 @@ PageBase {
             onSelected: item => Lyrics.preferredBackend = root.lyricsItems.indexOf(item)
         }
 
+        // NOTE(fork): word-by-word timing from Spicy Lyrics, for Spotify tracks. Tried before the
+        // source above whenever there is a key; a track it hasn't timed word by word falls back to
+        // that source as usual. The key is kept in a file of its own (~/.config/caelestia/
+        // spicylyrics.key), not in the config, and is never shown back here
+        TextFieldRow {
+            // SEARCH: spicy lyrics word by word karaoke syllable timed key
+            label: Tr.tr("Spicy Lyrics key")
+            subtext: {
+                switch (Lyrics.spicyStatus) {
+                case "noKey":
+                    return Tr.tr("Add a key for word-by-word lyrics on Spotify tracks");
+                case "untried":
+                    return Tr.tr("Key saved. Used with the next Spotify track that plays");
+                case "working":
+                    return Tr.tr("Working: Spotify tracks are timed word by word where Spicy Lyrics has them");
+                case "refused":
+                    return Tr.tr("Key refused: %1").arg(Lyrics.spicyMessage || Tr.tr("get the current key from your Spicy Lyrics dashboard"));
+                case "unreachable":
+                    return Tr.tr("Couldn't reach Spicy Lyrics; using the source above for now");
+                }
+                return "";
+            }
+            placeholderText: Lyrics.spicyStatus === "noKey" ? Tr.tr("Paste your key") : Tr.tr("Paste a new key to replace it")
+            Component.onCompleted: field.echoMode = TextInput.Password
+            onEditingFinished: v => {
+                if (v.trim() !== "") {
+                    Lyrics.setSpicyKey(v);
+                    field.text = "";
+                }
+            }
+        }
+
         SelectRow {
             last: true
             label: Tr.tr("Default player")

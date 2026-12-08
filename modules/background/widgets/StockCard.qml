@@ -70,7 +70,7 @@ WidgetCard {
         visible: stock.message !== ""
         wrapMode: Text.Wrap
         text: stock.message
-        color: Stocks.error !== "" ? Colours.palette.m3error : Colours.palette.m3outline
+        color: Stocks.error !== "" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
     }
 
@@ -118,7 +118,7 @@ WidgetCard {
                     visible: stock.holdings && Stocks.sharesFor(quoteRow.modelData.symbol) > 0
                     elide: Text.ElideRight
                     text: Tr.tr("%1 shares").arg(Stocks.formatShares(Stocks.sharesFor(quoteRow.modelData.symbol)))
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -190,7 +190,7 @@ WidgetCard {
                 StyledText {
                     Layout.alignment: Qt.AlignRight
                     text: Stocks.timeFrameLabel
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }

@@ -265,8 +265,7 @@ Item {
             // 1 for the line being sung and 0 for the rest; the halo follows it the same way
             property real effectScale: ListView.isCurrentItem ? 1 : 0
 
-            anchors.left: lyrics.contentItem.left
-            anchors.right: lyrics.contentItem.right
+            width: lyrics.width
 
             line: modelData
             lineIndex: index

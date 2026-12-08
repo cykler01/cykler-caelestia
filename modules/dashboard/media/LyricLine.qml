@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
+import qs.components.effects
 import qs.services
 
 // One line of the lyrics: its words, swept as they are sung, or the line whole when the source
@@ -16,10 +17,9 @@ import qs.services
 // drawn, one dim and one bright, with the bright one clipped to how far through the word the voice
 // has got.
 //
-// A line with no words lights whole, and the shell does not spread its words across the span to
-// fake a sweep: that guess would read as the lyrics being out of time rather than as an estimate,
-// because a sweep is a claim about where in the line the voice is. The source that timed only the
-// line knows no more than that the line is being sung, so that is all this claims.
+// A line with no words lights whole. Sources that timed only the line are not swept, with one
+// exception: Spicy Lyrics' line-timed songs, whose words the lyrics service spreads over the line
+// by length (see parseSpicy in plugin/src/Caelestia/Services/lyrics.cpp), as their own player does.
 Item {
     id: root
 
@@ -37,13 +37,33 @@ Item {
     property color lit: Colours.palette.m3primary
     // A soft halo around the line while it is being sung; 0 for the lines that are only context.
     property real glow: 0
+    // NOTE(fork): how strongly the lines that aren't being sung show, so the one that is stands out
+    property real restOpacity: 0.55
 
     readonly property var words: root.line?.words ?? []
     readonly property string plain: root.line?.text ?? ""
+    // The words as runs of syllable indices: a run ends at a syllable not joined to the next
+    readonly property var groups: {
+        const out = [];
+        let run = [];
+        root.words.forEach((w, i) => {
+            run.push(i);
+            if (!w.joinNext) {
+                out.push(run);
+                run = [];
+            }
+        });
+        if (run.length)
+            out.push(run);
+        return out;
+    }
 
     implicitHeight: flow.implicitHeight
 
-    layer.enabled: root.glow > 0
+    // NOTE(fork): the halo that used to sit round the whole line is gone: it blurred the words not
+    // sung yet into a grey haze. The word being sung glows on its own now (LyricSyllable.qml), and
+    // a line with no word timings, which has no word to glow, keeps it
+    layer.enabled: root.glow > 0 && root.words.length === 0
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: root.lit
@@ -88,47 +108,49 @@ Item {
     Flow {
         id: flow
 
+        opacity: root.current ? 1 : root.restOpacity
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.DefaultEffects
+            }
+        }
+
         width: root.width
         x: root.center && root.words.length > 0 ? Math.max(0, Math.round((root.width - ruler.implicitWidth) / 2)) : 0
         spacing: 0
 
+        // NOTE(fork): one entry per whole word, holding the indices of its syllables, so the
+        // pieces of a word always wrap together ("si" and "lence" never land on separate lines)
         Repeater {
-            model: root.words
+            model: root.groups
 
-            Item {
-                id: word
+            Row {
+                id: group
 
                 required property var modelData
-                required property int index
 
-                readonly property real progress: root.current ? Lyrics.wordProgress(root.lineIndex, word.index, root.time) : 0
+                Repeater {
+                    model: group.modelData
 
-                implicitWidth: label.implicitWidth + (word.modelData.joinNext ? 0 : space.advanceWidth)
-                implicitHeight: label.implicitHeight
+                    LyricSyllable {
+                        id: syllable
 
-                StyledText {
-                    id: label
+                        required property int modelData
 
-                    text: word.modelData.text
-                    color: root.dim
-                    font: Tokens.font.body.medium
+                        text: root.words[syllable.modelData]?.text ?? ""
+                        font: Tokens.font.body.medium
+                        dim: root.dim
+                        lit: root.lit
+                        held: root.current
+                        raw: root.current || syllable.settled > 0 ? Lyrics.wordProgress(root.lineIndex, syllable.modelData, root.time) : 0
+                    }
                 }
 
-                // The sung part, clipped from the left so the edge travels through the word. The
-                // text inside keeps its full width: squeezing it to the clip would draw the glyphs
-                // narrower instead of hiding the part not reached yet.
+                // The space after the word
                 Item {
-                    width: Math.round(label.implicitWidth * Math.max(0, Math.min(1, word.progress)))
-                    height: label.implicitHeight
-                    clip: true
-                    visible: width > 0
-
-                    StyledText {
-                        width: label.implicitWidth
-                        text: word.modelData.text
-                        color: root.lit
-                        font: Tokens.font.body.medium
-                    }
+                    width: space.advanceWidth
+                    height: 1
                 }
             }
         }

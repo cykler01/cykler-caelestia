@@ -37,6 +37,16 @@ PersistentProperties {
     // The desktop's widget layout is being rearranged: the cards are draggable and snap to the grid
     property bool widgetEdit
 
+    // NOTE(fork): the desktop editor - the whole desktop pulled back into a card with a toolbar and a
+    // drawer round it, opened from the desktop's right-click menu (see modules/background/DeskEditor.qml).
+    // It rearranges through widgetEdit above, so the cards inside the card drag exactly as they do on
+    // the full-size desktop. Which drawer page to open with is a request the editor takes as it opens
+    property bool deskEdit
+    property string deskEditPage
+    // Which panel the desk editor has open to customise ("dashboard", "utilities", ...), so the panel
+    // can switch to its own editing for it
+    property string deskEditPanel
+
     // Text to put in the launcher's search field as it opens, for the things that want the launcher
     // in one of its modes rather than on apps - press and hold on the wallpaper, which opens it on
     // the wallpaper switcher. The launcher clears this as it takes it (see modules/launcher/Content.qml),

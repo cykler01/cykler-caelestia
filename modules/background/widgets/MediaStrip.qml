@@ -33,7 +33,7 @@ Item {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "album"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.large
             }
 
@@ -67,7 +67,7 @@ Item {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: root.source.available ? (root.source.artist || Tr.tr("Unknown artist")) : Tr.tr("Play something in any app")
-                color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3outline
+                color: root.source.available ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.label.medium
             }
 

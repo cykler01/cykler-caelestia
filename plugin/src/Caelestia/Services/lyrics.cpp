@@ -295,6 +295,34 @@ void Lyrics::setTrack(
         return;
     }
 
+    // NOTE(fork): more than one view hands the engine its track (the dashboard's media tab and the
+    // desktop's lyrics card), each from its own reading of the player, and one may not know the
+    // album, the length or the Spotify id yet. Taking each gap as a new song reloaded the lyrics over
+    // and over, the list rebuilt every time and showed only the line being sung. The same artist and
+    // title with nothing contradicting it is the same song: what one view knows and another doesn't
+    // is filled in, and only a Spotify id turning up (which opens the word-timed source) loads again.
+    //
+    // A real difference is still a new track. A player changing song updates its title before its
+    // Spotify id, so for a moment the new title comes with the last song's id; taking the corrected
+    // id as "the same song" kept the last song's lyrics under the new title
+    const bool idClash = !id.isEmpty() && !m_spotifyId.isEmpty() && id != m_spotifyId;
+    const bool lengthClash = duration > 0.0 && m_duration > 0.0 && std::abs(duration - m_duration) > 2.0;
+    if (!m_title.isEmpty() && !idClash && !lengthClash && a.compare(m_artist, Qt::CaseInsensitive) == 0
+        && t.compare(m_title, Qt::CaseInsensitive) == 0) {
+        if (m_album.isEmpty() && !album.isEmpty()) {
+            m_album = album;
+        }
+        if (m_duration <= 0.0 && duration > 0.0) {
+            m_duration = duration;
+        }
+        if (m_spotifyId.isEmpty() && !id.isEmpty()) {
+            m_spotifyId = id;
+            emit trackChanged();
+            scheduleLoad();
+        }
+        return;
+    }
+
     m_artist = a;
     m_title = t;
     m_album = album;
@@ -762,13 +790,29 @@ void Lyrics::trySpicy(int reqId) {
         }
 
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (status != 200 || reply->error() != QNetworkReply::NoError) {
+        const QByteArray raw = reply->readAll();
+        if (status == 401 || status == 403) {
+            // Said out loud in the settings rather than only falling back without a word
+            const QString why = QJsonDocument::fromJson(raw).object().value(u"Body"_s).toObject().value(u"message"_s).toString();
+            qCWarning(lcLyrics) << "spicy key refused:" << status << why;
+            setSpicyStatus(u"refused"_s, why);
+            loadFallback(reqId);
+            return;
+        }
+        if (status == 0 || (reply->error() != QNetworkReply::NoError && status != 404)) {
             qCDebug(lcLyrics) << "spicy /lyrics error:" << status << reply->errorString();
+            setSpicyStatus(u"unreachable"_s, reply->errorString());
+            loadFallback(reqId);
+            return;
+        }
+        // Answered with the key accepted, whether or not it had this track
+        setSpicyStatus(u"working"_s);
+        if (status != 200) {
             loadFallback(reqId);
             return;
         }
 
-        const QJsonObject body = QJsonDocument::fromJson(reply->readAll()).object().value(u"Body"_s).toObject();
+        const QJsonObject body = QJsonDocument::fromJson(raw).object().value(u"Body"_s).toObject();
         const auto lines = parseSpicy(body);
         if (lines.isEmpty()) {
             qCDebug(lcLyrics) << "spicy: no word timings for" << m_artist << "-" << m_title;
@@ -993,6 +1037,7 @@ void Lyrics::onSpicyKeyChanged() {
         return;
     }
     m_lastSpicyKey = key;
+    setSpicyStatus(key.isEmpty() ? u"noKey"_s : u"untried"_s);
 
     // Only the word-timed source reads it, and only a Spotify stream can ask that source at all,
     // so there is nothing for anything else to pick up
@@ -1229,6 +1274,45 @@ QString Lyrics::spicyKeyPath() {
     return k_path;
 }
 
+QString Lyrics::spicyStatus() const {
+    if (m_spicyStatus.isEmpty()) {
+        return m_lastSpicyKey.isEmpty() ? u"noKey"_s : u"untried"_s;
+    }
+    return m_spicyStatus;
+}
+
+QString Lyrics::spicyMessage() const {
+    return m_spicyMessage;
+}
+
+void Lyrics::setSpicyStatus(const QString& status, const QString& message) {
+    if (m_spicyStatus == status && m_spicyMessage == message) {
+        return;
+    }
+    m_spicyStatus = status;
+    m_spicyMessage = message;
+    emit spicyStatusChanged();
+}
+
+void Lyrics::setSpicyKey(const QString& key) {
+    const QString trimmed = key.trimmed();
+    const QString path = spicyKeyPath();
+    if (trimmed.isEmpty()) {
+        QFile::remove(path);
+    } else {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile f(path);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            qCWarning(lcLyrics) << "couldn't write the spicy key:" << f.errorString();
+            return;
+        }
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        f.write(trimmed.toUtf8() + '\n');
+    }
+    // The watcher picks this up too, but not always straight away
+    onSpicyKeyChanged();
+}
+
 QString Lyrics::spicyKey() {
     QFile f(spicyKeyPath());
     if (!f.open(QIODevice::ReadOnly)) {
@@ -1247,7 +1331,54 @@ QString Lyrics::spicyKey() {
  * after the lead rather than a voice singing over it.
  */
 QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
-    if (body.value(u"Type"_s).toString() != u"Syllable"_s) {
+    const QString type = body.value(u"Type"_s).toString();
+
+    /*
+     * NOTE(fork): a song Spicy Lyrics has only timed line by line still gets swept word by word,
+     * the way their own Spotify extension shows it: each line's time is shared out over its words
+     * by length, so a long word takes longer to light than a short one. Static (untimed) lyrics
+     * are left to the usual source.
+     */
+    if (type == u"Line"_s) {
+        QVector<LyricLine> result;
+        for (const auto& value : body.value(u"Content"_s).toArray()) {
+            const QJsonObject part = value.toObject();
+            const QString text = part.value(u"Text"_s).toString().simplified();
+            const qreal start = part.value(u"StartTime"_s).toDouble();
+            const qreal end = part.value(u"EndTime"_s).toDouble();
+            if (text.isEmpty() || end <= start) {
+                continue;
+            }
+
+            const QStringList pieces = text.split(u' ', Qt::SkipEmptyParts);
+            qreal total = 0.0;
+            for (const auto& piece : pieces) {
+                total += piece.size() + 1.0;
+            }
+
+            QList<LyricWord> words;
+            qreal at = start;
+            for (const auto& piece : pieces) {
+                const qreal span = (end - start) * (piece.size() + 1.0) / total;
+                words.append(LyricWord{
+                    .start = at,
+                    .end = at + span,
+                    .text = piece,
+                    .joinNext = false,
+                });
+                at += span;
+            }
+
+            result.append(LyricLine{
+                .time = start,
+                .text = text,
+                .words = words,
+            });
+        }
+        return result;
+    }
+
+    if (type != u"Syllable"_s) {
         return {};
     }
 

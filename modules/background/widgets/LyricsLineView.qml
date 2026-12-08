@@ -92,7 +92,7 @@ Item {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: "lyrics"
-                color: Colours.palette.m3outline
+                color: Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
             }
 
@@ -154,7 +154,7 @@ Item {
                             return Tr.tr("No lyrics found");
                         return Tr.tr("Waiting for the first line");
                     }
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
             }

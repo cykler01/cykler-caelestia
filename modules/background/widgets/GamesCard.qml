@@ -42,7 +42,7 @@ WidgetCard {
         MaterialIcon {
             Layout.alignment: Qt.AlignHCenter
             text: GameLibrary.scanned && !GameLibrary.steamFound ? "videogame_asset_off" : "sports_esports"
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.large
         }
 
@@ -65,7 +65,7 @@ WidgetCard {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: GameLibrary.steamFound ? Tr.tr("Games you install through Steam show up here") : Tr.tr("Install Steam and your games show up here")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.small
         }
 

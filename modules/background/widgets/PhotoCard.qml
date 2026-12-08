@@ -123,7 +123,7 @@ WidgetCard {
             visible: photo.files.length === 0
             horizontalAlignment: Text.AlignHCenter
             text: Tr.tr("No photos in the folder")
-            color: Colours.palette.m3outline
+            color: Colours.palette.m3onSurfaceVariant
             font: Tokens.font.label.medium
             wrapMode: Text.Wrap
         }
