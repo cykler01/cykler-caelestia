@@ -124,9 +124,23 @@ Item {
     }
 
     ColumnLayout {
-        anchors.fill: parent
+        // Grown into, rather than filled outright. The tab's own height goes to its new size the
+        // moment a drawer is toggled, so a column that filled it would hand the whole drawer's
+        // worth of room to the player for as long as the drawer took to open, and pull it back
+        // again as the drawer arrived - the cover, the details and the player controls all moving
+        // twice for one press. Eased over the same distance on the same curve, the bottom of this
+        // column stays level with the bottom of the tab (which follows it, see the Behavior on
+        // implicitHeight in Content.qml) and the player keeps the height it had
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
         anchors.margins: Tokens.padding.large
+        height: parent.height - anchors.topMargin - anchors.bottomMargin
         spacing: Tokens.spacing.small
+
+        Behavior on height {
+            Anim {}
+        }
 
         RowLayout {
             Layout.fillWidth: true
