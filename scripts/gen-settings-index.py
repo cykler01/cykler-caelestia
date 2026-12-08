@@ -44,7 +44,7 @@ PAGES: dict[str, list[str]] = {
         "UtilitiesPanel", "BarWorkspaces", "BarActiveWindow", "BarTray", "BarStatusIcons",
         "BarClock", "NotchPanel", "OverviewPanel", "DesktopPanel", "LockPanel", "BarLayout",
         "SessionPanel", "_retired", "WidgetsPanel", "AddWidgetPanel", "DashWidgetsPanel",
-        "StocksPanel", "ProgressPanel", "SystemPanel",
+        "StocksPanel", "ProgressPanel", "SystemPanel", "EqualizerPanel", "LyricsPanel",
     ],
     "layout": ["LayoutPage"],
     "apps": ["AppsPage", "AllApps", "AppInfo"],
@@ -289,6 +289,9 @@ def build() -> list[dict[str, object]]:
             continue
         src = sources.get(comp)
         if src is None:
+            if comp in MANUAL_ENTRIES:
+                titles[comp], parsed[comp] = "", []
+                continue
             sys.exit(f"No source found for {comp} (page {page_key})")
         titles[comp], parsed[comp] = parse_page(src)
 
@@ -300,7 +303,10 @@ def build() -> list[dict[str, object]]:
             continue
         text = sources[comp].read_text()
         for m in re.finditer(r"openSubPage\((\d+)\)", text):
-            target = PAGES[page_key][int(m.group(1))]
+            idx = int(m.group(1))
+            if idx < len(PAGES[page_key]):
+                target = PAGES[page_key][idx]
+                opener.setdefault(target, comp)
             opener.setdefault(target, comp)
     # Rows and lists in common/ open a few of them instead of the page itself
     for comp, text_file in (("EthernetDetailPage", "EthernetSection"), ("NetworkDetailPage", "NetworkList")):

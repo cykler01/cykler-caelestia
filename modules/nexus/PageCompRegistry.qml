@@ -160,6 +160,16 @@ QtObject {
                 Component {
                     SystemPanel {}
                 }
+
+                // Floor equalizer settings sub-page
+                Component {
+                    EqualizerPanel {}
+                }
+
+                // Desktop lyrics settings sub-page
+                Component {
+                    LyricsPanel {}
+                }
             }
         },
         Component {

@@ -37,6 +37,10 @@ Item {
     property color lit: Colours.palette.m3primary
     // A soft halo around the line while it is being sung; 0 for the lines that are only context.
     property real glow: 0
+    // An outline round the text, for lyrics drawn straight on the wallpaper (DesktopLyrics.qml)
+    property int textStyle: Text.Normal
+    property color outlineColor: "transparent"
+    property real outlineWidth: 0
     // NOTE(fork): how strongly the lines that aren't being sung show, so the one that is stands out
     property real restOpacity: 0.55
 
@@ -105,6 +109,32 @@ Item {
         renderType: Text.NativeRendering
     }
 
+    // A thicker outline than Text.Outline's single pixel: the line drawn again in the outline
+    // colour, nudged round eight directions behind it. Only for a line with no word timings, laid
+    // out as one block of text like these copies; swept words carry their own (LyricSyllable.qml),
+    // since copies of the whole line can't line up with words placed one by one
+    Repeater {
+        model: root.outlineWidth > 0 && root.words.length === 0 ? [
+            { dx: -1, dy: 0 }, { dx: 1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 },
+            { dx: -0.71, dy: -0.71 }, { dx: 0.71, dy: -0.71 }, { dx: -0.71, dy: 0.71 }, { dx: 0.71, dy: 0.71 }
+        ] : []
+
+        StyledText {
+            required property var modelData
+
+            x: flow.x + Math.round(modelData.dx * root.outlineWidth)
+            y: flow.y + Math.round(modelData.dy * root.outlineWidth)
+            width: flow.width
+            horizontalAlignment: root.center ? Text.AlignHCenter : Text.AlignLeft
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            text: root.plain.length > 0 ? root.plain : ". . ."
+            color: root.outlineColor
+            font: Tokens.font.body.medium
+            style: Text.Outline
+            styleColor: root.outlineColor
+        }
+    }
+
     Flow {
         id: flow
 
@@ -142,6 +172,9 @@ Item {
                         font: Tokens.font.body.medium
                         dim: root.dim
                         lit: root.lit
+                        textStyle: root.textStyle
+                        styleColor: root.outlineColor
+                        outlineWidth: root.outlineWidth
                         held: root.current
                         raw: root.current || syllable.settled > 0 ? Lyrics.wordProgress(root.lineIndex, syllable.modelData, root.time) : 0
                     }
@@ -164,6 +197,8 @@ Item {
             text: root.plain.length > 0 ? root.plain : ". . ."
             color: root.current ? root.lit : root.dim
             font: Tokens.font.body.medium
+            style: root.textStyle
+            styleColor: root.outlineColor
         }
     }
 }

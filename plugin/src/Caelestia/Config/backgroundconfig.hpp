@@ -83,6 +83,28 @@ class BackgroundFloorEqualizer : public settings::ObjectNode {
     // "theme" (the scheme's primary), "gradient" (primary into tertiary across the screen) or
     // "chroma" (the whole hue wheel across the spectrum, slowly turning)
     CONFIG_PROPERTY(QString, colour, u"theme"_s)
+    // Fade out while the active workspace has windows on it
+    CONFIG_PROPERTY(bool, hideWithWindows, false)
+};
+
+class DesktopLyrics : public settings::ObjectNode {
+    CONFIG_NODE(DesktopLyrics, settings::ObjectNode)
+
+    CONFIG_PROPERTY(bool, enabled, false)
+    // Fade out while the active workspace has windows on it
+    CONFIG_PROPERTY(bool, hideWithWindows, true)
+    // Fade out while audio is paused or stopped
+    CONFIG_PROPERTY(bool, autoHide, true)
+    // "none" (plain text), "outline" (solid text stroke), or "pill" (translucent capsule)
+    CONFIG_PROPERTY(QString, backdrop, u"none"_s)
+    // "bottom", "center", or "top"
+    CONFIG_PROPERTY(QString, position, u"bottom"_s)
+    // "theme" (scheme primary), "light" (bright white), or "dark" (dark ink)
+    CONFIG_PROPERTY(QString, colour, u"theme"_s)
+    CONFIG_PROPERTY(qreal, scale, 1)
+    CONFIG_PROPERTY(qreal, opacity, 1)
+    CONFIG_PROPERTY(qreal, backdropOpacity, 0.85)
+    CONFIG_PROPERTY(qreal, backdropSize, 1)
 };
 
 class DesktopIcons : public settings::ObjectNode {
@@ -212,6 +234,7 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(DesktopWidgets, desktopWidgets)
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
     CONFIG_SUBOBJECT(BackgroundFloorEqualizer, floorEqualizer)
+    CONFIG_SUBOBJECT(DesktopLyrics, desktopLyrics)
 };
 
 } // namespace caelestia::shell::config

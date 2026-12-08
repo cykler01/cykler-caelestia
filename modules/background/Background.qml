@@ -343,6 +343,7 @@ Variants {
                 // Only as tall as the strip itself: a full-screen loader would resize the item to the
                 // whole screen and stretch the bars to the top edge
                 readonly property bool ceiling: (Config.background.floorEqualizer.position ?? "floor") === "ceiling"
+                readonly property real reveal: insets.revealFor(Config.background.floorEqualizer.hideWithWindows ?? false)
 
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -353,6 +354,8 @@ Variants {
                 height: item?.implicitHeight ?? 0
                 asynchronous: true
                 active: Config.background.floorEqualizer.enabled
+                opacity: reveal
+                visible: opacity > 0
 
                 sourceComponent: FloorEqualizer {
                     screen: win.modelData
@@ -569,6 +572,40 @@ Variants {
                     notchOffset: (insets.barLeft - insets.barRight) / 2
                     framed: deskEditor.open
                     pickerHost: deskEditor.pickerHost
+                }
+            }
+
+            // Synced lyrics on the wallpaper (DesktopLyrics.qml)
+            Loader {
+                id: lyricsLoader
+
+                readonly property real reveal: insets.revealFor(Config.background.desktopLyrics.hideWithWindows ?? true)
+                readonly property string pos: Config.background.desktopLyrics.position ?? "bottom"
+                readonly property real scaleFactor: Math.max(0.8, Math.min(1.8, Config.background.desktopLyrics.scale ?? 1))
+                readonly property real boxHeight: Math.round(136 * scaleFactor)
+                readonly property var notchItem: ShellState.componentsFor(win.screen)?.panels?.notch
+                readonly property real notchH: notchItem ? Math.max(notchItem.height ?? 0, notchItem.implicitHeight ?? 0) : 0
+                readonly property real topNotch: (Config.notch.edge ?? "top") === "top" ? notchH : 0
+                readonly property real bottomNotch: (Config.notch.edge ?? "top") === "bottom" ? notchH : 0
+                readonly property real eqHeight: floorEqualizer.active && floorEqualizer.visible ? floorEqualizer.height : 0
+                readonly property real topInset: insets.barTop + topNotch + (floorEqualizer.ceiling ? eqHeight : 0) + 24
+                readonly property real bottomInset: insets.barBottom + bottomNotch + (!floorEqualizer.ceiling ? eqHeight : 0) + 24
+
+                asynchronous: true
+                active: Config.background.desktopLyrics.enabled
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: insets.barLeft + 48
+                anchors.rightMargin: insets.barRight + 48
+                y: pos === "top" ? topInset : pos === "center" ? Math.round((parent.height - boxHeight) / 2) : parent.height - boxHeight - bottomInset
+                height: boxHeight
+
+                sourceComponent: DesktopLyrics {
+                    anchors.fill: parent
+                    screen: win.modelData
+                    // NOTE(fork): comes in with the rest of the desktop as the shell starts
+                    reveal: lyricsLoader.reveal * win.introFront
                 }
             }
 
