@@ -14,7 +14,7 @@ import qs.utils
 Singleton {
     id: root
 
-    readonly property list<string> ids: ["wifi", "bluetooth", "sound", "mic", "dnd", "awake", "game", "vpn"]
+    readonly property list<string> ids: ["wifi", "bluetooth", "sound", "mic", "dnd", "awake", "game", "nightLight", "vpn"]
 
     function isOn(id: string): bool {
         switch (id) {
@@ -32,6 +32,8 @@ Singleton {
             return IdleInhibitor.active;
         case "game":
             return GameMode.enabled;
+        case "nightLight":
+            return HyprSunset.active;
         case "vpn":
             return VPN.connected;
         }
@@ -47,6 +49,8 @@ Singleton {
             return !!Audio.sink?.audio;
         case "mic":
             return !!Audio.source?.audio;
+        case "nightLight":
+            return HyprSunset.available;
         case "vpn":
             return GlobalConfig.utilities.vpn.selectedProvider.length > 0 && !VPN.connecting && !VPN.disconnecting;
         }
@@ -84,6 +88,9 @@ Singleton {
         case "game":
             GameMode.enabled = !GameMode.enabled;
             break;
+        case "nightLight":
+            HyprSunset.toggle();
+            break;
         case "vpn":
             VPN.toggle();
             break;
@@ -107,6 +114,8 @@ Singleton {
             return "coffee";
         case "game":
             return "sports_esports";
+        case "nightLight":
+            return "bedtime";
         case "vpn":
             return "vpn_key";
         }
@@ -129,6 +138,8 @@ Singleton {
             return Tr.trCtx("Keep awake", "idle inhibitor");
         case "game":
             return Tr.tr("Game mode");
+        case "nightLight":
+            return Tr.tr("Night light");
         case "vpn":
             return Tr.tr("VPN");
         }

@@ -61,6 +61,9 @@ StyledRect {
             floatAll: ["filter_none", Tr.tr("Floating everywhere")],
             wallpaperPlaying: ["smart_display", Tr.tr("Live wallpaper")],
             dnd: ["notifications_off", Tr.tr("Do not disturb")],
+            // NOTE(fork): the card had a night light toggle but never offered it here, so it could
+            // only be switched on from Nexus
+            nightLight: ["bedtime", Tr.tr("Night light")],
             vpn: ["vpn_key", Tr.tr("VPN")]
         })
     readonly property var hiddenIds: Object.keys(toggleInfo).filter(id => !configToggles.some(t => t.id === id) && (id !== "vpn" || GlobalConfig.utilities.vpn.selectedProvider.length > 0))
@@ -595,7 +598,7 @@ StyledRect {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             implicitHeight: trayColumn.implicitHeight + Tokens.padding.medium * 2
-            radius: Tokens.rounding.normal
+            radius: Tokens.rounding.medium
             color: root.overTray ? Qt.alpha(Colours.palette.m3error, 0.15) : Qt.alpha(Colours.palette.m3onSurface, 0.04)
             border.width: 1
             border.color: root.overTray ? Colours.palette.m3error : Qt.alpha(Colours.palette.m3outlineVariant, 0.6)
