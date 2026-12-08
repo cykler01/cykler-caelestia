@@ -801,6 +801,7 @@ Item {
             sourceComponent: DeskPanel {
                 screen: root.screen
                 subPage: root.panels[root.shownPage]?.subPage ?? 0
+                panel: root.shownPage
             }
         }
     }
