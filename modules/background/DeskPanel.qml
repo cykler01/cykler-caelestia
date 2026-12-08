@@ -26,6 +26,7 @@ Item {
     required property int subPage
     // Its key, for the short page: "dashboard", "taskbar", "sidebar" or "utilities"
     required property string panel
+    required property var screenState
 
     property Item stack
     // Showing Nexus's full page rather than the short one
@@ -35,6 +36,7 @@ Item {
         anchors.fill: parent
         visible: !root.showAll
         panel: root.panel
+        screenState: root.screenState
         onAllSettings: {
             root.showAll = true;
             root.build();

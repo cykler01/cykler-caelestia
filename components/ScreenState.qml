@@ -46,6 +46,14 @@ PersistentProperties {
     // Which panel the desk editor has open to customise ("dashboard", "utilities", ...), so the panel
     // can switch to its own editing for it
     property string deskEditPanel
+    // NOTE(fork): a tile being dragged from the desk editor's drawer onto the dashboard. The drawer
+    // and the dashboard are different windows, so the drawer, which keeps the pointer for as long as
+    // the button is held, says what is being dragged and where (in screen coordinates, which both
+    // windows share) and the dashboard places it (DeskDashTray.qml, DashGrid.qml)
+    property string deskDragId
+    property point deskDragPos
+    property point deskDragGrab
+    signal deskDragDropped
 
     // Text to put in the launcher's search field as it opens, for the things that want the launcher
     // in one of its modes rather than on apps - press and hold on the wallpaper, which opens it on

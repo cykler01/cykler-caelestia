@@ -21,6 +21,7 @@ StyledFlickable {
 
     // Which panel: "dashboard", "taskbar", "sidebar" or "utilities"
     required property string panel
+    required property var screenState
 
     signal allSettings
 
@@ -39,6 +40,21 @@ StyledFlickable {
         SectionHeader {
             visible: root.panel === "dashboard"
             first: true
+            text: Tr.tr("Add to the dashboard")
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            active: root.panel === "dashboard"
+            visible: active
+
+            sourceComponent: DeskDashTray {
+                screenState: root.screenState
+            }
+        }
+
+        SectionHeader {
+            visible: root.panel === "dashboard"
             text: Tr.tr("Home grid")
         }
 

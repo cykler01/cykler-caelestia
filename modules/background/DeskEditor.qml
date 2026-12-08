@@ -85,6 +85,102 @@ Item {
         if (root.page !== "")
             root.shownPage = root.page;
         root.holdPanel();
+        // Leaving a page keeps what was changed on it; the new page is what Escape would undo
+        if (root.armed)
+            root.takePageSnapshot();
+    }
+
+    // ── Escape undoes the page it's pressed on ─────────────────────────────────────────────────
+    // NOTE(fork): every change in the editor is written straight to the config, so Done has nothing
+    // to save and Escape used to keep it all too. Now the settings a page changes are copied as the
+    // page opens, and Escape puts them back before closing. Moving to another page keeps the one
+    // left, as Done keeps everything
+    property var pageSnapshot: null
+
+    function sectionsFor(page: string): list<string> {
+        switch (page) {
+        case "dashboard":
+            return ["dashboard"];
+        case "taskbar":
+            return ["bar"];
+        case "sidebar":
+            return ["sidebar"];
+        case "utilities":
+            return ["utilities"];
+        }
+        // The desktop and the widget picker: the widgets, the clock and the rest of the background
+        return ["background"];
+    }
+
+    // A plain copy of a config section: its values, its nested groups and its lists
+    function copyNode(node: var): var {
+        const out = {};
+        for (const k in node) {
+            if (k === "objectName")
+                continue;
+            const v = node[k];
+            if (typeof v === "function")
+                continue;
+            if (v && typeof v === "object" && typeof v.insert === "function" && v.values !== undefined)
+                out[k] = {
+                    __list: v.values.map(e => root.copyNode(e))
+                };
+            else if (v && typeof v === "object" && typeof v.resetOption === "function")
+                out[k] = root.copyNode(v);
+            else
+                out[k] = v;
+        }
+        return out;
+    }
+
+    // Writes a copy back, touching only what differs, so a page left alone changes nothing
+    function restoreNode(node: var, copy: var): void {
+        for (const k in copy) {
+            const want = copy[k];
+            const v = node[k];
+            if (want && want.__list !== undefined) {
+                const now = v.values.map(e => root.copyNode(e));
+                if (JSON.stringify(now) === JSON.stringify(want.__list))
+                    continue;
+                v.clear();
+                for (const e of want.__list) {
+                    const flat = {};
+                    for (const f in e)
+                        if (!(e[f] && typeof e[f] === "object" && !Array.isArray(e[f])))
+                            flat[f] = e[f];
+                    const added = v.insert(flat);
+                    if (added)
+                        root.restoreNode(added, e);
+                }
+            } else if (v && typeof v === "object" && typeof v.resetOption === "function") {
+                root.restoreNode(v, want);
+            } else if (JSON.stringify(v) !== JSON.stringify(want)) {
+                node[k] = want;
+            }
+        }
+    }
+
+    function takePageSnapshot(): void {
+        const sections = {};
+        for (const name of root.sectionsFor(root.page))
+            sections[name] = root.copyNode(GlobalConfig[name]);
+        root.pageSnapshot = {
+            sections: sections,
+            wallpaper: root.panels[root.page] ? "" : Wallpapers.actualCurrent
+        };
+    }
+
+    // Escape: the page goes back to how it was when it opened, and the editor closes
+    function cancelPage(): void {
+        const snap = root.pageSnapshot;
+        root.pageSnapshot = null;
+        if (snap) {
+            for (const name in snap.sections)
+                root.restoreNode(GlobalConfig[name], snap.sections[name]);
+            if (snap.wallpaper && snap.wallpaper !== Wallpapers.actualCurrent)
+                Wallpapers.setWallpaper(snap.wallpaper);
+        }
+        root.close();
     }
 
     // ── The panels themselves ───────────────────────────────────────────────────────────────────
@@ -192,6 +288,8 @@ Item {
     // while the dashboard is up
     readonly property bool toolbarLow: root.open && root.page === "dashboard"
     readonly property real toolbarLowness: motion.low
+    // How far the desktop is back at full size for a panel's page
+    readonly property real panelFull: motion.full
 
     Item {
         id: motion
@@ -200,6 +298,13 @@ Item {
         property real drawer: root.drawerOpen ? 1 : 0
         property real side: root.drawerLeft ? 1 : 0
         property real low: root.toolbarLow ? 1 : 0
+        property real full: root.open && root.panels[root.page] !== undefined ? 1 : 0
+
+        Behavior on full {
+            Anim {
+                type: Anim.Emphasized
+            }
+        }
 
         Behavior on side {
             Anim {
@@ -271,19 +376,27 @@ Item {
 
     // Interpolated twice: towards the drawer as it opens, and out of the full screen as the editor
     // does. At progress 0 the card is the screen itself, so the editor standing down is a matter of
-    // the arithmetic rather than of anything remembering to hide
+    // the arithmetic rather than of anything remembering to hide.
+    //
+    // NOTE(fork): a panel's page doesn't zoom out at all (panelFull): the panel is the shell's real
+    // one at its real size, and only over the desktop at its real size is it where it really sits.
+    // Over a shrunken desktop the dashboard hid most of it and the sidebar hung off its edge. The
+    // drawer comes in over the side the panel isn't on instead of making room
     readonly property real cardScale: {
         const d = root.drawerProgress;
-        const target = root.fitClosed.s + (root.fitOpen.s - root.fitClosed.s) * d;
+        const usual = root.fitClosed.s + (root.fitOpen.s - root.fitClosed.s) * d;
+        const target = usual + (1 - usual) * root.panelFull;
         return 1 + (target - 1) * root.progress;
     }
     readonly property real cardX: {
         const d = root.drawerProgress;
-        return (root.fitClosed.x + (root.fitOpen.x - root.fitClosed.x) * d) * root.progress;
+        const usual = root.fitClosed.x + (root.fitOpen.x - root.fitClosed.x) * d;
+        return usual * (1 - root.panelFull) * root.progress;
     }
     readonly property real cardY: {
         const d = root.drawerProgress;
-        return (root.fitClosed.y + (root.fitOpen.y - root.fitClosed.y) * d) * root.progress;
+        const usual = root.fitClosed.y + (root.fitOpen.y - root.fitClosed.y) * d;
+        return usual * (1 - root.panelFull) * root.progress;
     }
     // The corner the card is cut to, on screen
     readonly property real cardRadius: Tokens.rounding.extraLarge * root.progress
@@ -307,27 +420,114 @@ Item {
     // allows (2000), a cancel ratio it can never pass, so every swipe springs back, and no flick to
     // force one through. Put back as it was on the way out
     property var savedSwipe: null
+    // Holding, or asked to and still waiting for Hyprland's own values to be read first
+    property bool swipeHeld
+    property bool swipeWanted
 
+    readonly property list<string> swipeKeys: ["workspace_swipe_distance", "workspace_swipe_cancel_ratio", "workspace_swipe_min_speed_to_force"]
+
+    // NOTE(fork): the values the editor sets, which are never anybody's own; seeing them anywhere
+    // else means they were left behind
+    function isEditorSwipe(o: var): bool {
+        return o["gestures:workspace_swipe_distance"] === 2000 && o["gestures:workspace_swipe_cancel_ratio"] === 1 && o["gestures:workspace_swipe_min_speed_to_force"] === 0;
+    }
+
+    // NOTE(fork): the user's own values used to be taken from the shell's copy of Hyprland's options,
+    // which isn't read again after the editor changes them. Once it had been read with the editor's
+    // values in, the next session saved those as the user's and put them back on the way out, and
+    // every swipe sprang back from then on. So the options are read fresh first, the editor's own
+    // values are never saved as the user's, and without anything trustworthy to put back Hyprland's
+    // config is reloaded instead, which always has the user's
     function holdSwipe(hold: bool): void {
-        const keys = ["workspace_swipe_distance", "workspace_swipe_cancel_ratio", "workspace_swipe_min_speed_to_force"];
-        if (hold && root.savedSwipe === null) {
-            const saved = {};
-            for (const k of keys) {
-                const v = Hypr.options[`gestures:${k}`];
-                if (v === undefined)
-                    return;
-                saved[k] = v;
+        root.swipeWanted = hold;
+        if (hold) {
+            if (!root.swipeHeld) {
+                swipeRead.restart();
+                Hypr.extras.refreshOptions();
             }
-            root.savedSwipe = saved;
-            Hypr.extras.batchMessage(["eval hl.config({ gestures = { workspace_swipe_distance = 2000, workspace_swipe_cancel_ratio = 1, workspace_swipe_min_speed_to_force = 0 } })"]);
-        } else if (!hold && root.savedSwipe !== null) {
-            const v = root.savedSwipe;
-            root.savedSwipe = null;
-            Hypr.extras.batchMessage([`eval hl.config({ gestures = { workspace_swipe_distance = ${v.workspace_swipe_distance}, workspace_swipe_cancel_ratio = ${v.workspace_swipe_cancel_ratio}, workspace_swipe_min_speed_to_force = ${v.workspace_swipe_min_speed_to_force} } })`]);
+        } else {
+            swipeRead.stop();
+            if (root.swipeHeld)
+                root.releaseSwipe();
         }
     }
 
+    function takeSwipe(): void {
+        swipeRead.stop();
+        if (!root.swipeWanted || root.swipeHeld)
+            return;
+        const o = Hypr.options;
+        const saved = {};
+        let ok = !root.isEditorSwipe(o);
+        for (const k of root.swipeKeys) {
+            const v = o[`gestures:${k}`];
+            if (v === undefined)
+                ok = false;
+            saved[k] = v;
+        }
+        root.savedSwipe = ok ? saved : null;
+        root.swipeHeld = true;
+        Hypr.extras.batchMessage(["eval hl.config({ gestures = { workspace_swipe_distance = 2000, workspace_swipe_cancel_ratio = 1, workspace_swipe_min_speed_to_force = 0 } })"]);
+    }
+
+    function releaseSwipe(): void {
+        const v = root.savedSwipe;
+        root.savedSwipe = null;
+        root.swipeHeld = false;
+        if (v)
+            Hypr.extras.batchMessage([`eval hl.config({ gestures = { workspace_swipe_distance = ${v.workspace_swipe_distance}, workspace_swipe_cancel_ratio = ${v.workspace_swipe_cancel_ratio}, workspace_swipe_min_speed_to_force = ${v.workspace_swipe_min_speed_to_force} } })`]);
+        else
+            Hypr.extras.message("reload");
+        // And looked at again once that has gone through, in case it didn't
+        swipeCheck.restart();
+    }
+
+    // Takes the swipe once the fresh read is in, or after a moment if it never comes
+    Timer {
+        id: swipeRead
+
+        interval: 600
+        onTriggered: root.takeSwipe()
+    }
+
+    Connections {
+        function onOptionsChanged(): void {
+            if (swipeRead.running)
+                root.takeSwipe();
+            else if (swipeCheck.checking) {
+                swipeCheck.checking = false;
+                if (!root.swipeHeld && !root.anyEditorOpen() && root.isEditorSwipe(Hypr.options))
+                    Hypr.extras.message("reload");
+            }
+        }
+
+        target: Hypr.extras
+    }
+
+    // Shortly after letting go, and shortly after the shell starts (a crash or restart mid-edit
+    // never lets go): if the editor's values are still set and no editor is up, reload
+    Timer {
+        id: swipeCheck
+
+        property bool checking
+
+        running: true
+        interval: 1500
+        onTriggered: {
+            checking = true;
+            Hypr.extras.refreshOptions();
+        }
+    }
+
+    function anyEditorOpen(): bool {
+        for (const s of Quickshell.screens)
+            if (ShellState.forScreen(s)?.deskEdit)
+                return true;
+        return root.open;
+    }
+
     Component.onDestruction: root.holdSwipe(false)
+
 
     // The desktop's widgets are only for editing on the Desktop and Widgets pages
     Binding {
@@ -350,10 +550,22 @@ Item {
             root.screenState.deskEdit = false;
     }
 
+    // NOTE(fork): Escape leaves the whole editor from wherever it is: the widget picker, a panel's
+    // settings, the dashboard being edited, undoing the page it's on (cancelPage). Only the item that
+    // held focus used to hear it, and a click on a setting in the drawer took focus off it, so Escape
+    // did nothing from there
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        enabled: root.open
+        onActivated: root.cancelPage()
+    }
+
     function arm(): void {
         if (!root.screenState || root.armed)
             return;
         root.armed = true;
+        root.takePageSnapshot();
         root.editorWorkspace = root.activeWorkspaceId;
         root.holdSwipe(true);
         root.screenState.widgetEdit = true;
@@ -802,6 +1014,7 @@ Item {
                 screen: root.screen
                 subPage: root.panels[root.shownPage]?.subPage ?? 0
                 panel: root.shownPage
+                screenState: root.screenState
             }
         }
     }
