@@ -33,12 +33,16 @@ Item {
 
         implicitHeight: contentHeight
         background: null
-        contentItem: RowLayout {
+        // NOTE(fork): a ListView over the bar's tabs rather than a Repeater in a RowLayout. The
+        // Repeater never drew a tab added after the bar was built: one switched off and on again
+        // in settings came back listed, laid out and "visible", and the space stayed empty
+        contentItem: ListView {
+            model: bar.contentModel
+            orientation: ListView.Horizontal
+            interactive: false
             spacing: 0
-
-            Repeater {
-                model: bar.contentModel
-            }
+            currentIndex: bar.currentIndex
+            implicitHeight: currentItem?.implicitHeight ?? 0
         }
 
         Repeater {
@@ -115,8 +119,8 @@ Item {
         required property string iconName
         readonly property bool current: TabBar.tabBar.currentItem === this
 
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1 // Uniform width across all tabs
+        // Uniform width across all tabs
+        width: bar.count > 0 ? (bar.width - bar.spacing * (bar.count - 1)) / bar.count : implicitWidth
         implicitWidth: implicitContentWidth
         implicitHeight: implicitContentHeight
         background: null
