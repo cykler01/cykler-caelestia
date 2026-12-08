@@ -29,6 +29,22 @@ Item {
     required property FileDialog facePicker
 
     property bool editing
+    // NOTE(fork): set to draw just that one tile, at its usual size, and nothing else: the desk
+    // editor's drawer shows what each tile it offers looks like with these
+    property string previewId
+    readonly property bool previewing: root.previewId !== ""
+    // The cells it takes up in the preview; its usual size when left at 0
+    property int previewW
+    property int previewH
+    readonly property var previewInfo: {
+        if (!root.previewing)
+            return null;
+        const i = DashTiles.info(root.previewId);
+        return {
+            w: root.previewW || i.w,
+            h: root.previewH || i.h
+        };
+    }
     // Which group of tiles the tray shows while editing
     property string trayGroup: "cards"
 
@@ -94,14 +110,24 @@ Item {
 
     readonly property real cell: 60
     readonly property real gap: Tokens.spacing.medium
-    readonly property int columns: Math.max(4, Config.dashboard.gridColumns)
-    readonly property int rows: Math.max(2, Config.dashboard.gridRows)
+    readonly property int columns: root.previewing ? root.previewInfo.w : Math.max(4, Config.dashboard.gridColumns)
+    readonly property int rows: root.previewing ? root.previewInfo.h : Math.max(2, Config.dashboard.gridRows)
     readonly property real gridWidth: root.span(root.columns)
     readonly property real gridHeight: root.span(root.rows)
 
     // The tiles, as plain values. Every field is read so this is worked out again whenever any one
     // changes; ones the shell doesn't know or that fall outside the grid are left out
     readonly property var entries: {
+        if (root.previewing)
+            return [
+                {
+                    id: root.previewId,
+                    x: 0,
+                    y: 0,
+                    w: root.previewInfo.w,
+                    h: root.previewInfo.h
+                }
+            ];
         const out = [];
         for (const e of Config.dashboard.grid.values) {
             const t = {
@@ -268,17 +294,48 @@ Item {
     }
 
     // The editor's controls need a little more room than the narrowest grid gives them
-    implicitWidth: Math.max(root.gridWidth, root.editing ? 620 : 0)
-    implicitHeight: root.gridHeight + (root.editing ? root.gap + editor.implicitHeight : 0)
+    implicitWidth: Math.max(root.gridWidth, root.showTray ? 620 : 0)
+    implicitHeight: root.gridHeight + (root.showTray ? root.gap + editor.implicitHeight : 0)
 
     // NOTE(fork): the desk editor's Dashboard page opens the dashboard straight into editing, and
     // leaving that page ends it
-    readonly property bool deskEditing: (root.screenState?.deskEdit ?? false) && root.screenState.deskEditPanel === "dashboard"
+    readonly property bool deskEditing: !root.previewing && (root.screenState?.deskEdit ?? false) && root.screenState.deskEditPanel === "dashboard"
+    // NOTE(fork): the desk editor offers the tiles in its own drawer (DeskDashTray.qml), with Done
+    // and Reset there too, so the tray under the grid is only for editing the dashboard on its own
+    readonly property bool showTray: root.editing && !root.deskEditing
 
     onDeskEditingChanged: root.editing = root.deskEditing
     Component.onCompleted: {
         if (root.deskEditing)
             root.editing = true;
+    }
+
+    // A tile dragged over from the desk editor's drawer, run through the same drag-in as the tray's
+    Connections {
+        function onDeskDragIdChanged(): void {
+            const s = root.screenState;
+            if (s.deskDragId === "") {
+                root.newId = "";
+                return;
+            }
+            if (!root.deskEditing)
+                return;
+            root.startNew(s.deskDragId, root.mapFromItem(null, s.deskDragPos.x, s.deskDragPos.y), s.deskDragGrab);
+        }
+
+        function onDeskDragPosChanged(): void {
+            const s = root.screenState;
+            if (root.newId !== "" && root.newId === s.deskDragId)
+                root.newPos = root.mapFromItem(null, s.deskDragPos.x, s.deskDragPos.y);
+        }
+
+        function onDeskDragDropped(): void {
+            if (root.newId !== "" && root.newId === root.screenState.deskDragId)
+                root.dropNew();
+        }
+
+        target: root.previewing ? null : root.screenState
+        ignoreUnknownSignals: true
     }
 
     // Editing ends with the dashboard, so it doesn't come back up mid-edit next time
@@ -312,7 +369,7 @@ Item {
                 y: root.cellPos(Math.floor(index / root.columns))
                 width: root.cell
                 height: root.cell
-                radius: Tokens.rounding.normal
+                radius: Tokens.rounding.medium
                 color: Qt.alpha(Colours.palette.m3onSurface, 0.04)
                 border.width: 1
                 border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
@@ -338,7 +395,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         visible: opacity > 0
-        opacity: root.editing ? 1 : 0
+        opacity: root.showTray ? 1 : 0
         spacing: Tokens.spacing.medium
 
         Behavior on opacity {
@@ -406,7 +463,9 @@ Item {
                 onClicked: DashTiles.resetLayout()
             }
 
+            // The desk editor has a Done of its own in its toolbar, which ends this too
             IconTextButton {
+                visible: !root.deskEditing
                 icon: "check"
                 text: Tr.tr("Done")
                 type: IconTextButton.Filled
@@ -650,7 +709,7 @@ Item {
         // them: no button, link or arrow on any card in the grid could be clicked. Here a press
         // reaches the tile's own controls first, and holding anywhere that isn't one still edits
         TapHandler {
-            enabled: !root.editing
+            enabled: !root.editing && !root.previewing
             gesturePolicy: TapHandler.DragThreshold
             longPressThreshold: 0.45
             onLongPressed: root.editing = true
@@ -828,7 +887,8 @@ Item {
 
             Item {
                 DateTime {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
                 }
             }
         }
@@ -875,9 +935,7 @@ Item {
             id: resourcesCard
 
             Item {
-                Resources {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
+                Resources {}
             }
         }
 
@@ -903,8 +961,11 @@ Item {
                 readonly property bool on: QuickToggles.isOn(toggleId)
                 readonly property bool available: QuickToggles.isAvailable(toggleId)
                 readonly property bool wide: width >= root.span(2) - 1
+                // NOTE(fork): two cells tall or more, the icon sits above the name and status, a
+                // small card of its own, rather than one row lost in the middle of a tall pill
+                readonly property bool tall: height >= root.span(2) - 1
 
-                radius: on ? Tokens.rounding.extraLarge : height / 2
+                radius: on ? Tokens.rounding.extraLarge : Math.min(width, height) / 2
                 color: !available ? Qt.alpha(Colours.palette.m3onSurface, 0.06) : on ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainer
 
                 Behavior on radius {
@@ -929,7 +990,43 @@ Item {
                     }
                 }
 
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: parent.width - Tokens.padding.medium * 2
+                    visible: toggleRect.tall
+                    spacing: Tokens.spacing.small
+
+                    MaterialIcon {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: QuickToggles.icon(toggleRect.toggleId)
+                        color: toggleRect.on ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                        fill: toggleRect.on ? 1 : 0
+                        fontStyle: Tokens.font.icon.builders.large.scale(1.4).build()
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: QuickToggles.name(toggleRect.toggleId)
+                        color: toggleRect.on ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                        font: Tokens.font.label.large
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: QuickToggles.status(toggleRect.toggleId)
+                        color: toggleRect.on ? Qt.alpha(Colours.palette.m3onPrimary, 0.8) : Colours.palette.m3outline
+                        font: Tokens.font.label.small
+                        elide: Text.ElideRight
+                    }
+                }
+
                 RowLayout {
+                    visible: !toggleRect.tall
                     anchors.fill: parent
                     anchors.leftMargin: toggleRect.wide ? Tokens.padding.large : 0
                     anchors.rightMargin: toggleRect.wide ? Tokens.padding.large : 0
@@ -983,6 +1080,13 @@ Item {
                 readonly property real maximum: kind === "volume" ? GlobalConfig.services.maxVolume : 1
                 readonly property real value: kind === "volume" ? Audio.volume : (monitor?.brightness ?? 0)
                 readonly property real fraction: Math.max(0, Math.min(1, value / Math.max(0.01, maximum)))
+                // NOTE(fork): upright in a tile about as tall as it is wide or taller: it fills from
+                // the bottom and is dragged up and down, like a fader
+                readonly property bool vertical: height > width * 0.9
+
+                function setAt(x: real, y: real): void {
+                    sliderRect.set(sliderRect.vertical ? 1 - y / height : x / width);
+                }
 
                 function set(fraction: real): void {
                     const v = Math.max(0, Math.min(1, fraction)) * sliderRect.maximum;
@@ -992,20 +1096,27 @@ Item {
                         sliderRect.monitor?.setBrightness(v);
                 }
 
-                radius: Math.min(height / 2, Tokens.rounding.extraLarge)
+                radius: Math.min(Math.min(width, height) / 2, Tokens.rounding.extraLarge)
                 color: Colours.tPalette.m3surfaceContainer
                 clip: true
 
                 StyledRect {
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    width: Math.max(parent.radius * 2, parent.width * sliderRect.fraction)
+                    x: 0
+                    y: sliderRect.vertical ? parent.height - height : 0
+                    width: sliderRect.vertical ? parent.width : Math.max(parent.radius * 2, parent.width * sliderRect.fraction)
+                    height: sliderRect.vertical ? Math.max(parent.radius * 2, parent.height * sliderRect.fraction) : parent.height
                     radius: parent.radius
                     color: Colours.palette.m3secondaryContainer
 
                     Behavior on width {
-                        enabled: !sliderMouse.pressed
+                        enabled: !sliderMouse.pressed && !sliderRect.vertical
+                        Anim {
+                            type: Anim.DefaultEffects
+                        }
+                    }
+
+                    Behavior on height {
+                        enabled: !sliderMouse.pressed && sliderRect.vertical
                         Anim {
                             type: Anim.DefaultEffects
                         }
@@ -1013,18 +1124,16 @@ Item {
                 }
 
                 MaterialIcon {
-                    anchors.left: parent.left
-                    anchors.leftMargin: Tokens.padding.large
-                    anchors.verticalCenter: parent.verticalCenter
+                    x: sliderRect.vertical ? (parent.width - width) / 2 : Tokens.padding.large
+                    y: sliderRect.vertical ? parent.height - height - Tokens.padding.large : (parent.height - height) / 2
                     text: sliderRect.kind === "volume" ? Icons.getVolumeIcon(Audio.volume, Audio.muted) : `brightness_${Math.round(sliderRect.fraction * 6) + 1}`
                     color: Colours.palette.m3onSecondaryContainer
                     fontStyle: Tokens.font.icon.large
                 }
 
                 StyledText {
-                    anchors.right: parent.right
-                    anchors.rightMargin: Tokens.padding.large
-                    anchors.verticalCenter: parent.verticalCenter
+                    x: sliderRect.vertical ? (parent.width - width) / 2 : parent.width - width - Tokens.padding.large
+                    y: sliderRect.vertical ? Tokens.padding.large : (parent.height - height) / 2
                     text: `${Math.round(sliderRect.fraction * 100)}%`
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.large
@@ -1036,10 +1145,10 @@ Item {
                     anchors.fill: parent
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
-                    onPressed: e => sliderRect.set(e.x / width)
+                    onPressed: e => sliderRect.setAt(e.x, e.y)
                     onPositionChanged: e => {
                         if (pressed)
-                            sliderRect.set(e.x / width);
+                            sliderRect.setAt(e.x, e.y);
                     }
                     onWheel: e => sliderRect.set(sliderRect.fraction + (e.angleDelta.y > 0 ? 0.05 : e.angleDelta.y < 0 ? -0.05 : 0))
                 }

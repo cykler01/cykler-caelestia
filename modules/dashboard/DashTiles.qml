@@ -90,7 +90,8 @@ Singleton {
                 w: 2,
                 h: 4,
                 minW: 2,
-                minH: 3
+                // A strip a row tall is enough for the gauges side by side
+                minH: 1
             },
             media: {
                 name: Tr.tr("Media"),
@@ -223,7 +224,8 @@ Singleton {
                 icon: s?.icon ?? "tune",
                 w: 4,
                 h: 1,
-                minW: 3,
+                // Narrow enough to stand upright (DashGrid.qml's slider tile turns vertical)
+                minW: 1,
                 minH: 1
             };
         }
@@ -235,6 +237,39 @@ Singleton {
             minW: 1,
             minH: 1
         };
+    }
+
+    // NOTE(fork): puts a tile in the first place on the home grid it fits, at its usual size or failing
+    // that its smallest, top to bottom then left to right. The same as the dashboard's own tray does,
+    // for the desk editor's drawer, which has no grid of its own to ask. False if there's no room
+    function add(id: string): bool {
+        const cols = Math.max(4, Config.dashboard.gridColumns);
+        const rows = Math.max(2, Config.dashboard.gridRows);
+        const taken = Config.dashboard.grid.values.map(e => ({
+                    x: e.x,
+                    y: e.y,
+                    w: e.w,
+                    h: e.h
+                }));
+        const free = (x, y, w, h) => !taken.some(a => x < a.x + a.w && a.x < x + w && y < a.y + a.h && a.y < y + h);
+        const info = root.info(id);
+        for (const size of [[info.w, info.h], [info.minW, info.minH]]) {
+            const w = size[0];
+            const h = size[1];
+            for (let y = 0; y + h <= rows; y++)
+                for (let x = 0; x + w <= cols; x++)
+                    if (free(x, y, w, h)) {
+                        GlobalConfig.dashboard.grid.insert({
+                            id: id,
+                            x: x,
+                            y: y,
+                            w: w,
+                            h: h
+                        });
+                        return true;
+                    }
+        }
+        return false;
     }
 
     function resetLayout(): void {

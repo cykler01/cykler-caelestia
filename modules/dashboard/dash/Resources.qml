@@ -6,13 +6,25 @@ import qs.components
 import qs.components.controls
 import qs.services
 
+// NOTE(fork): the gauges follow the tile's shape: one above the other in a tall tile, side by
+// side in a wide one, each as large as that leaves room for. They used to be a column whatever the
+// tile, so stretching it sideways only left empty space either side of three small rings
 Item {
     id: root
 
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
+    anchors.fill: parent
 
-    implicitWidth: layout.implicitWidth + layout.anchors.margins * 2
+    readonly property int count: Config.dashboard.performance.showStorage ? 3 : 2
+    // Less room round the edge, and between the gauges, in a small tile, so a strip a row tall still
+    // has gauges worth the name
+    readonly property real margin: Math.min(Tokens.padding.large, Math.min(root.width, root.height) * 0.12)
+    readonly property real gap: Math.min(Tokens.spacing.medium, Math.min(root.width, root.height) * 0.1)
+    readonly property real innerW: Math.max(0, root.width - root.margin * 2)
+    readonly property real innerH: Math.max(0, root.height - root.margin * 2)
+    readonly property bool wide: root.width > root.height * 1.2
+    readonly property real size: Math.max(0, root.wide ? Math.min(root.innerH, (root.innerW - root.gap * (root.count - 1)) / root.count) : Math.min(root.innerW, (root.innerH - root.gap * (root.count - 1)) / root.count))
+
+    implicitWidth: root.size + root.margin * 2
 
     ServiceRef {
         service: Cpu
@@ -26,14 +38,12 @@ Item {
         service: Storage
     }
 
-    ColumnLayout {
+    Grid {
         id: layout
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.margins: Tokens.padding.large
-        spacing: Tokens.spacing.medium
+        anchors.centerIn: parent
+        columns: root.wide ? root.count : 1
+        spacing: root.gap
 
         Resource {
             icon: "memory"
@@ -58,9 +68,11 @@ Item {
 
         required property string icon
 
-        Layout.fillHeight: true
-        implicitSize: height
-        strokeWidth: Tokens.sizes.dashboard.resourceProgressThickness
+        width: root.size
+        height: root.size
+        implicitSize: root.size
+        // Thinner on a small gauge, so the ring doesn't swallow it
+        strokeWidth: Math.max(3, Math.min(Tokens.sizes.dashboard.resourceProgressThickness, root.size * 0.07))
 
         Behavior on clampedVal {
             Anim {}
@@ -70,6 +82,7 @@ Item {
             anchors.centerIn: parent
             text: res.icon
             font: Tokens.font.icon.large
+            scale: Math.min(1, root.size / 64)
             color: res.fgColour
         }
     }

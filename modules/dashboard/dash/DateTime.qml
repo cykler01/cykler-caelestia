@@ -13,6 +13,9 @@ Item {
 
     // Analogue dial instead of the stacked digital readout, as on the lock screen
     readonly property bool analogue: Config.dashboard.analogueClock
+    // NOTE(fork): a tile wider than it is tall reads the time across in one line, sized to the
+    // tile, rather than the narrow stack lost in the middle of it
+    readonly property bool wide: root.width > root.height * 1.3
 
     anchors.top: parent.top
     anchors.bottom: parent.bottom
@@ -30,7 +33,7 @@ Item {
     ColumnLayout {
         id: digital
 
-        visible: !root.analogue
+        visible: !root.analogue && !root.wide
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
@@ -98,6 +101,34 @@ Item {
                 color: Colours.palette.m3primary
                 font: Tokens.font.clock.size(18).weight(Font.DemiBold).build()
             }
+        }
+    }
+
+    Row {
+        id: across
+
+        // As big as the tile's height allows, and no wider than it
+        readonly property real size: Math.max(10, Math.min(root.height * 0.42, root.width / (Config.dashboard.showClockSeconds ? 7.2 : 4.8)))
+
+        visible: !root.analogue && root.wide
+        anchors.centerIn: parent
+        spacing: across.size * 0.12
+
+        StyledText {
+            anchors.baseline: amPm.baseline
+            text: Config.dashboard.showClockSeconds ? `${Time.hourStr}:${Time.minuteStr}:${Time.format("ss")}` : `${Time.hourStr}:${Time.minuteStr}`
+            color: Colours.palette.m3secondary
+            font: Tokens.font.clock.size(across.size).weight(Font.DemiBold).build()
+        }
+
+        StyledText {
+            id: amPm
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: Units.twelveHourClock
+            text: Time.amPmStr
+            color: Colours.palette.m3primary
+            font: Tokens.font.clock.size(across.size * 0.55).weight(Font.DemiBold).build()
         }
     }
 
