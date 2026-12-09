@@ -293,6 +293,18 @@ cmake "${cmake_args[@]}"
 
 # --- Build and install ---
 phase build
+# Each compile job can take well over a gigabyte, and ninja runs one per core,
+# so on a small machine or VM the kernel starts killing things partway
+# through the build. Under 8 GB (7.5 GiB visible, so an 8 GB machine still
+# counts as 8) it builds two at a time instead. Setting the variable yourself
+# overrides this either way.
+if [[ -z ${CMAKE_BUILD_PARALLEL_LEVEL:-} ]]; then
+    mem_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0)
+    if (( ${mem_kb:-0} > 0 && mem_kb < 7864320 )); then
+        echo "==> Less than 8 GB of RAM, so building two files at a time to avoid running out."
+        export CMAKE_BUILD_PARALLEL_LEVEL=2
+    fi
+fi
 cmake --build build
 phase install
 sudo cmake --install build
