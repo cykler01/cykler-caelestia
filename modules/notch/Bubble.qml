@@ -9,11 +9,10 @@ import qs.services
 // does on a phone's island: the pill keeps the clock and the music, and anything with an end to it
 // (a countdown, a download) gets a circle of its own at either side.
 //
-// Its surface is not drawn here: the shared blob group paints it along with every other panel's
-// (modules/drawers/ContentWindow.qml), so it carries the same colour, shadow and spring deform as
-// the notch it stands beside, and is kept from melting into it by the group's exclude list. This
-// is only the content, and the `prog` below is what the blob is sized by as well, so the circle
-// and what is in it grow out of nothing together.
+// Its surface is not drawn here: the notch's own shape stretches sideways to sit under it (see
+// notchBg in modules/drawers/ContentWindow.qml), so the row is one even shape with the notch's
+// colour, shadow and spring deform. This is only the content, and the `prog` below is what that
+// stretch follows as well, so the shape and what is in it grow out of nothing together.
 //
 // Hovering opens it out into a pill carrying the detail a circle has no room for - what is
 // downloading and how fast, when the countdown is due to ring. It opens away from the notch, so
@@ -34,9 +33,8 @@ Item {
     property bool mirrored
 
     // How far its content stands off whatever it is beside. It is only the content: the surface
-    // behind it reaches back under its neighbour so the two are drawn as one shape (see BubbleBg
-    // in modules/drawers/ContentWindow.qml), which is why this can be set for how the ring and the
-    // clock sit next to each other rather than for how the two shapes meet
+    // under it is the notch's own, stretched (see notchBg in modules/drawers/ContentWindow.qml),
+    // so this is set for how the ring and the clock sit next to each other
     readonly property real gap: Tokens.spacing.small
 
     property bool expanded

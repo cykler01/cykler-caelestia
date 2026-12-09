@@ -296,49 +296,26 @@ StyledWindow {
 
             panel: panels.notch
             deformAmount: 0.1
+            // NOTE(fork): stretched sideways over the side bubbles (a countdown, a stopwatch, a download,
+            // a recording) rather than each bubble having a shape of its own. Separate shapes blended
+            // together bulge wherever they meet or overlap, which ran a ripple along the bottom of the
+            // row; one shape keeps its outline even. It grows and shrinks with each bubble's prog, so
+            // they still come and go smoothly
+            readonly property real leftExt: {
+                const n = panels.notch;
+                return Math.max(0, ...[n.downloadBubble, n.recordingBubble].map(b => b.visible ? -b.x * b.prog : 0));
+            }
+            readonly property real rightExt: {
+                const n = panels.notch;
+                return Math.max(0, ...[n.timerBubble, n.stopwatchBubble].map(b => b.visible ? (b.x + b.width - n.width) * b.prog : 0));
+            }
+
+            x: panels.notch.x + bar.insetLeft - leftExt
             y: panels.notch.bgY + bar.insetTop + root.notchShift
             // No background of its own once it sits inside the bar. It slides up into the band at full size first
             // (shrinking it on the way makes the blob renderer smooth it into a wedge under the bar)
             implicitHeight: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.height
-            implicitWidth: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width
-        }
-
-        // NOTE(fork): the notch's side bubbles (a countdown, a stopwatch, a download, a recording), drawn with
-        // the notch's own surface and left in its smin, so the gap between them closes into a neck
-        // and they read as the pill growing an arm rather than as circles parked beside it. They
-        // part and join again on their own as they come, go and open out on hover, which is the
-        // whole point of drawing them with the blob renderer instead of as rectangles.
-        //
-        // Their corners are kept out of each other's fill, though. The group packs material into
-        // the corners of shapes that are close, which between a flat-ended pill and a circle is
-        // not symmetric - it hangs a lobe under one side of the join and notches the other. Out of
-        // the fill, the two simply blend, and the join is an even waist from both sides.
-        BubbleBg {
-            id: downloadBg
-
-            bubble: panels.notch.downloadBubble
-            excludeCorners: [notchBg, recordingBg]
-        }
-
-        BubbleBg {
-            id: recordingBg
-
-            bubble: panels.notch.recordingBubble
-            excludeCorners: [notchBg, downloadBg]
-        }
-
-        BubbleBg {
-            id: timerBg
-
-            bubble: panels.notch.timerBubble
-            excludeCorners: [notchBg, stopwatchBg]
-        }
-
-        BubbleBg {
-            id: stopwatchBg
-
-            bubble: panels.notch.stopwatchBubble
-            excludeCorners: [notchBg, timerBg]
+            implicitWidth: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width + leftExt + rightExt
         }
 
         PanelBg {
@@ -551,23 +528,6 @@ StyledWindow {
     // The shape also reaches back under whatever it stands beside, far enough that the two are
     // drawn as one surface rather than as two shapes pinched together at a waist. Only the shape
     // reaches: the bubble's content stays where it is, so the ring is never pushed into the clock.
-    component BubbleBg: BlobRect {
-        required property Item bubble
-
-        readonly property real w: bubble.width * bubble.prog
-        readonly property real h: bubble.height * bubble.prog
-        // Towards the notch, which is rightwards for the bubble standing on its left
-        readonly property real reach: Tokens.spacing.extraLarge * bubble.prog
-
-        group: blobGroup
-        x: panels.notch.x + bubble.x + bar.insetLeft + (bubble.width - w) / 2 - (bubble.mirrored ? 0 : reach)
-        y: panels.notch.bgY + bubble.y + bar.insetTop + root.notchShift + (bubble.height - h) / 2
-        implicitWidth: w + reach
-        implicitHeight: h
-        radius: h / 2
-        deformScale: (0.1 * Config.appearance.deformScale) / 10000
-    }
-
     component PanelBg: BlobRect {
         required property Item panel
         property real deformAmount: 0.15

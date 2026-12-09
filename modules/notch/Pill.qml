@@ -399,10 +399,46 @@ Item {
                 // time it paused and put them back when it resumed, so the pill rearranged itself on
                 // a pause. With nothing making sound they rest as a flat row of dots instead (see
                 // playing), and nothing is left moving when they are up
-                visible: root.showMedia
+                // NOTE(fork): ...but once nothing has played for a moment and the bars have come down
+                // to their row of dots, they fold away rather than sit there as dead dots. Folded,
+                // not hidden: the width eases out and back, so the pill slides rather than jumps,
+                // and the delay keeps a track change or a quick pause from making it fidget
+                property bool idle
+
+                visible: root.showMedia && (!idle || opacity > 0.01)
+                opacity: idle ? 0 : 1
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: root.coverSize
+                Layout.preferredWidth: idle ? 0 : root.coverSize
                 Layout.preferredHeight: root.coverSize
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.DefaultEffects
+                    }
+                }
+
+                Behavior on Layout.preferredWidth {
+                    Anim {
+                        type: Anim.DefaultSpatial
+                    }
+                }
+
+                Timer {
+                    id: idleTimer
+
+                    interval: 1500
+                    running: !root.playing && bars.settled
+                    onTriggered: visualiserWrapper.idle = true
+                }
+
+                Connections {
+                    function onPlayingChanged(): void {
+                        if (root.playing)
+                            visualiserWrapper.idle = false;
+                    }
+
+                    target: root
+                }
 
                 // Power Saver can pause audio capture; the bars then rest flat (see PowerSaving)
                 ServiceRef {
@@ -501,6 +537,7 @@ Item {
                 }
 
                 Component.onCompleted: {
+                    idle = !root.playing;
                     if (!root.live || !root.playing)
                         rest();
                 }
