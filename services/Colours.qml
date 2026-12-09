@@ -16,13 +16,18 @@ Singleton {
     property string scheme
     property string flavour
     property string variant
-    readonly property bool light: showPreview ? previewLight : currentLight
+    readonly property bool light: showPreview ? previewLight : albumActive ? albumLight : currentLight
     property bool currentLight
     property bool previewLight
-    readonly property M3Palette palette: showPreview ? preview : current
+    // NOTE(fork): the playing album's colours, laid over the scheme's while music plays (see
+    // services/AlbumColours.qml). A wallpaper preview still wins over them, being the more deliberate
+    property bool albumActive
+    property bool albumLight
+    readonly property M3Palette palette: showPreview ? preview : albumActive ? album : current
     readonly property M3TPalette tPalette: M3TPalette {}
     readonly property M3Palette current: M3Palette {}
     readonly property M3Palette preview: M3Palette {}
+    readonly property M3Palette album: M3Palette {}
     readonly property Transparency transparency: Transparency {}
     readonly property alias wallLuminance: analyser.luminance
 
@@ -80,6 +85,18 @@ Singleton {
             const propName = name.startsWith("term") ? name : `m3${name}`;
             if (colours.hasOwnProperty(propName))
                 colours[propName] = `#${colour}`;
+        }
+    }
+
+    // NOTE(fork): fills the album palette from a scheme worked out from a cover, without touching
+    // the scheme's own name, flavour or mode
+    function loadAlbum(data: string): void {
+        const scheme = JSON.parse(data);
+        albumLight = scheme.mode === "light";
+        for (const [name, colour] of Object.entries(scheme.colours)) {
+            const propName = name.startsWith("term") ? name : `m3${name}`;
+            if (album.hasOwnProperty(propName))
+                album[propName] = `#${colour}`;
         }
     }
 

@@ -94,6 +94,15 @@ QtObject {
             subtext: Tr.tr("Derive the colour scheme from the current wallpaper"),
             keywords: "material you dynamic accent colour scheme"
         },
+        {
+            page: "wallpaper",
+            path: [3],
+            title: Tr.tr("Colours"),
+            section: Tr.tr("Dynamic colours"),
+            label: Tr.tr("Use colours from album art"),
+            subtext: Tr.tr("While music plays, the shell takes its colours from the album art. Apps keep the wallpaper's"),
+            keywords: "album art cover music colours accent theme now playing"
+        },
 
         {
             page: "assets",
