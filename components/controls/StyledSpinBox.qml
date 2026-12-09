@@ -131,23 +131,49 @@ DoubleSpinBox {
         }
     }
 
+    // NOTE(fork): the step happens on the press itself, and the timer only repeats it while the
+    // button is held. It used to be the timer's own first tick (triggeredOnStart), which runs on the
+    // next pass of the event loop: a quick click - a touchpad tap, or the second press of a double
+    // click - had let go again by then, so the press stepped nothing
+    Connections {
+        function onPressedChanged(): void {
+            if (!upButton.pressed)
+                return;
+            root.increase();
+            timer.begin();
+        }
+
+        target: upButton
+    }
+
+    Connections {
+        function onPressedChanged(): void {
+            if (!downButton.pressed)
+                return;
+            root.decrease();
+            timer.begin();
+        }
+
+        target: downButton
+    }
+
     Timer {
         id: timer
 
-        running: upButton.pressed || downButton.pressed
-        onRunningChanged: {
-            if (!running)
-                interval = root.repeatRate;
+        function begin(): void {
+            interval = root.repeatRate;
+            restart();
         }
 
-        interval: root.repeatRate
+        running: false
         repeat: true
-        triggeredOnStart: true
         onTriggered: {
             if (upButton.pressed)
                 root.increase();
             else if (downButton.pressed)
                 root.decrease();
+            else
+                stop();
             if (interval > root.repeatDecay)
                 interval -= root.repeatDecay;
         }
