@@ -17,6 +17,7 @@ ConnectedRect {
     property real from: 0
     property real to: 99
     property real stepSize: 1
+    property int decimals: stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0
 
     signal moved(value: real)
 
@@ -59,6 +60,7 @@ ConnectedRect {
             from: root.from
             to: root.to
             stepSize: root.stepSize
+            decimals: root.decimals
             value: root.value
             cLayer: 2
             onValueModified: root.moved(value)

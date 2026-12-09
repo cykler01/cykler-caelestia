@@ -128,6 +128,7 @@ PageBase {
             from: 0.25
             to: 2.0
             stepSize: 0.25
+            decimals: 2
             onMoved: v => PersistentState.wallpaperSpeed = v
         }
 
