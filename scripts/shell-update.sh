@@ -142,7 +142,7 @@ install)
         # shellcheck source=scripts/deps-check.sh
         source "$repo/scripts/deps-check.sh"
         if caelestia_libcava_stale; then
-            echo "WARN:libcava no longer loads ($(caelestia_libcava_missing | paste -sd' ' -)); the shell will not start until it is rebuilt: yay -S --rebuild --answerclean All libcava"
+            echo "WARN:libcava no longer loads ($(caelestia_libcava_missing | paste -sd' ' -)); the shell will not start until it is rebuilt: $(caelestia_libcava_rebuild_hint)"
         fi
     fi
 

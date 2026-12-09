@@ -192,8 +192,8 @@ if caelestia_libcava_stale; then
     warn "libcava is installed but no longer loads: it asks for"
     caelestia_libcava_missing | sed 's/^/    /' >&2
     note "something it links changed soname after it was built; the shell will not start until it is rebuilt"
-    if confirm "rebuild libcava now (clean AUR build)?"; then
-        caelestia_rebuild_libcava || warn "libcava rebuild did not finish; run 'yay -S --rebuild --answerclean All libcava'"
+    if confirm "rebuild libcava now (clean build)?"; then
+        caelestia_rebuild_libcava || warn "libcava rebuild did not finish; run '$(caelestia_libcava_rebuild_hint)'"
     fi
 fi
 

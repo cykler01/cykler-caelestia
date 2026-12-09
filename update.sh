@@ -119,9 +119,9 @@ if caelestia_libcava_stale; then
     caelestia_libcava_missing | sed 's/^/        /'
     echo "    which this system does not have, because something it links changed"
     echo "    soname since it was built. The shell will not start until it is rebuilt."
-    if confirm "Rebuild libcava now (clean AUR build)?"; then
+    if confirm "Rebuild libcava now (clean build)?"; then
         caelestia_rebuild_libcava ||
-            echo "==> Rebuild did not finish. Run 'yay -S --rebuild --answerclean All libcava' by hand."
+            echo "==> Rebuild did not finish. Run '$(caelestia_libcava_rebuild_hint)' by hand."
     fi
 fi
 

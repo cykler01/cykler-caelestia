@@ -24,8 +24,8 @@ ShellRoot {
     }, {
         "required": true,
         "icon": "deployed_code",
-        "label": "AUR packages",
-        "sub": "quickshell-git, caelestia-cli and the icon font",
+        "label": "Packages outside the repos",
+        "sub": "quickshell-git, caelestia-cli and the icon font (AUR, or COPR and source builds on Fedora)",
         "why": "Required \u2014 quickshell is what the shell runs on"
     }, {
         "required": true,
@@ -354,7 +354,7 @@ ShellRoot {
     // the same tests install.sh makes, so the switches can say what will happen
     Process {
         running: true
-        command: ["sh", "-c", "pacman -Qq quickshell-git >/dev/null 2>&1 && echo qsgit; for p in caelestia-shell caelestia-shell-git; do pacman -Qq \"$p\" >/dev/null 2>&1 && echo \"conflict:$p\"; done; t=\"\"; for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do [ -f \"$f\" ] || continue; l=$(sed -n '/^\\[Theme\\]/,/^\\[/s/^[[:space:]]*Current=//p' \"$f\" | tail -1); [ -n \"$l\" ] && t=$l; done; [ -n \"$t\" ] && echo \"sddm:$t\""]
+        command: ["sh", "-c", "has() { if command -v pacman >/dev/null 2>&1; then pacman -Qq \"$1\"; else rpm -q --quiet \"$1\"; fi >/dev/null 2>&1; }; has quickshell-git && echo qsgit; for p in caelestia-shell caelestia-shell-git; do has \"$p\" && echo \"conflict:$p\"; done; t=\"\"; for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do [ -f \"$f\" ] || continue; l=$(sed -n '/^\\[Theme\\]/,/^\\[/s/^[[:space:]]*Current=//p' \"$f\" | tail -1); [ -n \"$l\" ] && t=$l; done; [ -n \"$t\" ] && echo \"sddm:$t\""]
 
         stdout: StdioCollector {
             onStreamFinished: {

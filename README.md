@@ -204,6 +204,15 @@ skip AUR packages, or `-y` to skip the prompts. `--gui` asks all of the same que
 instead, and `--with login-screen` also installs the SDDM theme (see `./install.sh --list-addons`
 for what else is on offer). Then start it with `caelestia shell -d`.
 
+**Fedora (45+)** uses the same commands. The installer enables the
+[`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for
+`quickshell-git` (Fedora's own `quickshell` is too old), and
+[`sdegler/hyprland`](https://copr.fedorainfracloud.org/coprs/sdegler/hyprland/) only if you pick the colour
+picker or night light. Fedora doesn't package m3shapes, libcava, `caelestia-cli` or the Material Symbols
+font, so those are built from source: the libraries into `/usr`, the cli into a venv at `/opt/caelestia-cli`
+(linked as `/usr/local/bin/caelestia`), and the font into `/usr/local/share/fonts`. `--repo-only` skips
+those builds. If libcava ever stops loading, `./install-deps.sh --rebuild-libcava` rebuilds it.
+
 Nix users can try the upstream flake that this fork keeps (although we haven't tested it ourselves):
 
 ```sh
