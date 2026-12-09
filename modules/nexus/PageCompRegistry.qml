@@ -11,14 +11,15 @@ import qs.modules.nexus.pages
 import qs.modules.nexus.pages.apps
 import qs.modules.nexus.pages.assets
 import qs.modules.nexus.pages.audio
+import qs.modules.nexus.pages.battery
 import qs.modules.nexus.pages.bluetooth
 import qs.modules.nexus.pages.monitors
 import qs.modules.nexus.pages.network
 import qs.modules.nexus.pages.panels
+import qs.modules.nexus.pages.plugins
 import qs.modules.nexus.pages.services
 import qs.modules.nexus.pages.wallandstyle
 import qs.modules.nexus.pages.panels.taskbar
-import qs.modules.nexus.pages.plugins
 
 QtObject {
     id: root
@@ -304,6 +305,17 @@ QtObject {
             StackPage {
                 Component {
                     BatteryPage {}
+                }
+            }
+        },
+        Component {
+            // NOTE(fork): Screen time
+            StackPage {
+                Component {
+                    ScreenTimePage {}
+                }
+                Component {
+                    UsageDetailPage {}
                 }
             }
         },

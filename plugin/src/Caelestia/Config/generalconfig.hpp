@@ -154,6 +154,15 @@ class GeneralBattery : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(GeneralPowerManagement, powerManagement)
 };
 
+// NOTE(fork): screen time (daemons/UsageTracker.qml): off, nothing is recorded at all
+class GeneralScreenTime : public settings::ObjectNode {
+    CONFIG_NODE(GeneralScreenTime, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, true)
+    // Also record which websites a Firefox-family browser was on, by domain
+    CONFIG_GLOBAL_PROPERTY(bool, websites, true)
+};
+
 class GeneralConfig : public settings::ObjectNode {
     CONFIG_NODE(GeneralConfig, settings::ObjectNode)
 
@@ -165,6 +174,7 @@ class GeneralConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(GeneralApps, apps)
     CONFIG_SUBOBJECT(GeneralIdle, idle)
     CONFIG_SUBOBJECT(GeneralBattery, battery)
+    CONFIG_SUBOBJECT(GeneralScreenTime, screenTime)
 };
 
 } // namespace caelestia::shell::config

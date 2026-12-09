@@ -119,6 +119,14 @@ QtObject {
             description: Tr.tr("Power profiles, thresholds, power saving"),
             category: "devices"
         },
+        {
+            // NOTE(fork): screen time and battery use per app
+            key: "screentime",
+            label: Tr.tr("Screen time"),
+            icon: "hourglass",
+            description: Tr.tr("Time on screen and battery use by app"),
+            category: "devices"
+        },
 
         // System
         {

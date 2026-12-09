@@ -34,6 +34,8 @@ QtObject {
     property string selectedNetworkSsid
     property string selectedEthernetInterface
     property var selectedMonitor
+    // NOTE(fork): the app id or "site:<domain>" open on the Screen time page's detail page
+    property string selectedUsage
     property bool networkDetailsFromSaved
 
     property Connections monitorsConnection: Connections {

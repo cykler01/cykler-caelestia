@@ -22,13 +22,13 @@ import Caelestia
 import Caelestia.Config
 import qs.services
 import qs.modules.areapicker
-import qs.modules.forcequit
-import qs.modules.mirrorbar
 import qs.modules.background
 import qs.modules.bottomtext
 import qs.modules.drawers
-import qs.modules.lock
 import qs.modules.festive
+import qs.modules.forcequit
+import qs.modules.lock
+import qs.modules.mirrorbar
 import qs.daemons
 
 ShellRoot {
@@ -105,6 +105,7 @@ ShellRoot {
     }
     WallpaperRotator {}
     LoginScreenSync {}
+    UsageTracker {}
     MonitorIdentifier {
         id: monitorIdentifier
     }
