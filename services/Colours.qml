@@ -45,8 +45,9 @@ Singleton {
 
         // NOTE(fork): in light mode each layer steps darker, as M3's light containers do. It used to
         // brighten the first layer, which on a light surface took cards and rows to plain white, so
-        // nothing in a light panel stood apart from what it sat on
-        const offset = light ? -layer * 0.15 * (1 - transparency.base) * (1 + wallLuminance) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
+        // nothing in a light panel stood apart from what it sat on. The step is fixed rather than tied
+        // to the base transparency, since light mode's surfaces are near opaque and that left it at ~3%
+        const offset = light ? -layer * 0.025 * (1 + wallLuminance) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
         const scale = (luminance + offset) / luminance;
         const r = Math.max(0, Math.min(1, c.r * scale));
         const g = Math.max(0, Math.min(1, c.g * scale));
@@ -60,6 +61,11 @@ Singleton {
             return c;
 
         return layer === 0 ? Qt.alpha(c, transparency.base) : alterColour(c, transparency.layers, layer ?? 1);
+    }
+
+    // NOTE(fork): closes the given share of the gap between an opacity and fully opaque, in light mode only
+    function toLightOpacity(a: real, share: real): real {
+        return light ? a + (1 - a) * share : a;
     }
 
     function on(c: color): color {
@@ -164,9 +170,11 @@ Singleton {
     component Transparency: QtObject {
         readonly property bool enabled: Tokens.transparency.enabled
         // NOTE(fork): light mode no longer goes a step more see-through than dark. Whatever is behind
-        // is usually darker than a light surface, and showed through it as grey smudges
-        readonly property real base: Math.max(0, Math.min(1, Tokens.transparency.base))
-        readonly property real layers: Math.max(0, Math.min(1, Tokens.transparency.layers))
+        // is usually darker than a light surface, and showed through it as grey smudges. For the same
+        // reason it now goes most of the way to opaque: what reads as glass on a dark surface reads as
+        // dirt on a light one
+        readonly property real base: root.toLightOpacity(Math.max(0, Math.min(1, Tokens.transparency.base)), 0.6)
+        readonly property real layers: root.toLightOpacity(Math.max(0, Math.min(1, Tokens.transparency.layers)), 0.6)
 
         onEnabledChanged: {
             if (enabled)
