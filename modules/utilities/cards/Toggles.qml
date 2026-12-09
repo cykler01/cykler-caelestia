@@ -64,6 +64,7 @@ StyledRect {
             // NOTE(fork): the card had a night light toggle but never offered it here, so it could
             // only be switched on from Nexus
             nightLight: ["bedtime", Tr.tr("Night light")],
+            darkMode: ["dark_mode", Tr.tr("Dark mode")],
             vpn: ["vpn_key", Tr.tr("VPN")]
         })
     readonly property var hiddenIds: Object.keys(toggleInfo).filter(id => !configToggles.some(t => t.id === id) && (id !== "vpn" || GlobalConfig.utilities.vpn.selectedProvider.length > 0))
@@ -508,6 +509,8 @@ StyledRect {
                         return dndComp;
                     case "nightLight":
                         return nightLightComp;
+                    case "darkMode":
+                        return darkModeComp;
                     case "vpn":
                         return vpnComp;
                         }
@@ -823,6 +826,17 @@ StyledRect {
 
                 HyprSunset.toggle();
             }
+        }
+    }
+
+    // NOTE(fork): flips the scheme between light and dark, the same as the switch in Nexus
+    Component {
+        id: darkModeComp
+
+        Toggle {
+            icon: Colours.currentLight ? "light_mode" : "dark_mode"
+            checked: !Colours.currentLight
+            onClicked: Colours.setMode(Colours.currentLight ? "dark" : "light")
         }
     }
 

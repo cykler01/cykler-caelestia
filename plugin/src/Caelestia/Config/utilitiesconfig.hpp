@@ -160,6 +160,7 @@ class UtilitiesConfig : public settings::ObjectNode {
             // NOTE(fork): off by default - hyprsunset is not installed for everyone, and a toggle that
             // cannot do anything is worse than one that has to be added
             LIST_ENTRY(nightLight, false),
+            LIST_ENTRY(darkMode, true),
             LIST_ENTRY(vpn, false),
         }))
 };
