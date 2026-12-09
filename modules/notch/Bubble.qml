@@ -40,7 +40,11 @@ Item {
     readonly property real gap: Tokens.spacing.small
 
     property bool expanded
-    property real expandProg: expanded ? 1 : 0
+    // NOTE(fork): held open from outside regardless of the pointer (the shelf while a file is
+    // dragged towards it, or while it has been asked up)
+    property bool forceExpanded
+    property real expandProg: expanded || forceExpanded ? 1 : 0
+    readonly property alias hovered: hoverHandler.hovered
 
     default property alias content: holder.data
 

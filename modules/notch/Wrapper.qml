@@ -33,6 +33,15 @@ Item {
     // mistaken for a cold start on a later pill.
     property bool cavaWarm: false
 
+    // NOTE(fork): the drop shelf (services/Shelf.qml). Called up wherever the notch is while a file is
+    // dragged towards it (fileDragNear, set from modules/drawers/Interactions.qml) or while it has
+    // been asked up, and otherwise stands beside an empty workspace's notch for as long as it holds
+    // anything, like a download does
+    property bool fileDragNear
+    readonly property bool shelfDropping: root.fileDragNear || shelfSegment.dropHovered
+    readonly property bool shelfCalled: root.shelfDropping || Shelf.peek
+    readonly property bool shelfShown: root.shelfCalled || (Shelf.count > 0 && emptyWorkspace)
+
     // Whether the pill is showing the in-shell player rather than an MPRIS one. Whichever one is
     // actually making sound right now wins outright; if neither is, both sides remember what was
     // last playing for a while after it pauses (Players.recentPlayer / Music.recentlyPlaying) so
@@ -144,13 +153,13 @@ Item {
 
     // The authentication prompt is a panel of its own, drawn where the notch would be (it has to
     // hold the keyboard, which the drawers window cannot), so the notch steps out of its way
-    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive && (!coveredByFloating || activityShown)
+    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown || shelfShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive && (!coveredByFloating || activityShown || shelfCalled)
     property real offsetScale: shouldBeActive ? 0 : 1
 
     // NOTE(fork): an activity pulls the notch back out of the bar band (see inBarProg below) for as
     // long as it is up: a notification is taller and wider than the band, and the island standing
     // out is the point of it. Eased on its own so arriving mid-morph still reads as one move.
-    property real activityPop: activityShown ? 1 : 0
+    property real activityPop: activityShown || shelfCalled ? 1 : 0
 
     // NOTE(fork): handles on the side bubbles declared further down, for the window that draws
     // their surfaces and marks out where the pointer can reach them
@@ -158,6 +167,7 @@ Item {
     readonly property alias recordingBubble: recordingBubble
     readonly property alias timerBubble: timerBubble
     readonly property alias stopwatchBubble: stopwatchBubble
+    readonly property alias shelfBubble: shelfBubble
 
     // Whether the pill is carrying a mark for a bubble that has been put away. One of the two
     // reasons the pill takes the pointer at all (see takesPointer below and
@@ -417,6 +427,37 @@ Item {
         }
     }
 
+    // NOTE(fork): the drop shelf, furthest out on the left past the download and the recording. Held
+    // open while a file is on its way in or the shelf has been asked up, so there is room to drop
+    // onto and to drag back out of without having to hover it open first
+    Bubble {
+        id: shelfBubble
+
+        shown: root.shelfShown && root.shouldBeActive && root.inBarProg < 0.001
+        forceExpanded: root.shelfCalled
+        size: root.height
+        detailWidth: shelfSegment.detailWidth
+        mirrored: true
+        x: (recordingBubble.visible ? recordingBubble.x : downloadBubble.visible ? downloadBubble.x : 0) - width - shelfBubble.gap
+        y: 0
+
+        onHoveredChanged: Shelf.hoverRefs += shelfBubble.hovered ? 1 : -1
+
+        ShelfSegment {
+            id: shelfSegment
+
+            anchors.fill: parent
+
+            expandProg: shelfBubble.expandProg
+            mirrored: shelfBubble.mirrored
+            dropping: root.shelfDropping
+            onDropped: urls => {
+                Shelf.add(urls);
+                root.fileDragNear = false;
+            }
+        }
+    }
+
     Bubble {
         id: timerBubble
 
@@ -488,7 +529,7 @@ Item {
             playing: root.playing
             trackChanged: root.trackActive
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
-            showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
+            showClock: (root.persistent || root.downloadsShown || root.recordingShown || root.shelfShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
             compact: root.inBarProg > 0.5
             hovered: root.pillHovered

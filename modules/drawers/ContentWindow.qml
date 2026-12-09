@@ -317,14 +317,21 @@ StyledWindow {
             id: downloadBg
 
             bubble: panels.notch.downloadBubble
-            excludeCorners: [notchBg, recordingBg]
+            excludeCorners: [notchBg, recordingBg, shelfBg]
         }
 
         BubbleBg {
             id: recordingBg
 
             bubble: panels.notch.recordingBubble
-            excludeCorners: [notchBg, downloadBg]
+            excludeCorners: [notchBg, downloadBg, shelfBg]
+        }
+
+        BubbleBg {
+            id: shelfBg
+
+            bubble: panels.notch.shelfBubble
+            excludeCorners: [notchBg, downloadBg, recordingBg]
         }
 
         BubbleBg {

@@ -94,6 +94,10 @@ Region {
     }
 
     N {
+        item: root.panels.notch.shelfBubble
+    }
+
+    N {
         item: root.panels.notch.timerBubble
     }
 
