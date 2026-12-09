@@ -198,8 +198,12 @@ Singleton {
 
     function reloadDynamicConfs(): void {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
-        // or each run stacks another copy of the same bind
-        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}"); hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        // or each run stacks another copy of the same bind.
+        // NOTE(fork): the two statements are separated by a space, not a ";": batchMessage joins its
+        // requests with ";" and Hyprland splits the batch on every one, so a ";" in here cut the
+        // request in two and the bind half arrived as a bare (invalid) command. The lock-key binds
+        // were never made, so the shell never heard Caps Lock or Num Lock change
+        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}") hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 
