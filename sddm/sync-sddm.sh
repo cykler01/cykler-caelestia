@@ -105,6 +105,7 @@ elif command -v qs >/dev/null; then
 fi
 
 KEEP_LAST_BG=0
+# Keep in sync with videoExtensions in services/WallpaperModes.qml and VIDEO_EXTENSIONS in caelestia CLI
 if [[ "${WALL,,}" =~ \.(mp4|mkv|webm|mov|avi)$ ]]; then
     VIDEO_WALL="$WALL"
     WALL=""
