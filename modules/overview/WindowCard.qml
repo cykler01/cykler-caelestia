@@ -31,6 +31,9 @@ ClippingRectangle {
     property bool ghosted
     // Another window is being dragged over this one and would trade places with it
     property bool dropHighlight
+    // NOTE(fork): another window is being dragged over this one and would be put beside it on this
+    // side (l/r/u/d), the way a Super-drag in Hyprland drops it; "" for none
+    property string insertSide
     // Hyprland reports a window a moment before its geometry, so a card can have no size of its
     // own on its first frame - which, with every edge falling back to 0, would put it in the
     // tile's top left corner at the 2x2 px floor below and then slide it out from there.
@@ -155,8 +158,21 @@ ClippingRectangle {
         }
     }
 
+    // NOTE(fork): the window's last good picture, while there is no fresh one (see Hypr.snapshots),
+    // cropped to the card rather than stretched
+    Image {
+        anchors.fill: parent
+        source: Hypr.snapshots[root.client?.address ?? ""]?.url ?? ""
+        fillMode: Image.PreserveAspectCrop
+        visible: !view.ready && root.captureSource !== null
+        cache: false
+    }
+
     ScreencopyView {
         id: view
+
+        onHasContentChanged: if (hasContent)
+            snapshot.restart()
 
         captureSource: root.captureSource
         // constraintSize is a bounding box for a letterboxed fit, not a stretch target -
@@ -175,15 +191,120 @@ ClippingRectangle {
         // once there's real, sanely-sized content to stretch avoids that entirely.
         readonly property bool ready: view.hasContent && view.width > 1 && view.height > 1
 
+        // NOTE(fork): where the picture is drawn, as [x, y, w, h] in the card. Normally the whole
+        // card. A picture in the wrong proportions is instead drawn in the right ones, cropped to
+        // fill the card (see `stale` and `fits` below) - so it is never shown stretched or squashed
+        readonly property var rect: {
+            const w = root.width;
+            const h = root.height;
+            const aspect = view.stale ? view.drawnAspect : !view.fits ? view.sourceAspect : 0;
+            if (aspect <= 0 || h <= 0)
+                return [0, 0, w, h];
+            if (aspect > w / h)
+                return [(w - h * aspect) / 2, 0, h * aspect, h];
+            return [0, (h - w / aspect) / 2, w, w / aspect];
+        }
+
+        x: view.ready ? view.rect[0] : 0
+        y: view.ready ? view.rect[1] : 0
+
         transform: Scale {
-            xScale: view.ready ? root.width / view.width : 1
-            yScale: view.ready ? root.height / view.height : 1
+            xScale: view.ready ? view.rect[2] / view.width : 1
+            yScale: view.ready ? view.rect[3] / view.height : 1
         }
 
         // A still frame per window: a live stream of every window on screen would
         // capture at full resolution on every frame
         live: false
+
+        // NOTE(fork): a still frame is of the window as it was. After the window changes size (a
+        // drop, a swap, a window joining or leaving its workspace) the old picture was stretched
+        // to the new shape, and a window on a workspace out of sight may not have drawn its new
+        // size yet either. A frame whose shape no longer matches the window's is drawn in its own
+        // proportions and cropped to the card instead, and a new one is asked for once the size
+        // has settled
+        readonly property real sourceAspect: aspectOf(view.sourceSize)
+        readonly property bool fits: !view.ready || root.height <= 0 || Math.abs(view.sourceAspect / (root.width / root.height) - 1) < 0.1
+
+        function aspectOf(size: size): real {
+            return size.height > 0 ? size.width / size.height : 0;
+        }
+
+        // Resized since it was last on screen, so what it has to show is its old frame squashed
+        // into the new size (see Hypr.drawnSizes). Drawn back at the old frame's proportions,
+        // which undoes the squash, and cropped to the card
+        readonly property string drawn: Hypr.drawnSizes[root.client?.address ?? ""] ?? ""
+        readonly property bool stale: {
+            const size = root.ipc?.size;
+            return view.drawn !== "" && !!size && view.drawn !== `${size[0]},${size[1]}`;
+        }
+        readonly property real drawnAspect: {
+            const parts = view.drawn.split(",").map(Number);
+            return parts.length === 2 && parts[1] > 0 ? parts[0] / parts[1] : 0;
+        }
+        onFitsChanged: if (!fits)
+            recapture.restart()
+        // Back in view at its new size: a fresh frame of it as it now is
+        onStaleChanged: if (!stale)
+            recapture.restart()
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.FastEffects
+            }
+        }
     }
+
+    // NOTE(fork): fresh frames once the window's size stops changing, or the card first appears.
+    // A window that has just been moved or resized - above all one on a workspace out of sight -
+    // takes a moment to draw itself at its new size, and a frame taken before then is blank or
+    // half drawn. One frame at a fixed delay could still land too early, so a few are taken, further
+    // apart each time, and then again every so often while the frame still does not match
+    Timer {
+        id: recapture
+
+        readonly property list<int> delays: [300, 900, 2000, 4000]
+        property int step
+
+        function restart(): void {
+            step = 0;
+            interval = delays[0];
+            start();
+        }
+
+        running: false
+        onTriggered: {
+            if (root.captureSource) {
+                view.captureFrame();
+                snapshot.restart();
+            }
+            if (step < delays.length - 1) {
+                interval = delays[++step];
+                start();
+            } else if (!view.fits) {
+                start();
+            }
+        }
+    }
+
+    // Keeps the picture just captured as the window's last good one, if it is of the window as it is
+    Timer {
+        id: snapshot
+
+        interval: 250
+        onTriggered: {
+            const address = root.client?.address ?? "";
+            if (address && view.ready && view.fits && !view.stale)
+                view.grabToImage(result => Hypr.storeSnapshot(address, result));
+        }
+    }
+
+    Component.onCompleted: recapture.restart()
+
+    onWidthChanged: if (root.settled)
+        recapture.restart()
+    onHeightChanged: if (root.settled)
+        recapture.restart()
 
     // The app's own icon over the middle of its window, so a glance at a tile says which
     // app is where. It also stands in for a window whose capture is not available.
@@ -211,6 +332,50 @@ ClippingRectangle {
             text: Icons.getAppCategoryIcon(root.ipc?.class, "window")
             color: Colours.palette.m3onSurface
             fontStyle: Tokens.font.icon.size(root.iconSize * 0.8).build()
+        }
+    }
+
+    // Where the dragged window would go: the half of this one on that side, as Hyprland splits it
+    StyledRect {
+        visible: opacity > 0
+        opacity: root.insertSide !== "" ? 1 : 0
+        x: root.insertSide === "r" ? root.width / 2 : 0
+        y: root.insertSide === "d" ? root.height / 2 : 0
+        width: root.insertSide === "l" || root.insertSide === "r" ? root.width / 2 : root.width
+        height: root.insertSide === "u" || root.insertSide === "d" ? root.height / 2 : root.height
+        radius: root.radius
+        color: Qt.alpha(Colours.palette.m3primary, 0.35)
+        border.width: 2
+        border.color: Colours.palette.m3primary
+
+        Behavior on opacity {
+            Anim {
+                type: Anim.FastEffects
+            }
+        }
+
+        Behavior on x {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on y {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on width {
+            Anim {
+                type: Anim.FastSpatial
+            }
+        }
+
+        Behavior on height {
+            Anim {
+                type: Anim.FastSpatial
+            }
         }
     }
 

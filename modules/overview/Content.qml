@@ -115,8 +115,20 @@ Item {
     // The tile for dropWsId, so a drop onto an occupied workspace can ask it which existing
     // window the pointer is nearest, to split in on that side the way a native click-drag would
     property var dropTile: null
-    // The window under the pointer in the workspace it came from: dropping there trades places
+    // The window under the pointer that a Shift-drop would trade places with
     property var swapClient: null
+    // NOTE(fork): which side of which window a tiled window let go here would be put beside, the
+    // way a Super-drag does in Hyprland ({ client, dir }, or null)
+    property var insertTarget: null
+    // Shift held during a window drag trades places with the window under the pointer instead
+    property bool shiftHeld
+    // Where in the card it was grabbed, from its top left corner
+    property point grabOffset
+    // NOTE(fork): a tiled window picked up is taken out of its workspace for the length of the drag,
+    // so the windows left behind close up around the gap in the previews, the way they do when a
+    // Super-drag lifts it. Here is where it came from and what it sat beside, to put it back as it
+    // was if it is let go nowhere in particular: { address, wsId, beside, dir }
+    property var stashed: null
     // Which side of the panel the pointer is out past while dragging, so the page can be turned
     readonly property int dragEdge: !root.dragging || root.pageCount < 2 ? 0 : root.dragPoint.x < panel.x ? -1 : root.dragPoint.x > panel.x + panel.width ? 1 : 0
 
@@ -171,6 +183,93 @@ Item {
         root.close();
     }
 
+    // Takes a tiled window out of its workspace, noting the window it shares the longest edge with
+    // and which side of it it is on, so it can go back into the same place
+    function liftWindow(client: var, wsId: int): void {
+        const me = client?.lastIpcObject;
+        if (!me?.at || !me?.size)
+            return;
+        const mine = [me.at[0], me.at[1], me.at[0] + me.size[0], me.at[1] + me.size[1]];
+        let best = null;
+        for (const t of Hypr.toplevels.values) {
+            const o = t.lastIpcObject;
+            if (t === client || t.workspace?.id !== wsId || o?.floating || !o?.at || !o?.size)
+                continue;
+            const r = [o.at[0], o.at[1], o.at[0] + o.size[0], o.at[1] + o.size[1]];
+            const near = (a, b) => Math.abs(a - b) < 40;
+            const overlapX = Math.min(mine[2], r[2]) - Math.max(mine[0], r[0]);
+            const overlapY = Math.min(mine[3], r[3]) - Math.max(mine[1], r[1]);
+            // Which side of that window this one sits on
+            let dir = "";
+            let overlap = 0;
+            if (near(mine[2], r[0]) && overlapY > 0) {
+                dir = "l";
+                overlap = overlapY;
+            } else if (near(mine[0], r[2]) && overlapY > 0) {
+                dir = "r";
+                overlap = overlapY;
+            } else if (near(mine[3], r[1]) && overlapX > 0) {
+                dir = "u";
+                overlap = overlapX;
+            } else if (near(mine[1], r[3]) && overlapX > 0) {
+                dir = "d";
+                overlap = overlapX;
+            }
+            if (dir && (!best || overlap > best.overlap))
+                best = {
+                    beside: t.address,
+                    dir,
+                    overlap
+                };
+        }
+        root.stashed = {
+            address: client.address,
+            wsId,
+            beside: best?.beside ?? "",
+            dir: best?.dir ?? ""
+        };
+        Hypr.stashWindow(client.address);
+        root.refreshSoon();
+    }
+
+    // NOTE(fork): the other window of a workspace that holds just two tiled windows side by side (or
+    // one above the other), when a drop beside `beside` on side `dir` goes in between the two of
+    // them; null otherwise. Two in a row made three is what gets evened out (see Hypr.moveWindowBetween)
+    function pairPartner(wsId: int, beside: var, dir: string): var {
+        const tiled = Hypr.toplevels.values.filter(t => t.workspace?.id === wsId && t !== root.dragClient && !t.lastIpcObject?.floating && t.lastIpcObject?.at && t.lastIpcObject?.size);
+        if (tiled.length !== 2 || !beside || !tiled.includes(beside))
+            return null;
+        const other = tiled.find(t => t !== beside);
+        const a = beside.lastIpcObject;
+        const b = other.lastIpcObject;
+        const near = (p, q) => Math.abs(p - q) < 40;
+        const sameRow = near(a.at[1], b.at[1]) && near(a.size[1], b.size[1]);
+        const sameColumn = near(a.at[0], b.at[0]) && near(a.size[0], b.size[0]);
+        // The side of `beside` the window goes on has to face the other one
+        if (dir === "l" && sameRow && b.at[0] < a.at[0])
+            return other;
+        if (dir === "r" && sameRow && b.at[0] > a.at[0])
+            return other;
+        if (dir === "u" && sameColumn && b.at[1] < a.at[1])
+            return other;
+        if (dir === "d" && sameColumn && b.at[1] > a.at[1])
+            return other;
+        return null;
+    }
+
+    // Puts a lifted window back where it came from
+    function returnWindow(): void {
+        const st = root.stashed;
+        root.stashed = null;
+        if (!st)
+            return;
+        if (st.dir && st.beside)
+            Hypr.moveWindowToWorkspaceSplit(st.address, st.wsId, st.dir, st.beside);
+        else
+            Hypr.moveWindowToWorkspace(st.address, st.wsId);
+        root.refreshSoon();
+    }
+
     function beginDrag(sceneX: real, sceneY: real): void {
         const p = root.pending;
         if (!p)
@@ -191,16 +290,22 @@ Item {
         root.ghostLabel = p.label ?? "";
         root.ghostIcon = p.icon ?? "";
         root.ghostClass = p.windowClass ?? "";
+        root.grabOffset = Qt.point(p.grabX ?? 0, p.grabY ?? 0);
         if (root.ghostIsWorkspace)
             root.dragWs = p.wsId;
         else
             root.dragClient = p.client;
+        if (!root.ghostIsWorkspace && !p.client?.lastIpcObject?.floating)
+            root.liftWindow(p.client, p.wsId);
         root.updateDrag(sceneX, sceneY);
         emergeAnim.restart();
         waveAnim.restart();
     }
 
+    property point lastScene
+
     function updateDrag(sceneX: real, sceneY: real): void {
+        root.lastScene = Qt.point(sceneX, sceneY);
         if (!root.dragging)
             return;
 
@@ -209,16 +314,25 @@ Item {
         let target = -1;
         let targetTile = null;
         let swap = null;
+        let insert = null;
         for (let i = 0; i < tiles.count; ++i) {
             const tile = tiles.itemAt(i);
             if (tile && tile.contains(tile.mapFromItem(root, root.dragPoint.x, root.dragPoint.y))) {
                 target = tile.wsId;
                 targetTile = tile;
-                // Over another window of its own workspace, a drop rearranges rather than moves
-                if (!root.ghostIsWorkspace && target === root.pending?.wsId) {
+                // NOTE(fork): as a Super-drag in Hyprland does it. Over another window, a tiled
+                // window is put beside it on the side the pointer is nearest, and with Shift held
+                // trades places with it instead. A floating one goes wherever it is let go, so
+                // there is nothing to work out for it here
+                if (!root.ghostIsWorkspace && !root.dragClient?.lastIpcObject?.floating) {
                     const under = tile.windowAt(root, root.dragPoint.x, root.dragPoint.y);
-                    if (under && under !== root.dragClient)
-                        swap = under;
+                    if (root.shiftHeld) {
+                        if (under && under !== root.dragClient)
+                            swap = under;
+                    } else {
+                        // Over a window, or in the gap between two
+                        insert = tile.splitTargetAt(root, root.dragPoint.x, root.dragPoint.y);
+                    }
                 }
                 break;
             }
@@ -226,6 +340,7 @@ Item {
         root.dropWsId = target;
         root.dropTile = targetTile;
         root.swapClient = swap;
+        root.insertTarget = insert;
     }
 
     // Hyprland says nothing when a layout changes under a swap, so the previews are asked to
@@ -247,9 +362,10 @@ Item {
         }
     }
 
-    // Letting go over a different workspace sends the window there, over another window of its
-    // own trades their places, a whole workspace over another trades their contents, and
-    // anywhere else nothing happens
+    // Letting go of a window works the way a Super-drag does: a floating one lands where it was let
+    // go, a tiled one is put beside the window it was let go over (or into another workspace),
+    // and with Shift held it trades places with that window instead. A whole workspace over
+    // another trades their contents, and anywhere else nothing happens
     function endDrag(): void {
         const p = root.pending;
         if (root.dragging && p) {
@@ -259,15 +375,69 @@ Item {
                     root.refreshSoon();
                 }
             } else if (root.swapClient !== null) {
+                // Back in its own place first, so the swap has somewhere to send the other one
+                root.returnWindow();
                 Hypr.swapWindows(root.dragClient.address, root.swapClient.address);
                 root.refreshSoon();
+            } else if (root.dragClient?.lastIpcObject?.floating && root.dropTile && root.dropWsId > 0) {
+                // NOTE(fork): a floating window lands where it was let go, in its own workspace or
+                // another, the way a Super-drag puts it down: the preview's top left corner,
+                // turned into the screen's coordinates and kept on screen
+                const ipc = root.dragClient.lastIpcObject;
+                const corner = root.dropTile.layoutPoint(root, root.dragPoint.x - root.grabOffset.x, root.dragPoint.y - root.grabOffset.y);
+                const area = root.dropTile.usable;
+                let x = corner.x;
+                let y = corner.y;
+                if (area) {
+                    x = Math.max(area.x, Math.min(x, area.x + area.width - ipc.size[0]));
+                    y = Math.max(area.y, Math.min(y, area.y + area.height - ipc.size[1]));
+                }
+                if (root.dropWsId !== p.wsId)
+                    Hypr.moveWindowToWorkspace(root.dragClient.address, root.dropWsId);
+                Hypr.moveWindowTo(root.dragClient.address, Math.round(x), Math.round(y));
+                root.refreshSoon();
+            } else if (root.insertTarget?.edge && root.dropWsId > 0) {
+                // Down a whole side of the workspace, the windows already there kept as they are
+                root.stashed = null;
+                const windows = Hypr.toplevels.values.filter(t => t.workspace?.id === root.dropWsId && t !== root.dragClient && !t.lastIpcObject?.floating && t.lastIpcObject?.at && t.lastIpcObject?.size).map(t => ({
+                            address: t.address,
+                            x: t.lastIpcObject.at[0],
+                            y: t.lastIpcObject.at[1],
+                            w: t.lastIpcObject.size[0],
+                            h: t.lastIpcObject.size[1]
+                        }));
+                Hypr.moveWindowToEdge(root.dragClient.address, root.dropWsId, root.insertTarget.dir, windows);
+                root.refreshSoon();
+            } else if (root.insertTarget !== null && root.dropWsId > 0) {
+                // A tiled window put beside the one it was let go over, on that side. Within its
+                // own workspace it is taken out first, so it has somewhere to be put back in from
+                root.stashed = null;
+                const outer = root.pairPartner(root.dropWsId, root.insertTarget.client, root.insertTarget.dir);
+                if (outer) {
+                    // splitratio is the first of the two's share, doubled (1 is half each). The pair
+                    // splits between the outer window and the one being split, which the new window
+                    // then shares evenly - so the outer one wants a third: 2/3 when it comes first
+                    // (left or top), 4/3 when it is second
+                    const dir = root.insertTarget.dir;
+                    const across = dir === "l" || dir === "r";
+                    const o = outer.lastIpcObject.size[across ? 0 : 1];
+                    const b = root.insertTarget.client.lastIpcObject.size[across ? 0 : 1];
+                    const share = o / Math.max(1, o + b);
+                    const outerFirst = dir === "l" || dir === "u";
+                    const now = outerFirst ? 2 * share : 2 * (1 - share);
+                    const want = outerFirst ? 2 / 3 : 4 / 3;
+                    Hypr.moveWindowBetween(root.dragClient.address, root.dropWsId, dir, root.insertTarget.client.address, outer.address, want - now);
+                }
+                else
+                    Hypr.moveWindowToWorkspaceSplit(root.dragClient.address, root.dropWsId, root.insertTarget.dir, root.insertTarget.client?.address ?? "");
+                root.refreshSoon();
             } else if (root.dropWsId > 0 && root.dropWsId !== p.wsId) {
-                // An occupied workspace splits the new window in beside whichever existing one
-                // it was dropped nearest to, on the side it was dropped on - an empty one needs
-                // no preselect, there is nothing yet to split against
+                // Onto a workspace but not over any window: an empty one just takes it, an
+                // occupied one splits it in beside the window it was nearest
                 const occupied = (Hypr.workspaces.values.find(w => w.id === root.dropWsId)?.lastIpcObject?.windows ?? 0) > 0;
                 const target = occupied ? root.dropTile?.splitTargetAt(root, root.dragPoint.x, root.dragPoint.y) : null;
                 const dir = target?.dir || (occupied && root.dropTile ? (root.dragPoint.x - root.dropTile.mapToItem(root, 0, 0).x < root.dropTile.width / 2 ? "l" : "r") : "");
+                root.stashed = null;
                 if (dir)
                     Hypr.moveWindowToWorkspaceSplit(root.dragClient.address, root.dropWsId, dir, target?.client?.address ?? "");
                 else
@@ -276,11 +446,15 @@ Item {
             }
         }
 
+        // Let go nowhere that takes it: back where it was
+        root.returnWindow();
+
         root.dragClient = null;
         root.dragWs = -1;
         root.dropWsId = -1;
         root.dropTile = null;
         root.swapClient = null;
+        root.insertTarget = null;
         root.pending = null;
     }
 
@@ -290,13 +464,15 @@ Item {
     // move/split changes how many windows share the layout - either on its own can leave a
     // preview showing a window's old, pre-change size
     Timer {
-        interval: 500
+        // Quicker while a window is carried, so the workspace it left closes up promptly
+        interval: root.dragging ? 150 : 500
         repeat: true
         triggeredOnStart: true
         running: root.screenState.overview
         onTriggered: {
             Hyprland.refreshToplevels();
             Hyprland.refreshWorkspaces();
+            Hypr.noteDrawnSizes();
         }
     }
 
@@ -350,6 +526,7 @@ Item {
 
     Connections {
         function onOverviewChanged(): void {
+            root.returnWindow();
             root.dragClient = null;
             root.dragWs = -1;
             root.dropWsId = -1;
@@ -371,8 +548,22 @@ Item {
 
     Keys.onEscapePressed: root.close()
 
+    // Shift pressed or let go while the pointer is still: the drop it would make changes with it
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Shift) {
+            root.shiftHeld = false;
+            root.updateDrag(root.lastScene.x, root.lastScene.y);
+        }
+    }
+
     Keys.onPressed: event => {
         event.accepted = true;
+
+        if (event.key === Qt.Key_Shift) {
+            root.shiftHeld = true;
+            root.updateDrag(root.lastScene.x, root.lastScene.y);
+            return;
+        }
 
         switch (event.key) {
         case Qt.Key_Left:
@@ -430,7 +621,10 @@ Item {
             else
                 root.endDrag();
         }
-        onCentroidChanged: root.updateDrag(centroid.scenePosition.x, centroid.scenePosition.y)
+        onCentroidChanged: {
+            root.shiftHeld = (centroid.modifiers & Qt.ShiftModifier) !== 0;
+            root.updateDrag(centroid.scenePosition.x, centroid.scenePosition.y);
+        }
     }
 
     // A touchpad does not always close a gesture with an event of its own, so a pause is what
@@ -599,6 +793,7 @@ Item {
                                 draggedClient: root.dragClient
                                 lifted: root.dragWs === modelData
                                 swapClient: root.swapClient
+                                insertTarget: root.dragging && root.dropTile === tile ? root.insertTarget : null
                                 order: index
                                 cardWidth: root.cardWidth
                                 cardHeight: root.cardHeight
@@ -614,7 +809,11 @@ Item {
                                         icon: card.appIcon,
                                         windowClass: card.ipc?.class ?? "",
                                         pressX: at.x,
-                                        pressY: at.y
+                                        pressY: at.y,
+                                        grabX: gx,
+                                        grabY: gy,
+                                        cardW: card.width,
+                                        cardH: card.height
                                     };
                                 }
                                 onTileGrabbed: (gx, gy) => {
@@ -761,6 +960,8 @@ Item {
     StyledRect {
         id: ghost
 
+        // NOTE(fork): a window is carried as its icon too: a preview the size of its card covered
+        // up the very tiles it was being dropped on
         readonly property bool shown: root.dragging
 
         x: root.ghostOrigin.x + (root.dragPoint.x - root.ghostOrigin.x) * root.emerge - width / 2
