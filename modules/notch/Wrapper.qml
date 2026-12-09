@@ -71,14 +71,6 @@ Item {
     // would otherwise bring it straight back and flicker
     property real coverW
     property real coverH
-    onWidthChanged: {
-        if (width > 0 && inBarProg < 0.001)
-            coverW = width;
-    }
-    onHeightChanged: {
-        if (height > 0 && inBarProg < 0.001)
-            coverH = height;
-    }
 
     readonly property bool coveredByFloating: {
         const mon = monitor;
@@ -97,15 +89,6 @@ Item {
             const y = o.at[1] - mon.y;
             return x < right && x + o.size[0] > left && y < bottom && y + o.size[1] > 0;
         });
-    }
-
-    // Hyprland sends nothing while a floating window is dragged or resized, so its position is
-    // only known again on the next window event - polled lightly while it could matter
-    Timer {
-        running: Config.notch.enabled && root.emptyWorkspace && (root.monitor?.activeWorkspace?.toplevels?.values.length ?? 0) > 0
-        interval: 1000
-        repeat: true
-        onTriggered: Hyprland.refreshToplevels()
     }
 
     // The bar's own active-window title sits in the same top-centre spot the notch does, so
@@ -192,20 +175,6 @@ Item {
     // grows the pill then, and easing the width on top of that had the text out ahead of it
     readonly property bool pillHovered: pillHover.hovered
 
-    // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
-    // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
-    // autosensitivity first, which holds the bars at nothing for a good second before they climb
-    // to a visible height, and that is most of the pill's brief time on screen. Holding a ref for
-    // as long as something is playing keeps it warmed up, so a track change shows a visualiser
-    // that is already up to level instead of a blank pill that fills in late.
-    //
-    // The analyser is the most expensive thing the notch does (it runs a transform about 85 times a second for
-    // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
-    // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
-    ServiceRef {
-        service: Config.notch.enabled && root.playing && (!PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery) && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
-    }
-
     // Whether the pill's visualiser is allowed to run: the brief pill after a track change always, the standing
     // one (clock plus music, kept up as long as there is something playing) only on mains power, so a track playing
     // in the background on battery doesn't keep an analyser and a redraw loop going for nobody's benefit
@@ -248,6 +217,15 @@ Item {
     // content into the band
     readonly property real bgY: onVerticalBar ? (-height - 5) * (1 - (1 - offsetScale) * (1 - inBarProg)) : y
 
+    onWidthChanged: {
+        if (width > 0 && inBarProg < 0.001)
+            coverW = width;
+    }
+    onHeightChanged: {
+        if (height > 0 && inBarProg < 0.001)
+            coverH = height;
+    }
+
     visible: offsetScale < 1
     // Plain bindings rather than anchors, so the position can change live
 
@@ -260,15 +238,38 @@ Item {
 
     rotation: onVerticalBar && inBarProg > 0.5 ? (barRef.onLeft ? -90 : 90) : 0
 
-    Behavior on rotation {
-        Anim {}
-    }
-
     implicitWidth: content.implicitWidth
 
     implicitHeight: content.implicitHeight
 
     opacity: 1 - offsetScale
+
+    // Hyprland sends nothing while a floating window is dragged or resized, so its position is
+    // only known again on the next window event - polled lightly while it could matter
+    Timer {
+        running: Config.notch.enabled && root.emptyWorkspace && (root.monitor?.activeWorkspace?.toplevels?.values.length ?? 0) > 0
+        interval: 1000
+        repeat: true
+        onTriggered: Hyprland.refreshToplevels()
+    }
+
+    // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
+    // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
+    // autosensitivity first, which holds the bars at nothing for a good second before they climb
+    // to a visible height, and that is most of the pill's brief time on screen. Holding a ref for
+    // as long as something is playing keeps it warmed up, so a track change shows a visualiser
+    // that is already up to level instead of a blank pill that fills in late.
+    //
+    // The analyser is the most expensive thing the notch does (it runs a transform about 85 times a second for
+    // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
+    // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
+    ServiceRef {
+        service: Config.notch.enabled && root.playing && (!PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery) && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
+    }
+
+    Behavior on rotation {
+        Anim {}
+    }
 
     Behavior on offsetScale {
         Anim {}
