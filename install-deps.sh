@@ -15,7 +15,7 @@
 # and builds what neither has from source; see scripts/fedora-build.sh.
 #
 # Packages come in two kinds. The required ones are not a choice: the plugin
-# links libqalculate, libpipewire, aubio, taglib and cava at build time, the
+# links libqalculate, libpipewire, aubio, taglib, libsensors and cava at build time, the
 # shell will not start without quickshell or its icon font, and nothing builds
 # without cmake. Those are installed, not offered. Everything else belongs to a
 # feature that the shell does without, and those are the groups below.
@@ -63,7 +63,7 @@ fi
 REQ_REPO=(
     git cmake ninja qt6-shadertools python
     qt6-base qt6-declarative qt6-imageformats qt6-multimedia
-    libqalculate libpipewire aubio taglib
+    libqalculate libpipewire aubio taglib lm_sensors
     gettext fish
 )
 
@@ -84,7 +84,7 @@ FEDORA_REQ_REPO=(
     git cmake ninja-build python3 gcc-c++ pkgconf-pkg-config
     qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
     qt6-qtshadertools-devel qt6-qtmultimedia-devel qt6-qtimageformats qt6-qtsvg
-    libqalculate-devel pipewire-devel aubio-devel taglib-devel
+    libqalculate-devel pipewire-devel aubio-devel taglib-devel lm_sensors-devel
     gettext fish curl fontconfig
 )
 
