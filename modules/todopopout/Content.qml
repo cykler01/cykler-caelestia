@@ -29,6 +29,10 @@ Item {
     property string editingId: ""
     // The task whose deadline/reminder editor is open, or "" for none
     property string schedulingId: ""
+    // NOTE(fork): the task whose description and subtasks are open for editing, if any
+    property string detailsId: ""
+    // NOTE(fork): the task whose action strip (schedule, details, delete) is open
+    property string actionsId: ""
     // NOTE(fork): rows only glide and grow for something done to the list itself: a task added,
     // ticked, removed, renamed or scheduled. A row changing size because the list did (the sidebar
     // opening at a new width rewraps a long task) is placed at once. Animated, the row's background
@@ -500,6 +504,9 @@ Item {
                             id: row
 
                             property var modelData: rowBg.modelData
+                            // The action strip shows for the task whose ⋯ was pressed, and stays while
+                            // one of its editors is open
+                            readonly property bool actionsOpen: root.actionsId === modelData.id || root.schedulingId === modelData.id || root.detailsId === modelData.id
 
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -548,8 +555,21 @@ Item {
                             }
 
                             ColumnLayout {
+                                // Top-aligned, with the first line centred on the checkbox, so a
+                                // one-line task sits level with its circle instead of below it
                                 Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: Math.max(0, (doneBtn.implicitHeight - titleMetrics.height) / 2)
+                                // The same below, so a task that wraps has as much room under its
+                                // last line as over its first
+                                Layout.bottomMargin: Layout.topMargin
                                 spacing: Tokens.spacing.extraSmall / 2
+
+                                FontMetrics {
+                                    id: titleMetrics
+
+                                    font: Tokens.font.body.medium
+                                }
 
                                 Loader {
                                     Layout.fillWidth: true
@@ -612,6 +632,7 @@ Item {
                                     TapHandler {
                                         onTapped: {
                                             root.schedulingId = "";
+                                            root.detailsId = "";
                                             root.editingId = row.modelData.id;
                                         }
                                     }
@@ -660,33 +681,340 @@ Item {
                                         }
                                     }
                                 }
-                            }
 
-                            ColumnLayout {
-                                spacing: 0
-
-                                IconButton {
-                                    icon: "schedule"
-                                    type: IconButton.Text
-                                    isRound: true
-                                    font: Tokens.font.icon.small
-                                    onClicked: root.schedulingId = root.schedulingId === row.modelData.id ? "" : row.modelData.id
+                                // NOTE(fork): the task's description, a few lines of it at most here;
+                                // the details editor has the whole thing
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    visible: (row.modelData.notes ?? "") !== "" && root.detailsId !== row.modelData.id
+                                    text: row.modelData.notes ?? ""
+                                    wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                    color: Colours.palette.m3onSurfaceVariant
+                                    font: Tokens.font.body.small
                                 }
 
-                                IconButton {
-                                    icon: "delete"
-                                    type: IconButton.Text
-                                    isRound: true
-                                    font: Tokens.font.icon.small
-                                    inactiveOnColour: Colours.palette.m3error
-                                    onClicked: Todo.removeTask(row.modelData.id)
+                                // Subtasks, ticked off right here without opening anything
+                                Repeater {
+                                    model: root.detailsId === row.modelData.id ? [] : row.modelData.subtasks ?? []
+
+                                    RowLayout {
+                                        id: subRow
+
+                                        required property var modelData
+
+                                        Layout.fillWidth: true
+                                        spacing: Tokens.spacing.extraSmall
+
+                                        IconButton {
+                                            icon: subRow.modelData.done ? "check_box" : "check_box_outline_blank"
+                                            type: IconButton.Text
+                                            isRound: true
+                                            padding: Tokens.padding.extraSmall
+                                            font: Tokens.font.icon.small
+                                            inactiveOnColour: subRow.modelData.done ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                            onClicked: Todo.toggleSubtask(row.modelData.id, subRow.modelData.id)
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: subRow.modelData.text
+                                            wrapMode: Text.Wrap
+                                            textFormat: Text.PlainText
+                                            color: subRow.modelData.done || row.modelData.done ? Colours.palette.m3outline : Colours.palette.m3onSurface
+                                            font: Qt.font({
+                                                family: Tokens.font.body.small.family,
+                                                pointSize: Tokens.font.body.small.pointSize,
+                                                weight: Tokens.font.body.small.weight,
+                                                strikeout: subRow.modelData.done
+                                            })
+                                        }
+                                    }
+                                }
+                            }
+
+                            // NOTE(fork): one small button opens the task's actions underneath. They
+                            // were a column of three buttons down every row, which made each row three
+                            // buttons tall and took width from the text
+                            IconButton {
+                                id: moreBtn
+
+                                // Level with the circle and the title's first line: it is smaller
+                                // than the circle, and pinned to the top it sat above both
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: Math.max(0, (doneBtn.implicitHeight - moreBtn.implicitHeight) / 2)
+                                icon: "more_horiz"
+                                type: IconButton.Text
+                                isRound: true
+                                font: Tokens.font.icon.small
+                                inactiveOnColour: row.actionsOpen ? Colours.palette.m3primary : Colours.palette.m3outline
+                                onClicked: {
+                                    if (row.actionsOpen) {
+                                        root.actionsId = "";
+                                        root.schedulingId = "";
+                                        root.detailsId = "";
+                                    } else {
+                                        root.actionsId = row.modelData.id;
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Tokens.spacing.small
+                            Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
+                            visible: row.actionsOpen
+                            spacing: Tokens.spacing.small
+
+                            IconTextButton {
+                                icon: "schedule"
+                                text: Tr.tr("Schedule")
+                                type: root.schedulingId === row.modelData.id ? TextButton.Filled : TextButton.Tonal
+                                onClicked: {
+                                    root.detailsId = "";
+                                    root.schedulingId = root.schedulingId === row.modelData.id ? "" : row.modelData.id;
+                                }
+                            }
+
+                            IconTextButton {
+                                icon: "edit_note"
+                                text: Tr.tr("Details")
+                                type: root.detailsId === row.modelData.id ? TextButton.Filled : TextButton.Tonal
+                                onClicked: {
+                                    root.schedulingId = "";
+                                    root.detailsId = root.detailsId === row.modelData.id ? "" : row.modelData.id;
+                                }
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            IconButton {
+                                icon: "delete"
+                                type: IconButton.Text
+                                isRound: true
+                                font: Tokens.font.icon.small
+                                inactiveOnColour: Colours.palette.m3error
+                                onClicked: Todo.removeTask(row.modelData.id)
+                            }
+                        }
+
+                        // NOTE(fork): the description and the subtask checklist, laid out under the title
+                        // (lined up with it rather than the checkbox) as a plain multi-line note and a
+                        // checklist, instead of a stack of outlined fields
+                        Loader {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Tokens.spacing.small
+                            Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
+                            active: root.detailsId === row.modelData.id
+                            visible: active
+                            opacity: active ? 1 : 0
+
+                            sourceComponent: ColumnLayout {
+                                id: details
+
+                                function commitNotes(): void {
+                                    const text = notesEdit.text.trim();
+                                    if (text !== (row.modelData.notes ?? ""))
+                                        Todo.editTask(row.modelData.id, {
+                                            notes: text
+                                        });
+                                }
+
+                                spacing: Tokens.spacing.small
+
+                                StyledText {
+                                    text: Tr.tr("Description")
+                                    color: Colours.palette.m3primary
+                                    font: Tokens.font.label.medium
+                                }
+
+                                StyledRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: Math.max(notesEdit.implicitHeight, 56) + Tokens.padding.medium * 2
+                                    radius: Tokens.rounding.medium
+                                    color: Colours.palette.m3surfaceContainerHighest
+                                    border.width: notesEdit.activeFocus ? 1 : 0
+                                    border.color: Colours.palette.m3primary
+
+                                    TextEdit {
+                                        id: notesEdit
+
+                                        anchors.fill: parent
+                                        anchors.margins: Tokens.padding.medium
+                                        text: row.modelData.notes ?? ""
+                                        wrapMode: TextEdit.Wrap
+                                        selectByMouse: true
+                                        color: Colours.palette.m3onSurface
+                                        selectionColor: Qt.alpha(Colours.palette.m3primary, 0.4)
+                                        selectedTextColor: Colours.palette.m3onSurface
+                                        font: Tokens.font.body.small
+
+                                        Component.onCompleted: {
+                                            forceActiveFocus();
+                                            cursorPosition = length;
+                                        }
+                                        onActiveFocusChanged: {
+                                            if (!activeFocus)
+                                                details.commitNotes();
+                                        }
+                                        Keys.onEscapePressed: root.detailsId = ""
+
+                                        StyledText {
+                                            visible: notesEdit.text === "" && !notesEdit.preeditText
+                                            text: Tr.tr("Add some detail…")
+                                            color: Colours.palette.m3outline
+                                            font: notesEdit.font
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: Tokens.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: Tr.tr("Subtasks")
+                                        color: Colours.palette.m3primary
+                                        font: Tokens.font.label.medium
+                                    }
+
+                                    StyledText {
+                                        readonly property var subs: row.modelData.subtasks ?? []
+
+                                        visible: subs.length > 0
+                                        text: `${subs.filter(s => s.done).length}/${subs.length}`
+                                        color: Colours.palette.m3outline
+                                        font: Tokens.font.label.small
+                                    }
+                                }
+
+                                Repeater {
+                                    model: row.modelData.subtasks ?? []
+
+                                    RowLayout {
+                                        id: subEditRow
+
+                                        required property var modelData
+
+                                        Layout.fillWidth: true
+                                        spacing: Tokens.spacing.extraSmall
+
+                                        IconButton {
+                                            icon: subEditRow.modelData.done ? "check_box" : "check_box_outline_blank"
+                                            type: IconButton.Text
+                                            isRound: true
+                                            font: Tokens.font.icon.small
+                                            inactiveOnColour: subEditRow.modelData.done ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                            onClicked: Todo.toggleSubtask(row.modelData.id, subEditRow.modelData.id)
+                                        }
+
+                                        TextInput {
+                                            Layout.fillWidth: true
+                                            text: subEditRow.modelData.text
+                                            selectByMouse: true
+                                            clip: true
+                                            color: subEditRow.modelData.done ? Colours.palette.m3outline : Colours.palette.m3onSurface
+                                            selectionColor: Qt.alpha(Colours.palette.m3primary, 0.4)
+                                            font: Tokens.font.body.small
+
+                                            onEditingFinished: {
+                                                if (text.trim() && text.trim() !== subEditRow.modelData.text)
+                                                    Todo.editSubtask(row.modelData.id, subEditRow.modelData.id, {
+                                                        text: text.trim()
+                                                    });
+                                            }
+                                        }
+
+                                        IconButton {
+                                            icon: "close"
+                                            type: IconButton.Text
+                                            isRound: true
+                                            font: Tokens.font.icon.small
+                                            inactiveOnColour: Colours.palette.m3outline
+                                            onClicked: Todo.removeSubtask(row.modelData.id, subEditRow.modelData.id)
+                                        }
+                                    }
+                                }
+
+                                // Adding one: a quiet line in the same style, staying open for the next
+                                StyledRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: addSubRow.implicitHeight + Tokens.padding.small * 2
+                                    radius: Tokens.rounding.full
+                                    color: Colours.palette.m3surfaceContainerHighest
+
+                                    RowLayout {
+                                        id: addSubRow
+
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.leftMargin: Tokens.padding.medium
+                                        anchors.rightMargin: Tokens.padding.medium
+                                        spacing: Tokens.spacing.small
+
+                                        MaterialIcon {
+                                            text: "add"
+                                            color: Colours.palette.m3onSurfaceVariant
+                                            fontStyle: Tokens.font.icon.small
+                                        }
+
+                                        TextInput {
+                                            id: addSub
+
+                                            Layout.fillWidth: true
+                                            selectByMouse: true
+                                            clip: true
+                                            color: Colours.palette.m3onSurface
+                                            selectionColor: Qt.alpha(Colours.palette.m3primary, 0.4)
+                                            font: Tokens.font.body.small
+
+                                            onAccepted: {
+                                                if (text.trim()) {
+                                                    Todo.addSubtask(row.modelData.id, text);
+                                                    text = "";
+                                                }
+                                            }
+
+                                            StyledText {
+                                                visible: addSub.text === "" && !addSub.preeditText
+                                                text: Tr.tr("Add a subtask")
+                                                color: Colours.palette.m3outline
+                                                font: addSub.font
+                                            }
+                                        }
+                                    }
+                                }
+
+                                TextButton {
+                                    Layout.alignment: Qt.AlignRight
+                                    type: TextButton.Text
+                                    text: Tr.tr("Done")
+                                    onClicked: {
+                                        details.commitNotes();
+                                        root.detailsId = "";
+                                        root.actionsId = "";
+                                    }
+                                }
+                            }
+
+                            Behavior on opacity {
+                                Anim {
+                                    type: Anim.FastEffects
                                 }
                             }
                         }
 
                         Loader {
                             Layout.fillWidth: true
-                            Layout.leftMargin: Tokens.padding.large
+                            Layout.topMargin: Tokens.spacing.small
+                            Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
                             active: root.schedulingId === row.modelData.id
                             visible: active
                             opacity: active ? 1 : 0

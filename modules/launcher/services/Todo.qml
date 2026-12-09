@@ -26,7 +26,8 @@ Singleton {
     // { id, text, listId, done, doneAt, deadline, reminders }. doneAt is the epoch time the task
     // was checked off, or 0 while it is not done; the optional auto-clear uses it. deadline is an
     // ISO date-time string, or "" when not set. reminders is a list of { at, reminded }, each an
-    // independent alarm; there can be any number of them, including none.
+    // independent alarm; there can be any number of them, including none. notes is a free-text
+    // description, "" when there is none. subtasks is a checklist of { id, text, done } under it.
     property var tasks: []
     // The list that was last on show, kept with the lists themselves so that closing the sidebar,
     // switching tabs or restarting the shell all come back to the one being worked on rather than
@@ -119,7 +120,9 @@ Singleton {
                 done: false,
                 doneAt: 0,
                 deadline: "",
-                reminders: []
+                reminders: [],
+                notes: "",
+                subtasks: []
             }];
         root.save();
         return id;
@@ -139,6 +142,52 @@ Singleton {
 
         if (changed)
             root.save();
+    }
+
+    // ---- Subtasks: a checklist under a task. Ticking them off doesn't tick the task off; that
+    // stays the user's call, since the last step is often one the checklist doesn't name ----
+
+    function addSubtask(id: string, text: string): void {
+        const task = root.tasks.find(t => t.id === id);
+        const trimmed = text.trim();
+        if (!task || !trimmed)
+            return;
+
+        root.editTask(id, {
+            subtasks: [...task.subtasks, {
+                    id: root.uid(),
+                    text: trimmed,
+                    done: false
+                }]
+        });
+    }
+
+    function editSubtask(id: string, subId: string, fields: var): void {
+        const task = root.tasks.find(t => t.id === id);
+        if (!task)
+            return;
+
+        root.editTask(id, {
+            subtasks: task.subtasks.map(s => s.id === subId ? Object.assign({}, s, fields) : s)
+        });
+    }
+
+    function toggleSubtask(id: string, subId: string): void {
+        const sub = root.tasks.find(t => t.id === id)?.subtasks.find(s => s.id === subId);
+        if (sub)
+            root.editSubtask(id, subId, {
+                done: !sub.done
+            });
+    }
+
+    function removeSubtask(id: string, subId: string): void {
+        const task = root.tasks.find(t => t.id === id);
+        if (!task)
+            return;
+
+        root.editTask(id, {
+            subtasks: task.subtasks.filter(s => s.id !== subId)
+        });
     }
 
     // Adds a reminder for this exact moment (an ISO string); a task can have any number
@@ -257,7 +306,13 @@ Singleton {
             done,
             doneAt: typeof t.doneAt === "number" && t.doneAt > 0 ? t.doneAt : (done ? Date.now() : 0),
             deadline: typeof t.deadline === "string" ? t.deadline : "",
-            reminders
+            reminders,
+            notes: typeof t.notes === "string" ? t.notes : "",
+            subtasks: Array.isArray(t.subtasks) ? t.subtasks.filter(s => s && typeof s.text === "string" && s.text.length > 0).map(s => ({
+                        id: typeof s.id === "string" && s.id ? s.id : root.uid(),
+                        text: s.text,
+                        done: !!s.done
+                    })) : []
         };
     }
 
