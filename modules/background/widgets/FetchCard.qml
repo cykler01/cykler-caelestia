@@ -17,8 +17,7 @@ WidgetCard {
     id: fetch
 
     // Installed package count, counted once per session in services/WidgetData.qml so a card that comes
-    // back after the desktop was hidden doesn't wait for pacman again. -1 until it has an answer; pacman is
-    // the only package manager this shell supports, so there is nothing to probe for
+    // back after the desktop was hidden doesn't wait for the package manager again. -1 until it has an answer
     readonly property int packageCount: WidgetData.packageCount
 
     readonly property bool compact: fetch.variant === "compact"
@@ -44,7 +43,7 @@ WidgetCard {
             },
             {
                 label: Tr.tr("Packages"),
-                value: fetch.packageCount > 0 ? Tr.tr("%1 (pacman)").arg(fetch.packageCount) : ""
+                value: fetch.packageCount > 0 ? (WidgetData.packageManager ? Tr.tr("%1 (%2)").arg(fetch.packageCount).arg(WidgetData.packageManager) : String(fetch.packageCount)) : ""
             },
             {
                 label: Tr.tr("Shell"),

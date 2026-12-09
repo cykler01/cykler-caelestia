@@ -811,8 +811,8 @@ msgstr "Paket"
 
 #: modules/background/widgets/FetchCard.qml
 #, qt-format
-msgid "%1 (pacman)"
-msgstr "%1 (pacman)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
 
 #: modules/background/widgets/FetchCard.qml modules/nexus/pages/LayoutPage.qml modules/nexus/pages/UpdatesPage.qml modules/nexus/SettingsIndex.qml
 msgid "Shell"

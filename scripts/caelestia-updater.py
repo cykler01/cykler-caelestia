@@ -24,6 +24,16 @@ def run(cmd, cwd=None):
     return subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
 
 
+def backend():
+    # pacman on Arch and its derivatives, dnf on Fedora. pacman first: an Arch
+    # box with dnf installed for some reason is still an Arch box
+    if shutil.which("pacman"):
+        return "pacman"
+    if shutil.which("dnf"):
+        return "dnf"
+    return None
+
+
 def aur_helper():
     for helper in ("paru", "yay"):
         if shutil.which(helper):
@@ -115,7 +125,31 @@ def is_caelestia_pkg(pkg_name: str):
     return "caelestia" in pkg_name and not is_shell_pkg(pkg_name)
 
 
+def list_pending_dnf():
+    # exit 100 means updates are pending, 0 means none, anything else failed.
+    # Lines are "name.arch  version  repo"; the arch is dropped so the names can
+    # go back to dnf as they are, and the rest is turned into "name version" to
+    # match what checkupdates prints closely enough for the page
+    res = run(["dnf", "check-update", "-q", "--refresh"])
+    if res.returncode not in (0, 100):
+        return [], False, res.stderr.strip() or f"dnf check-update failed ({res.returncode})"
+    out = []
+    for line in res.stdout.splitlines():
+        cols = line.split()
+        if len(cols) != 3 or line.startswith(" "):
+            continue
+        if line.lower().startswith("obsoleting"):
+            break
+        name = cols[0].rsplit(".", 1)[0]
+        if is_shell_pkg(name.lower()):
+            continue
+        out.append(f"{name} {cols[1]}")
+    return out, True, ""
+
+
 def list_pending_updates():
+    if backend() == "dnf":
+        return list_pending_dnf()
     if not shutil.which("checkupdates"):
         return [], False, "pacman-contrib (checkupdates) is required to check repo updates safely"
 
@@ -174,6 +208,7 @@ def cmd_status():
     sys_pkgs, hypr_pkgs, caelestia_pkgs = classify_updates(all_pkgs)
 
     payload = {
+        "backend": backend() or "",
         "can_check": can_check,
         "check_error": check_error,
         "cachyos": {"count": len(sys_pkgs), "items": sys_pkgs[:15]},
@@ -221,6 +256,10 @@ def stream_cmd(cmd, cwd=None):
 
 
 def pkg_install_cmd(pkgs: list[str] | None = None):
+    if backend() == "dnf":
+        if pkgs is None:
+            return ["pkexec", "dnf", "upgrade", "-y", "--exclude=caelestia-shell*"]
+        return ["pkexec", "dnf", "upgrade", "-y", *pkgs]
     helper = aur_helper()
     ignore_flags = ["--ignore", "caelestia-shell,caelestia-shell-git"]
     if helper:
@@ -264,6 +303,13 @@ def cmd_update(target: str, repo: Path | None):
             pkgs = [p.split()[0] for p in caelestia_pkgs if p]
             if pkgs:
                 stream_cmd(pkg_install_cmd(pkgs))
+            elif backend() == "dnf":
+                # not packaged on Fedora: install-deps.sh put it in a venv,
+                # and the same helper reinstalls it there
+                build = repo / "scripts/fedora-build.sh" if repo else None
+                if not build or not build.exists():
+                    raise RuntimeError("caelestia-cli is built from source on Fedora; rerun install-deps.sh from your checkout")
+                stream_cmd(["pkexec", "bash", "-c", 'source "$1" && caelestia_fedora_build_cli', "fedora-build", str(build)])
             else:
                 helper = aur_helper()
                 if not helper:

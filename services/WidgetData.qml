@@ -488,8 +488,10 @@ Singleton {
 
     // --- Package count ---
     // -1 until counted. The count only changes when something is installed, so one answer per session is
-    // enough and the fetch card doesn't pay for pacman again every time it is rebuilt
+    // enough and the fetch card doesn't pay for the package manager again every time it is rebuilt
     property int packageCount: -1
+    // whose count it is, for the label: pacman on Arch, rpm on Fedora
+    property string packageManager: ""
 
     function ensurePackages(): void {
         if (root.packageCount >= 0 || packages.running)
@@ -502,10 +504,14 @@ Singleton {
         id: packages
 
         running: false
-        command: ["sh", "-c", "pacman -Qq 2>/dev/null | wc -l"]
+        command: ["sh", "-c", "if command -v pacman >/dev/null 2>&1; then echo \"$(pacman -Qq 2>/dev/null | wc -l) pacman\"; elif command -v rpm >/dev/null 2>&1; then echo \"$(rpm -qa 2>/dev/null | wc -l) rpm\"; else echo 0; fi"]
 
         stdout: StdioCollector {
-            onStreamFinished: root.packageCount = parseInt(text) || 0
+            onStreamFinished: {
+                const parts = text.trim().split(" ");
+                root.packageManager = parts[1] || "";
+                root.packageCount = parseInt(parts[0]) || 0;
+            }
         }
     }
 

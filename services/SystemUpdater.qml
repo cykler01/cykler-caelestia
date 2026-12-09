@@ -19,6 +19,9 @@ Singleton {
     property string warningText
     property bool checked
     property bool canCheck: true
+    // pacman or dnf, from the last status check; empty until then
+    property string backend
+    readonly property bool fedora: backend === "dnf"
 
     property int cachyCount
     property var cachyItems: []
@@ -90,6 +93,7 @@ Singleton {
             }
             try {
                 const data = JSON.parse(statusProc.buf);
+                root.backend = data.backend ?? "";
                 root.canCheck = data.can_check ?? true;
                 root.cachyCount = data.cachyos?.count ?? 0;
                 root.cachyItems = data.cachyos?.items ?? [];
