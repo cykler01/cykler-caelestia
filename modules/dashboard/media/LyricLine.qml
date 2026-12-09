@@ -46,11 +46,9 @@ Item {
     property real outlineWidth: 0
     // NOTE(fork): how strongly the lines that aren't being sung show, so the one that is stands out
     property real restOpacity: 0.55
-
     readonly property var words: root.line?.words ?? []
     readonly property var background: root.line?.background ?? []
     readonly property string plain: root.line?.text ?? ""
-
     // Whether the voice is somewhere inside the lead's words, or the backing's
     readonly property bool leadSinging: root.words.length > 0 && Lyrics.wordProgress(root.lineIndex, 0, root.time) > 0 && Lyrics.wordProgress(root.lineIndex, root.words.length - 1, root.time) < 1
     readonly property bool backingSinging: root.background.length > 0 && Lyrics.backgroundProgress(root.lineIndex, 0, root.time) > 0 && Lyrics.backgroundProgress(root.lineIndex, root.background.length - 1, root.time) < 1
@@ -58,7 +56,6 @@ Item {
     readonly property bool active: root.current || root.leadSinging || root.backingSinging
     // NOTE(fork): a pause between lines, drawn as three dots rather than words
     readonly property bool interlude: root.line?.interlude ?? false
-
     // NOTE(fork): drawn away from its place and eased back, for the staggered scroll (LyricGlide.qml)
     property real glideY: 0
 
@@ -74,8 +71,22 @@ Item {
     }
 
     implicitHeight: stack.implicitHeight
+
     transform: Translate {
         y: root.glideY
+    }
+
+    // NOTE(fork): the halo that used to sit round the whole line is gone: it blurred the words not
+    // sung yet into a grey haze. The word being sung glows on its own now (LyricSyllable.qml), and
+    // a line with no word timings, which has no word to glow, keeps it
+    layer.enabled: root.glow > 0 && root.words.length === 0
+
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: root.lit
+        shadowBlur: 0.6
+        shadowOpacity: 0.5 * root.glow
+        blur: 0
     }
 
     SequentialAnimation {
@@ -84,105 +95,13 @@ Item {
         PauseAnimation {
             id: glidePause
         }
+
         Anim {
             target: root
             property: "glideY"
             to: 0
             type: Anim.Emphasized
         }
-    }
-
-    // A run of sung pieces, wrapped as words: the lead, or the backing under it
-    component Words: Flow {
-        id: run
-
-        required property var list
-        required property bool backing
-        property font wordFont: Tokens.font.body.medium
-
-        // The words as runs of syllable indices: a run ends at a syllable not joined to the next
-        readonly property var groups: {
-            const out = [];
-            let cur = [];
-            run.list.forEach((w, i) => {
-                cur.push(i);
-                if (!w.joinNext) {
-                    out.push(cur);
-                    cur = [];
-                }
-            });
-            if (cur.length)
-                out.push(cur);
-            return out;
-        }
-        readonly property string spelled: run.list.map(w => w.text + (w.joinNext ? "" : " ")).join("").trim()
-
-        // The width of a word space in this font. Measured rather than padded to a share of the
-        // type size, because Qt leaves a trailing space out of a Text's implicitWidth
-        readonly property TextMetrics space: TextMetrics {
-            font: run.wordFont
-            text: " "
-        }
-        // The run unwrapped, to centre it: once it is wider than the line there is nothing to shift
-        readonly property TextMetrics ruler: TextMetrics {
-            font: run.wordFont
-            text: run.spelled
-        }
-
-        width: root.width
-        leftPadding: root.center ? Math.max(0, Math.round((root.width - run.ruler.advanceWidth) / 2)) : 0
-        spacing: 0
-
-        // NOTE(fork): one entry per whole word, holding the indices of its syllables, so the
-        // pieces of a word always wrap together ("si" and "lence" never land on separate lines)
-        Repeater {
-            model: run.groups
-
-            Row {
-                id: group
-
-                required property var modelData
-
-                Repeater {
-                    model: group.modelData
-
-                    LyricSyllable {
-                        id: syllable
-
-                        required property int modelData
-
-                        text: run.list[syllable.modelData]?.text ?? ""
-                        font: run.wordFont
-                        dim: root.dim
-                        lit: root.lit
-                        textStyle: root.textStyle
-                        styleColor: root.outlineColor
-                        outlineWidth: root.outlineWidth
-                        // root goes before its words do when a line is torn down
-                        held: root?.active ?? false
-                        raw: !root ? 0 : root.active || syllable.settled > 0 ? (run.backing ? Lyrics.backgroundProgress(root.lineIndex, syllable.modelData, root.time) : Lyrics.wordProgress(root.lineIndex, syllable.modelData, root.time)) : 0
-                    }
-                }
-
-                // The space after the word
-                Item {
-                    width: run.space.advanceWidth
-                    height: 1
-                }
-            }
-        }
-    }
-
-    // NOTE(fork): the halo that used to sit round the whole line is gone: it blurred the words not
-    // sung yet into a grey haze. The word being sung glows on its own now (LyricSyllable.qml), and
-    // a line with no word timings, which has no word to glow, keeps it
-    layer.enabled: root.glow > 0 && root.words.length === 0
-    layer.effect: MultiEffect {
-        shadowEnabled: true
-        shadowColor: root.lit
-        shadowBlur: 0.6
-        shadowOpacity: 0.5 * root.glow
-        blur: 0
     }
 
     // A thicker outline than Text.Outline's single pixel: the line drawn again in the outline
@@ -290,18 +209,18 @@ Item {
                         // Eased, since the clock only moves twice a second on a line-timed song
                         property real shown: dotItem.fill
 
-                        Behavior on shown {
-                            Anim {
-                                type: Anim.DefaultEffects
-                            }
-                        }
-
                         width: pause.dot
                         height: pause.dot
                         radius: pause.dot / 2
                         color: root.lit
                         opacity: 0.3 + 0.7 * dotItem.shown
                         scale: 0.8 + 0.2 * dotItem.shown
+
+                        Behavior on shown {
+                            Anim {
+                                type: Anim.DefaultEffects
+                            }
+                        }
                     }
                 }
             }
@@ -327,6 +246,89 @@ Item {
             list: root.background
             backing: true
             wordFont: Tokens.font.body.small
+        }
+    }
+
+    // A run of sung pieces, wrapped as words: the lead, or the backing under it
+    component Words: Flow {
+        id: run
+
+        required property var list
+        required property bool backing
+        property font wordFont: Tokens.font.body.medium
+
+        // The words as runs of syllable indices: a run ends at a syllable not joined to the next
+        readonly property var groups: {
+            const out = [];
+            let cur = [];
+            run.list.forEach((w, i) => {
+                cur.push(i);
+                if (!w.joinNext) {
+                    out.push(cur);
+                    cur = [];
+                }
+            });
+            if (cur.length)
+                out.push(cur);
+            return out;
+        }
+
+        readonly property string spelled: run.list.map(w => w.text + (w.joinNext ? "" : " ")).join("").trim()
+
+        // The width of a word space in this font. Measured rather than padded to a share of the
+        // type size, because Qt leaves a trailing space out of a Text's implicitWidth
+        readonly property TextMetrics space: TextMetrics {
+            font: run.wordFont
+            text: " "
+        }
+
+        // The run unwrapped, to centre it: once it is wider than the line there is nothing to shift
+        readonly property TextMetrics ruler: TextMetrics {
+            font: run.wordFont
+            text: run.spelled
+        }
+
+        width: root.width
+        leftPadding: root.center ? Math.max(0, Math.round((root.width - run.ruler.advanceWidth) / 2)) : 0
+        spacing: 0
+
+        // NOTE(fork): one entry per whole word, holding the indices of its syllables, so the
+        // pieces of a word always wrap together ("si" and "lence" never land on separate lines)
+        Repeater {
+            model: run.groups
+
+            Row {
+                id: group
+
+                required property var modelData
+
+                Repeater {
+                    model: group.modelData
+
+                    LyricSyllable {
+                        id: syllable
+
+                        required property int modelData
+
+                        text: run.list[syllable.modelData]?.text ?? ""
+                        font: run.wordFont
+                        dim: root.dim
+                        lit: root.lit
+                        textStyle: root.textStyle
+                        styleColor: root.outlineColor
+                        outlineWidth: root.outlineWidth
+                        // root goes before its words do when a line is torn down
+                        held: root?.active ?? false
+                        raw: !root ? 0 : root.active || syllable.settled > 0 ? (run.backing ? Lyrics.backgroundProgress(root.lineIndex, syllable.modelData, root.time) : Lyrics.wordProgress(root.lineIndex, syllable.modelData, root.time)) : 0
+                    }
+                }
+
+                // The space after the word
+                Item {
+                    width: run.space.advanceWidth
+                    height: 1
+                }
+            }
         }
     }
 }

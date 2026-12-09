@@ -1607,7 +1607,8 @@ QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
      */
     if (type == u"Line"_s) {
         QVector<LyricLine> result;
-        for (const auto& value : body.value(u"Content"_s).toArray()) {
+        const QJsonArray content = body.value(u"Content"_s).toArray();
+        for (const auto& value : content) {
             const QJsonObject part = value.toObject();
             const QString text = part.value(u"Text"_s).toString().simplified();
             if (text.isEmpty()) {
@@ -1672,7 +1673,8 @@ QVector<LyricLine> Lyrics::parseSpicy(const QJsonObject& body) {
         }
 
         QList<LyricWord> background;
-        for (const auto& bv : entry.value(u"Background"_s).toArray()) {
+        const QJsonArray backing = entry.value(u"Background"_s).toArray();
+        for (const auto& bv : backing) {
             QString unused;
             QList<LyricWord> more = readSyllables(bv.toObject().value(u"Syllables"_s).toArray(), unused);
             // Separate parts of the backing are separate words

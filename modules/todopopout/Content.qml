@@ -21,7 +21,6 @@ Item {
 
     required property bool open
     required property ScreenState screenState
-
     // Which list is showing. Starts on the one last worked in - which outlives this item, so
     // closing the sidebar, switching tabs or restarting the shell all come back to it rather than
     // to the first list. Falls back to the default list if the chosen one was deleted.
@@ -30,28 +29,12 @@ Item {
     property string editingId: ""
     // The task whose deadline/reminder editor is open, or "" for none
     property string schedulingId: ""
-
     // NOTE(fork): rows only glide and grow for something done to the list itself: a task added,
     // ticked, removed, renamed or scheduled. A row changing size because the list did (the sidebar
     // opening at a new width rewraps a long task) is placed at once. Animated, the row's background
     // grew slowly while its text was already full height, and a long task's later lines were
     // drawn over the task below until it caught up
     property bool animateRows
-
-    function rowsChanging(): void {
-        root.animateRows = true;
-        rowsSettle.restart();
-    }
-
-    onEditingIdChanged: root.rowsChanging()
-    onSchedulingIdChanged: root.rowsChanging()
-
-    Timer {
-        id: rowsSettle
-
-        interval: 700
-        onTriggered: root.animateRows = false
-    }
     property bool addingList: false
 
     readonly property var currentTasks: {
@@ -77,6 +60,11 @@ Item {
     readonly property int doneTasks: root.currentTasks.filter(t => t.done).length
     readonly property int overdueTasks: root.currentTasks.filter(t => root.isOverdue(t)).length
     readonly property int todoTasks: root.totalTasks - root.doneTasks - root.overdueTasks
+
+    function rowsChanging(): void {
+        root.animateRows = true;
+        rowsSettle.restart();
+    }
 
     function formatDate(iso: string): string {
         if (!iso)
@@ -125,6 +113,8 @@ Item {
         ];
     }
 
+    onEditingIdChanged: root.rowsChanging()
+    onSchedulingIdChanged: root.rowsChanging()
     // Remembered across sessions rather than only for as long as this item lives (see
     // services/Todo.qml). Not a two-way binding: selectedListId is set from here too
     onSelectedListIdChanged: Todo.selectList(root.selectedListId)
@@ -141,6 +131,7 @@ Item {
     }
 
     focus: true
+
     Keys.onEscapePressed: {
         if (root.schedulingId !== "") {
             root.schedulingId = "";
@@ -151,11 +142,19 @@ Item {
         }
     }
 
+    Timer {
+        id: rowsSettle
+
+        interval: 700
+        onTriggered: root.animateRows = false
+    }
+
     // Underneath everything else, so it only ever sees a click that nothing above it wanted -
     // blank space in the panel, not a tap on some other row or button. Closing the rename field
     // this way discards whatever was typed, since it is never saved without pressing enter.
     MouseArea {
         anchors.fill: parent
+
         onClicked: {
             root.editingId = "";
             root.schedulingId = "";
@@ -238,6 +237,7 @@ Item {
                             isRound: true
                             font: Tokens.font.icon.large
                             padding: Tokens.padding.extraSmall
+
                             onClicked: {
                                 root.addingList = true;
                                 listField.forceActiveFocus();
@@ -263,6 +263,7 @@ Item {
 
                         Layout.fillWidth: true
                         placeholderText: Tr.tr("List name")
+
                         onAccepted: {
                             if (text.trim()) {
                                 root.selectedListId = Todo.addList(text);
@@ -277,6 +278,7 @@ Item {
                         type: IconButton.Text
                         isRound: true
                         font: Tokens.font.icon.small
+
                         onClicked: {
                             listField.text = "";
                             root.addingList = false;
@@ -324,6 +326,7 @@ Item {
                 type: TextButton.Text
                 visible: root.selectedListId !== Todo.defaultListId
                 text: Tr.tr("Delete this list")
+
                 onClicked: {
                     Todo.removeList(root.selectedListId);
                     root.selectedListId = Todo.defaultListId;
@@ -356,7 +359,6 @@ Item {
                 id: taskList
 
                 readonly property real spacing: Tokens.spacing.extraSmall
-
                 // Where each row goes, by task id: the rows before it in the list's own order,
                 // stacked. Worked out here in one go from `currentTasks` and the heights the rows
                 // report, rather than by each row looking up the ones above it, which during a move
@@ -395,6 +397,13 @@ Item {
                     taskList.relayout();
                 }
 
+                anchors.left: parent.left
+                anchors.right: parent.right
+                implicitHeight: taskList.total
+                // A new width rewraps the tasks, so they are placed again once it has settled
+                onWidthChanged: Qt.callLater(taskList.relayout)
+                onVisibleChanged: Qt.callLater(taskList.relayout)
+
                 Connections {
                     function onCurrentTasksChanged(): void {
                         root.rowsChanging();
@@ -404,19 +413,11 @@ Item {
                     target: root
                 }
 
-                anchors.left: parent.left
-                anchors.right: parent.right
-                implicitHeight: taskList.total
-                // A new width rewraps the tasks, so they are placed again once it has settled
-                onWidthChanged: Qt.callLater(taskList.relayout)
-                onVisibleChanged: Qt.callLater(taskList.relayout)
-
                 // A deleted task just disappears; the others glide into its old spot
                 //
                 // NOTE(fork): a row's fade-in is the row's own animation. It was an `add` transition
                 // on the old Column, which cancelled it when the list changed again under it and
                 // left the row parked at half opacity; a value source always lands on its end value
-
                 Repeater {
                     id: taskRepeater
 
@@ -436,10 +437,8 @@ Item {
 
                         required property var modelData
                         required property int index
-
                         readonly property bool isFirst: index === 0
                         readonly property bool isLast: index === taskRepeater.count - 1
-
                         // Glides only once it has been placed, so rows don't fly in from the top
                         property bool placed
 
@@ -447,14 +446,28 @@ Item {
                         width: taskList.width
                         height: implicitHeight
                         implicitHeight: row.implicitHeight + Tokens.padding.medium * 2
+
                         Component.onCompleted: {
                             taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight);
                             Qt.callLater(() => rowBg.placed = true);
                         }
+
                         onImplicitHeightChanged: {
                             taskList.setHeight(rowBg.modelData.id, rowBg.implicitHeight);
                             Qt.callLater(taskList.relayout);
                         }
+
+                        color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                        clip: true
+                        // Without this the translucent fill blends twice (itself over whatever's
+                        // behind it, then that result blended again) until something forces a
+                        // repaint, which is what left rows looking darker/greyed out until the
+                        // list changed again - see ContentWindow.qml for the same fix elsewhere
+                        layer.enabled: true
+                        topLeftRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                        topRightRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                        bottomLeftRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                        bottomRightRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
 
                         Behavior on y {
                             enabled: rowBg.placed && root.animateRows
@@ -463,13 +476,6 @@ Item {
                                 type: Anim.DefaultSpatial
                             }
                         }
-                        color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
-                        clip: true
-                        // Without this the translucent fill blends twice (itself over whatever's
-                        // behind it, then that result blended again) until something forces a
-                        // repaint, which is what left rows looking darker/greyed out until the
-                        // list changed again - see ContentWindow.qml for the same fix elsewhere
-                        layer.enabled: true
 
                         // The row fades itself in rather than the list fading it: a value source
                         // runs to its end whatever the list does meanwhile
@@ -484,14 +490,11 @@ Item {
                         // carries the rows below it along smoothly too
                         Behavior on implicitHeight {
                             enabled: root.animateRows
+
                             Anim {
                                 type: Anim.DefaultSpatial
                             }
                         }
-                        topLeftRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        topRightRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        bottomLeftRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        bottomRightRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
 
                         ColumnLayout {
                             id: row
@@ -517,6 +520,7 @@ Item {
                                 isRound: true
                                 font: Tokens.font.icon.medium
                                 inactiveOnColour: row.modelData.done ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+
                                 onClicked: {
                                     Todo.toggleDone(row.modelData.id);
                                     checkPop.restart();
@@ -533,6 +537,7 @@ Item {
                                         to: 1.35
                                         type: Anim.FastSpatial
                                     }
+
                                     Anim {
                                         target: doneBtn.label
                                         property: "scale"
@@ -552,27 +557,30 @@ Item {
                                     visible: active
                                     opacity: active ? 1 : 0
 
-                                    Behavior on opacity {
-                                        Anim {
-                                            type: Anim.FastEffects
-                                        }
-                                    }
-
                                     sourceComponent: StyledTextField {
                                         text: row.modelData.text
+
                                         Component.onCompleted: {
                                             forceActiveFocus();
                                             selectAll();
                                         }
+
                                         onAccepted: {
                                             Todo.editTask(row.modelData.id, {
                                                 text
                                             });
                                             root.editingId = "";
                                         }
+
                                         onActiveFocusChanged: {
                                             if (!activeFocus)
                                                 root.editingId = "";
+                                        }
+                                    }
+
+                                    Behavior on opacity {
+                                        Anim {
+                                            type: Anim.FastEffects
                                         }
                                     }
                                 }
@@ -585,6 +593,7 @@ Item {
                                     text: row.modelData.text
                                     wrapMode: Text.Wrap
                                     textFormat: Text.PlainText
+
                                     // A done task is struck through, which needs building a new font value
                                     // rather than setting both a whole font and one of its sub-properties
                                     font: Qt.font({
@@ -593,6 +602,7 @@ Item {
                                         weight: Tokens.font.body.medium.weight,
                                         strikeout: row.modelData.done
                                     })
+
                                     color: row.modelData.done ? Colours.palette.m3outline : Colours.palette.m3onSurface
 
                                     Behavior on color {
@@ -681,12 +691,6 @@ Item {
                             visible: active
                             opacity: active ? 1 : 0
 
-                            Behavior on opacity {
-                                Anim {
-                                    type: Anim.FastEffects
-                                }
-                            }
-
                             sourceComponent: ColumnLayout {
                                 id: editor
 
@@ -717,6 +721,7 @@ Item {
                                         type: IconButton.Text
                                         isRound: true
                                         font: Tokens.font.icon.small
+
                                         onClicked: Todo.editTask(row.modelData.id, {
                                             deadline: ""
                                         })
@@ -728,12 +733,6 @@ Item {
                                     active: editor.editingField === "deadline"
                                     visible: active
                                     opacity: active ? 1 : 0
-
-                                    Behavior on opacity {
-                                        Anim {
-                                            type: Anim.FastEffects
-                                        }
-                                    }
 
                                     sourceComponent: ColumnLayout {
                                         // Loader doesn't resize a loaded item to its own width by itself - without
@@ -753,12 +752,19 @@ Item {
                                             Layout.alignment: Qt.AlignRight
                                             type: TextButton.Filled
                                             text: Tr.tr("Set deadline")
+
                                             onClicked: {
                                                 Todo.editTask(row.modelData.id, {
                                                     deadline: deadlinePicker.value.toISOString()
                                                 });
                                                 editor.editingField = "";
                                             }
+                                        }
+                                    }
+
+                                    Behavior on opacity {
+                                        Anim {
+                                            type: Anim.FastEffects
                                         }
                                     }
                                 }
@@ -813,6 +819,7 @@ Item {
                                         attachTo: addReminderBtn
                                         thisSideX: Menu.Left
                                         attachSideX: Menu.Left
+
                                         items: {
                                             const list = [];
                                             if (row.modelData.deadline) {
@@ -835,6 +842,7 @@ Item {
                                                     }));
                                             return list;
                                         }
+
                                         onItemSelected: item => {
                                             reminderMenu.expanded = false;
                                             if (item.value === -1) {
@@ -860,12 +868,6 @@ Item {
                                     visible: active
                                     opacity: active ? 1 : 0
 
-                                    Behavior on opacity {
-                                        Anim {
-                                            type: Anim.FastEffects
-                                        }
-                                    }
-
                                     sourceComponent: ColumnLayout {
                                         // Loader doesn't resize a loaded item to its own width by itself - without
                                         // this, the picker (and the button below it) just take their natural
@@ -884,12 +886,25 @@ Item {
                                             Layout.alignment: Qt.AlignRight
                                             type: TextButton.Filled
                                             text: Tr.tr("Add reminder")
+
                                             onClicked: {
                                                 Todo.addReminder(row.modelData.id, newReminderPicker.value.toISOString());
                                                 editor.editingField = "";
                                             }
                                         }
                                     }
+
+                                    Behavior on opacity {
+                                        Anim {
+                                            type: Anim.FastEffects
+                                        }
+                                    }
+                                }
+                            }
+
+                            Behavior on opacity {
+                                Anim {
+                                    type: Anim.FastEffects
                                 }
                             }
                         }
@@ -909,6 +924,7 @@ Item {
                 Layout.fillWidth: true
                 leadingIcon: "add"
                 placeholderText: Tr.tr("Add a task")
+
                 onAccepted: {
                     if (text.trim()) {
                         Todo.addTask(text, root.selectedListId);
@@ -928,7 +944,6 @@ Item {
         property int doneCount
         property int overdueCount
         property int todoCount
-
         readonly property int total: ring.doneCount + ring.overdueCount + ring.todoCount
         readonly property real diameter: Math.min(ring.width, ring.height)
         readonly property real strokeWidth: Math.max(4, Math.round(ring.diameter * 0.1))

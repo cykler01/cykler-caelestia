@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
@@ -48,6 +49,50 @@ Item {
     readonly property var monitor: Hypr.monitorFor(screen)
     readonly property bool emptyWorkspace: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating) ?? true
 
+    // NOTE(fork): on a workspace with only floating windows the notch hangs below the top edge,
+    // and a floating window dragged up there ends up with the notch sitting over its tab strip or
+    // title. It steps out of the way while one overlaps the spot it hangs in. The size used is the
+    // last one it was shown at: hidden, the content unloads and the size drops to nothing, which
+    // would otherwise bring it straight back and flicker
+    property real coverW
+    property real coverH
+    onWidthChanged: {
+        if (width > 0 && inBarProg < 0.001)
+            coverW = width;
+    }
+    onHeightChanged: {
+        if (height > 0 && inBarProg < 0.001)
+            coverH = height;
+    }
+
+    readonly property bool coveredByFloating: {
+        const mon = monitor;
+        const wins = mon?.activeWorkspace?.toplevels?.values ?? [];
+        if (!emptyWorkspace || !mon || wins.length === 0 || coverW <= 0)
+            return false;
+        // In the monitor's own coordinates: the panels sit inside the bar's insets
+        const left = (barRef?.insetLeft ?? 0) + hangX;
+        const right = left + coverW;
+        const bottom = (barRef?.insetTop ?? 0) + coverH;
+        return wins.some(t => {
+            const o = t.lastIpcObject;
+            if (!o?.at || !o?.size || o.hidden)
+                return false;
+            const x = o.at[0] - mon.x;
+            const y = o.at[1] - mon.y;
+            return x < right && x + o.size[0] > left && y < bottom && y + o.size[1] > 0;
+        });
+    }
+
+    // Hyprland sends nothing while a floating window is dragged or resized, so its position is
+    // only known again on the next window event - polled lightly while it could matter
+    Timer {
+        running: Config.notch.enabled && root.emptyWorkspace && (root.monitor?.activeWorkspace?.toplevels?.values.length ?? 0) > 0
+        interval: 1000
+        repeat: true
+        onTriggered: Hyprland.refreshToplevels()
+    }
+
     // The bar's own active-window title sits in the same top-centre spot the notch does, so
     // having both up at once on a workspace with windows would just overlap - this only ever
     // suppresses showWithWindows, never touches the saved setting itself, so it comes back as
@@ -78,14 +123,15 @@ Item {
     // notch down on its own while it runs, and the bar shows it instead whenever the notch cannot
     readonly property bool recordingShown: Config.notch.showRecording && Recorder.running && emptyWorkspace
     readonly property bool persistent: wanted && (Config.notch.showClock || musicShown || timerShown || stopwatchShown)
-    // Whether the notch is standing in for the clock, so the bar can drop its own
-    readonly property bool showsClock: Config.notch.enabled && wanted && Config.notch.showClock
+    // Whether the notch is standing in for the clock, so the bar can drop its own (not while a
+    // floating window has pushed it out of the way - the bar takes these back then)
+    readonly property bool showsClock: Config.notch.enabled && wanted && Config.notch.showClock && !coveredByFloating
     // NOTE(fork): and the same for the countdown, so the ring is in one place rather than two
-    readonly property bool showsTimer: Config.notch.enabled && wanted && Config.notch.showTimer
+    readonly property bool showsTimer: Config.notch.enabled && wanted && Config.notch.showTimer && !coveredByFloating
     // NOTE(fork): and the same for the download ring, so the bar has it whenever the notch does not
-    readonly property bool showsDownloads: Config.notch.enabled && root.downloadsShown
+    readonly property bool showsDownloads: Config.notch.enabled && root.downloadsShown && !coveredByFloating
     // NOTE(fork): and the same for the recording dot
-    readonly property bool showsRecording: Config.notch.enabled && root.recordingShown
+    readonly property bool showsRecording: Config.notch.enabled && root.recordingShown && !coveredByFloating
 
     // The brief pill after a track change,
     readonly property bool trackActive: root.playing && shown
@@ -98,7 +144,7 @@ Item {
 
     // The authentication prompt is a panel of its own, drawn where the notch would be (it has to
     // hold the keyboard, which the drawers window cannot), so the notch steps out of its way
-    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive
+    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive && (!coveredByFloating || activityShown)
     property real offsetScale: shouldBeActive ? 0 : 1
 
     // NOTE(fork): an activity pulls the notch back out of the bar band (see inBarProg below) for as
