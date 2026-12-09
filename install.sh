@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# install.sh — full first-time install of cykler-caelestia (Arch Linux)
+# install.sh — full first-time install of cykler-caelestia (Arch Linux or Fedora)
 #
 # Usage:
 #   ./install.sh                        # install dependencies, then build and install
 #   ./install.sh --install-deps false   # skip dependencies (already installed)
-#   ./install.sh --repo-only            # pass through: skip AUR packages
+#   ./install.sh --repo-only            # pass through: skip AUR packages / Fedora source builds
 #   ./install.sh --yes                  # don't ask for confirmation (for scripting/CI)
 #   ./install.sh --gui                  # do all of this from a window
 #   ./install.sh --terminal             # stay here, even where a window would open
@@ -234,23 +234,39 @@ if [[ $WITH_GUI -eq 1 ]]; then
 fi
 
 # --- Pre-Download ---
-command -v pacman >/dev/null || { echo "This script only supports Arch Linux." >&2; exit 1; }
+# Run from anywhere means there may be no checkout to source helpers from yet,
+# so this first check stands alone; scripts/distro.sh says the same thing
+if ! command -v pacman >/dev/null && ! command -v dnf >/dev/null; then
+    echo "This project supports Arch Linux (and derivatives) and Fedora." >&2
+    exit 1
+fi
 [[ $EUID -ne 0 ]] || { echo "Run as your normal user, not root (sudo is used where needed)." >&2; exit 1; }
-
-# This fork provides the same package, so the AUR version has to go first
-for pkg in caelestia-shell caelestia-shell-git; do
-    if pacman -Qq "$pkg" &>/dev/null; then
-        confirm "$pkg conflicts with this fork. Remove it?" || { echo "Aborting."; exit 1; }
-        sudo pacman -Rns "$pkg"
-    fi
-done
 
 # --- Source ---
 if [[ ! -f CMakeLists.txt || ! -f install-deps.sh ]]; then
-    command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
+    if ! command -v git >/dev/null; then
+        if command -v pacman >/dev/null; then
+            sudo pacman -S --needed --noconfirm git
+        else
+            sudo dnf install -y git
+        fi
+    fi
     git clone "$REPO_URL"
     cd "$(basename "$REPO_URL" .git)"
 fi
+
+# shellcheck source=scripts/distro.sh
+source ./scripts/distro.sh
+DISTRO=$(caelestia_distro)
+[[ -n $DISTRO ]] || { caelestia_unsupported_msg >&2; exit 1; }
+
+# This fork provides the same package, so the AUR version has to go first
+for pkg in caelestia-shell caelestia-shell-git; do
+    if caelestia_pkg_installed "$pkg"; then
+        confirm "$pkg conflicts with this fork. Remove it?" || { echo "Aborting."; exit 1; }
+        caelestia_pkg_remove "$pkg"
+    fi
+done
 
 # --- Dependencies ---
 phase deps
@@ -270,11 +286,25 @@ fi
 phase configure
 cmake_args=(-B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/)
 [[ -n "$MODULES" ]] && cmake_args+=(-DENABLE_MODULES="$MODULES")
-git describe --tags --abbrev=0 &>/dev/null || cmake_args+=(-DVERSION=0.0.0-fork)
+git describe --tags --abbrev=0 &>/dev/null || cmake_args+=(-DVERSION=0.0.0)
+# and from `git rev-parse HEAD`, which fails outright on a source download with no .git
+git rev-parse HEAD &>/dev/null || cmake_args+=(-DGIT_REVISION=unknown)
 cmake "${cmake_args[@]}"
 
 # --- Build and install ---
 phase build
+# Each compile job can take well over a gigabyte, and ninja runs one per core,
+# so on a small machine or VM the kernel starts killing things partway
+# through the build. Under 8 GB (7.5 GiB visible, so an 8 GB machine still
+# counts as 8) it builds two at a time instead. Setting the variable yourself
+# overrides this either way.
+if [[ -z ${CMAKE_BUILD_PARALLEL_LEVEL:-} ]]; then
+    mem_kb=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0)
+    if (( ${mem_kb:-0} > 0 && mem_kb < 7864320 )); then
+        echo "==> Less than 8 GB of RAM, so building two files at a time to avoid running out."
+        export CMAKE_BUILD_PARALLEL_LEVEL=2
+    fi
+fi
 cmake --build build
 phase install
 sudo cmake --install build
@@ -288,7 +318,7 @@ for addon in "${WANTED[@]+"${WANTED[@]}"}"; do
 done
 
 # --- Post-install checks ---
-pacman -Qq quickshell-git &>/dev/null || echo "WARNING: quickshell-git is not installed; the stable quickshell can leave the shell blank."
+caelestia_pkg_installed "$(caelestia_quickshell_pkg)" || echo "WARNING: $(caelestia_quickshell_pkg) is not installed; the stable quickshell can leave the shell blank."
 
 # The services plugin is the first thing shell.qml loads, so a library it links
 # going missing takes the whole config down with it, at startup, before anything
@@ -296,15 +326,15 @@ pacman -Qq quickshell-git &>/dev/null || echo "WARNING: quickshell-git is not in
 # library it links takes a soname bump (sndio 1.11 dropped libsndio.so.7) since
 # pacman tracks the package, not the soname. Only install-deps.sh can rebuild it;
 # this catches the case where dependencies were skipped. See scripts/deps-check.sh.
-plugin=/usr/lib/qt6/qml/Caelestia/Services/libcaelestia-servicesplugin.so
-if [[ -e $plugin ]]; then
+plugin=$(caelestia_services_plugin)
+if [[ -n $plugin ]]; then
     missing=$(LC_ALL=C ldd "$plugin" 2>/dev/null | awk '$2 == "=>" && $3 == "not" && $4 == "found" { print $1 }' || true)
     if [[ -n $missing ]]; then
         echo "WARNING: the shell's services plugin cannot load; it asks for:"
         printf '%s\n' "$missing" | sed 's/^/         /'
-        echo "         libcava is the usual cause, an AUR package left behind by a soname bump."
+        echo "         libcava is the usual cause, left behind by a soname bump."
         echo "         The shell will not start until it is rebuilt:"
-        echo "           yay -S --rebuild --answerclean All libcava"
+        echo "           $(caelestia_libcava_rebuild_hint)"
     fi
 fi
 

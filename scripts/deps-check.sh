@@ -17,6 +17,10 @@
 # the install and update paths notice that and offer to do it, instead of
 # leaving a shell that will not start. See issue #51.
 
+_caelestia_deps_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=scripts/distro.sh
+[[ -f $_caelestia_deps_dir/distro.sh ]] && source "$_caelestia_deps_dir/distro.sh"
+
 # Path of the installed libcava; empty when it is not installed.
 caelestia_libcava_path() {
     local lib
@@ -55,12 +59,19 @@ caelestia_libcava_stale() {
     [[ -n $(caelestia_libcava_missing) ]]
 }
 
-# Clean rebuild of libcava through whichever AUR helper is installed. yay is
-# told to discard its cached build tree (~/.cache/yay/libcava) first, because a
-# rebuild from a cached tree can keep linking the old soname, which looks like
-# the fix not working. Returns nonzero when there is no helper or the build
-# fails.
+# Clean rebuild of libcava. On Arch that goes through whichever AUR helper is
+# installed; yay is told to discard its cached build tree (~/.cache/yay/libcava)
+# first, because a rebuild from a cached tree can keep linking the old soname,
+# which looks like the fix not working. On Fedora it is built from source the
+# same way the install does (scripts/fedora-build.sh). Returns nonzero when
+# there is no way to build it or the build fails.
 caelestia_rebuild_libcava() {
+    if declare -F caelestia_distro >/dev/null && [[ $(caelestia_distro) == fedora ]]; then
+        # shellcheck source=scripts/fedora-build.sh
+        source "$_caelestia_deps_dir/fedora-build.sh"
+        caelestia_fedora_build_libcava
+        return
+    fi
     local helper
     for helper in yay paru; do
         command -v "$helper" >/dev/null 2>&1 || continue

@@ -94,11 +94,19 @@ Region {
     }
 
     N {
+        item: root.panels.notch.shelfBubble
+    }
+
+    N {
         item: root.panels.notch.timerBubble
     }
 
     N {
         item: root.panels.notch.stopwatchBubble
+    }
+
+    N {
+        item: root.panels.notch.buildBubble
     }
 
     // Something inside the notch, placed in the notch's own coordinates. Nothing at all while it is

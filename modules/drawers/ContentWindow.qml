@@ -303,11 +303,11 @@ StyledWindow {
             // they still come and go smoothly
             readonly property real leftExt: {
                 const n = panels.notch;
-                return Math.max(0, ...[n.downloadBubble, n.recordingBubble].map(b => b.visible ? -b.x * b.prog : 0));
+                return Math.max(0, ...[n.downloadBubble, n.recordingBubble, n.shelfBubble].map(b => b.visible ? -b.x * b.prog : 0));
             }
             readonly property real rightExt: {
                 const n = panels.notch;
-                return Math.max(0, ...[n.timerBubble, n.stopwatchBubble].map(b => b.visible ? (b.x + b.width - n.width) * b.prog : 0));
+                return Math.max(0, ...[n.timerBubble, n.stopwatchBubble, n.buildBubble].map(b => b.visible ? (b.x + b.width - n.width) * b.prog : 0));
             }
 
             x: panels.notch.x + bar.insetLeft - leftExt

@@ -76,6 +76,19 @@ MouseArea {
         }
     }
 
+    // NOTE(fork): the menu is reparented into the interaction wrapper, so it outlives whatever it
+    // was opened from. When that goes away - a panel closing, a card folded out of sight - the
+    // control it hangs off stops being visible (Qt passes a parent's visible down to its
+    // children), and the menu goes with it rather than being left on its own over the desktop
+    Connections {
+        function onVisibleChanged(): void {
+            if (!root.attachTo?.visible)
+                root.expanded = false;
+        }
+
+        target: root.attachTo
+    }
+
     TransformWatcher {
         id: watcher
 

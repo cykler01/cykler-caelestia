@@ -38,6 +38,8 @@ MARK = re.compile(r"@@cykler:(\w+)[ \t]*([^\n]*)")
 NINJA = re.compile(r"^\[(\d+)/(\d+)\]")
 # pacman's running total, for the long stretch where it downloads
 PACMAN = re.compile(r"^\s*\(\s*(\d+)\s*/\s*(\d+)\s*\)")
+# dnf5's, which counts the same way in square brackets: "[ 3/41] foo-1.2 ..."
+DNF = re.compile(r"^\s*\[\s*(\d+)\s*/\s*(\d+)\s*\]")
 
 # the pty's first job: sudo once and keep it warm. the install is long and its
 # root parts come last, so a timestamp that expired mid-build would prompt again
@@ -220,7 +222,7 @@ class Run:
             span = PHASE_AT["install"] - PHASE_AT["build"]
             base = PHASE_AT["build"]
         elif self.phase == "deps":
-            m = PACMAN.match(text)
+            m = PACMAN.match(text) or DNF.match(text)
             if m:
                 frac = int(m.group(1)) / max(1, int(m.group(2)))
                 span = (PHASE_AT["configure"] - PHASE_AT["deps"]) * 0.9

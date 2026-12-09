@@ -84,6 +84,10 @@ Item {
                 return batteryCard;
             case "claude":
                 return claudeCard;
+            case "shelf":
+                return shelfCard;
+            case "builds":
+                return buildsCard;
             case "bluetooth":
                 return bluetoothCard;
             case "fetch":
@@ -235,6 +239,26 @@ Item {
         id: lyricsCard
 
         LyricsCard {
+            variant: root.variant
+            widgetId: root.kind
+            entryIndex: -1
+        }
+    }
+
+    Component {
+        id: shelfCard
+
+        ShelfCard {
+            variant: root.variant
+            widgetId: root.kind
+            entryIndex: -1
+        }
+    }
+
+    Component {
+        id: buildsCard
+
+        BuildsCard {
             variant: root.variant
             widgetId: root.kind
             entryIndex: -1

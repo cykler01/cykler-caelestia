@@ -12,7 +12,7 @@ import qs.utils
 import qs.modules.nexus.common
 
 // Checks the repository this shell is built from and can pull, rebuild, install and restart it,
-// plus manages CachyOS, Hyprland, Caelestia, and Btrfs/Git restore points.
+// plus manages CachyOS/Fedora, Hyprland, Caelestia, and Btrfs/Git restore points.
 PageBase {
     id: root
 
@@ -204,7 +204,7 @@ PageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: SystemUpdater.errorText || SystemUpdater.warningText || Tr.tr("CachyOS packages, Hyprland ecosystem & Caelestia CLI")
+                        text: SystemUpdater.errorText || SystemUpdater.warningText || (SystemUpdater.fedora ? Tr.tr("Fedora packages, Hyprland ecosystem & Caelestia CLI") : Tr.tr("CachyOS packages, Hyprland ecosystem & Caelestia CLI"))
                         color: SystemUpdater.state === "error" || SystemUpdater.errorText ? Colours.palette.m3error : Colours.palette.m3outline
                         font: Tokens.font.label.small
                         wrapMode: Text.Wrap
@@ -229,7 +229,7 @@ PageBase {
 
         RowButton {
             icon: "terminal"
-            text: Tr.tr("CachyOS & AUR Packages")
+            text: SystemUpdater.fedora ? Tr.tr("Fedora Packages") : Tr.tr("CachyOS & AUR Packages")
             subtext: SystemUpdater.cachyCount > 0 ? Tr.tr("%1 pending: %2").arg(SystemUpdater.cachyCount).arg(SystemUpdater.cachyItems.slice(0, 3).join(", ")) : Tr.tr("System kernel & packages up to date")
             trailingIcon: SystemUpdater.cachyCount > 0 ? "download" : "check"
             disabled: SystemUpdater.busy || SystemUpdater.cachyCount === 0

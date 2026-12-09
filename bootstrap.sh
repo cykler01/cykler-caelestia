@@ -21,9 +21,16 @@ DEST="cykler-caelestia"
 
 # Same checks install.sh itself makes, done here too so a clone (the assets folder alone
 # makes this a real download) isn't wasted on a machine that was going to fail anyway.
-command -v pacman >/dev/null || { echo "This project only supports Arch Linux." >&2; exit 1; }
+if command -v pacman >/dev/null; then
+    PKG_INSTALL=(sudo pacman -S --needed --noconfirm)
+elif command -v dnf >/dev/null; then
+    PKG_INSTALL=(sudo dnf install -y)
+else
+    echo "This project supports Arch Linux (and derivatives) and Fedora." >&2
+    exit 1
+fi
 [[ $EUID -ne 0 ]] || { echo "Run this as your normal user, not root (sudo is used where needed)." >&2; exit 1; }
-command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
+command -v git >/dev/null || "${PKG_INSTALL[@]}" git
 
 if [[ -d "$DEST" ]]; then
     [[ -d "$DEST/.git" ]] || { echo "./$DEST already exists and isn't a git checkout - move it aside first." >&2; exit 1; }

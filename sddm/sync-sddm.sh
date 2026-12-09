@@ -91,6 +91,10 @@ if [[ $MISSING -eq 1 && -s "$MINE/theme.conf" ]]; then
     exit 0
 fi
 
+TMP=$(mktemp)
+TMP_FRAME=$(mktemp --suffix=.jpg)
+trap 'rm -f "$TMP" "$TMP_FRAME"' EXIT
+
 # the wallpaper the shell is on. the theme blurs it itself (backgroundSharp),
 # the way the lock screen does, so nothing here needs imagemagick
 WALL=""
@@ -100,15 +104,39 @@ elif command -v qs >/dev/null; then
     WALL=$(qs -c caelestia ipc call wallpaper get 2>/dev/null | tr -d '\r' || true)
 fi
 
-TMP=$(mktemp)
-trap 'rm -f "$TMP"' EXIT
+KEEP_LAST_BG=0
+# Keep in sync with videoExtensions in services/WallpaperModes.qml and VIDEO_EXTENSIONS in caelestia CLI
+if [[ "${WALL,,}" =~ \.(mp4|mkv|webm|mov|avi)$ ]]; then
+    VIDEO_WALL="$WALL"
+    WALL=""
+    if [[ -r "$VIDEO_WALL" ]]; then
+        VIDEO_HASH=$(sha256sum "$VIDEO_WALL" | cut -d' ' -f1)
+        CLI_FRAME="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/wallpapers/$VIDEO_HASH/first_frame.png"
+        if [[ -r "$CLI_FRAME" && -s "$CLI_FRAME" ]]; then
+            WALL="$CLI_FRAME"
+        elif command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i "$VIDEO_WALL" -frames:v 1 "$TMP_FRAME" 2>/dev/null || true
+            if [[ -s "$TMP_FRAME" ]]; then
+                WALL="$TMP_FRAME"
+            fi
+        fi
+    fi
+    if [[ -z $WALL && -r "$MINE/background.jpg" ]]; then
+        KEEP_LAST_BG=1
+    fi
+fi
+
+HAS_BG=""
+if [[ (-n $WALL && -r $WALL) || $KEEP_LAST_BG -eq 1 ]]; then
+    HAS_BG="1"
+fi
 
 # the shell's M3 tokens, under the names the greeter's Theme.qml reads
-python3 -I - "$SCHEME" "$WALL" > "$TMP" <<'PY'
+python3 -I - "$SCHEME" "$HAS_BG" > "$TMP" <<'PY'
 import json, sys
 
 scheme = json.load(open(sys.argv[1], encoding="utf-8"))
-wall = sys.argv[2] if len(sys.argv) > 2 else ""
+has_bg = bool(sys.argv[2]) if len(sys.argv) > 2 else False
 c = scheme.get("colours", {})
 light = scheme.get("mode", "dark") == "light"
 
@@ -144,7 +172,7 @@ print("[General]")
 print("# written by sync-sddm.sh from the shell's scheme.json. edits are overwritten.")
 for k, v in keys.items():
     print(f"{k}={v}")
-if wall:
+if has_bg:
     print("backgroundSharp=true")
 PY
 

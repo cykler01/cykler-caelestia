@@ -92,6 +92,12 @@ Item {
                 page: "widgets"
             }
 
+            Entry {
+                icon: "subtitles"
+                text: Tr.tr("Desktop text")
+                page: "text"
+            }
+
             Divider {}
 
             Entry {

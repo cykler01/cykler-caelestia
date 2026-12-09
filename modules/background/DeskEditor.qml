@@ -22,7 +22,8 @@ import qs.modules.lockeditor
 // Rearranging inside the card is the ordinary widget move mode (ScreenState.widgetEdit); this just
 // switches it on with the editor, hides its floating pills, and gives its picker the drawer to live in.
 // The drawer also holds the settings of the utilities, taskbar, dashboard and sidebar panels, which
-// are Nexus's own pages for them (DeskPanel.qml).
+// are Nexus's own pages for them (DeskPanel.qml), and the desktop's own text and floor equalizer
+// settings (DeskSettingsPage.qml).
 //
 // The desktop sits under every window, so an editor opened over a covered desktop first moves this
 // monitor onto an empty workspace, and moves it back on the way out if nothing was opened meanwhile.
@@ -71,6 +72,9 @@ Item {
         })
 
     readonly property list<string> panelOrder: ["utilities", "taskbar", "dashboard", "sidebar"]
+    // Pages the drawer can show that are not one of the shell's panels: the desktop's own text and
+    // floor equalizer settings, which are single Nexus pages rather than panels
+    readonly property list<string> extraPages: ["text", "floorEq"]
     // What the drawer is showing: the widget picker (owned by the widget layer, so its own buttons and
     // the brush on a card open it too), one of the panels' settings, or nothing, which closes the drawer
     property string panelPage
@@ -192,6 +196,9 @@ Item {
         case "sidebar":
             return ["sidebar"];
         case "utilities":
+            return ["utilities"];
+        case "text":
+            // The bottom text's settings live under utilities in the config
             return ["utilities"];
         }
         // The desktop and the widget picker: the widgets, the clock and the rest of the background
@@ -426,7 +433,7 @@ Item {
         root.screenState.widgetEdit = true;
         if (root.pendingPage === "widgets" && root.widgets)
             root.widgets.addingWidget = true;
-        else if (root.panels[root.pendingPage])
+        else if (root.panels[root.pendingPage] || root.extraPages.includes(root.pendingPage))
             root.panelPage = root.pendingPage;
         root.pendingPage = "";
         history.reset();
@@ -476,7 +483,7 @@ Item {
             root.widgets.stylingIndex = -1;
             root.widgets.addingWidget = page === "widgets";
         }
-        root.panelPage = root.panels[page] ? page : "";
+        root.panelPage = (root.panels[page] || root.extraPages.includes(page)) ? page : "";
     }
 
     onPageChanged: {
@@ -921,6 +928,28 @@ Item {
                 onActivated: root.showPage(root.page === "widgets" ? "" : "widgets")
             }
 
+            EditorButton {
+                property string pageKey: "text"
+
+                icon: "subtitles"
+                text: Tr.tr("Desktop text")
+                tone: "plain"
+                fillChecked: false
+                checked: root.page === "text"
+                onActivated: root.showPage(root.page === "text" ? "" : "text")
+            }
+
+            EditorButton {
+                property string pageKey: "floorEq"
+
+                icon: "equalizer"
+                text: Tr.tr("Floor equalizer")
+                tone: "plain"
+                fillChecked: false
+                checked: root.page === "floorEq"
+                onActivated: root.showPage(root.page === "floorEq" ? "" : "floorEq")
+            }
+
             Repeater {
                 model: root.panelOrder
 
@@ -1017,6 +1046,19 @@ Item {
                 subPage: root.panels[root.shownPage]?.subPage ?? 0
                 panel: root.shownPage
                 screenState: root.screenState
+            }
+        }
+
+        // The desktop's own settings - the bottom line and the floor equalizer, as Nexus has them
+        Loader {
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.large
+            active: root.extraPages.includes(root.shownPage) && root.drawerProgress > 0
+            visible: active
+
+            sourceComponent: DeskSettingsPage {
+                screen: root.screen
+                kind: root.shownPage
             }
         }
     }

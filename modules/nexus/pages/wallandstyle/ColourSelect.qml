@@ -39,12 +39,22 @@ PageBase {
 
         ToggleRow {
             first: true
-            last: true
             // SEARCH: material you dynamic accent colour scheme
             text: Tr.tr("Use colours from wallpaper")
             subtext: Tr.tr("Derive the colour scheme from the current wallpaper")
             checked: Colours.scheme === "dynamic"
             onToggled: Schemes.setDynamic(checked)
+        }
+
+        // NOTE(fork): the shell's own colours follow the playing album's art (services/AlbumColours.qml).
+        // Kept in the state folder rather than the config, as night mode is
+        ToggleRow {
+            last: true
+            // SEARCH: album art cover music colours accent theme now playing
+            text: Tr.tr("Use colours from album art")
+            subtext: Tr.tr("While music plays, the shell takes its colours from the album art. Apps keep the wallpaper's")
+            checked: AlbumColours.enabled
+            onToggled: AlbumColours.setEnabled(checked)
         }
 
         // Colour scheme

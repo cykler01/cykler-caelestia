@@ -261,9 +261,10 @@ Item {
         }
 
         ShapePath {
+            id: frontPath
+
             strokeWidth: root.outlineOnly ? 3 : 2
             strokeColor: Colours.palette.m3primary
-            strokeGradient: root.colourAt ? root.spectrumStroke : null
             joinStyle: ShapePath.RoundJoin
             capStyle: ShapePath.RoundCap
             fillGradient: root.colourAt ? root.spectrumFront : frontFill
@@ -282,6 +283,14 @@ Item {
                     position: 1
                     color: Qt.alpha(Colours.palette.m3primary, root.outlineOnly ? 0 : 0.1)
                 }
+            }
+
+            // strokeGradient only exists from Qt 6.12, and naming a property the running Qt doesn't
+            // have fails the whole file - and with it the shell - at load. Older Qt (Fedora 45 ships
+            // one) keeps the plain strokeColor outline instead
+            Component.onCompleted: {
+                if ("strokeGradient" in frontPath)
+                    frontPath.strokeGradient = Qt.binding(() => root.colourAt ? root.spectrumStroke : null);
             }
 
             PathPolyline {

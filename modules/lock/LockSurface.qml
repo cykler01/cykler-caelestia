@@ -382,6 +382,7 @@ WlSessionLockSurface {
         Visual {
             source: Wallpapers.current
             playing: PersistentState.wallpaperPlaying
+            playbackRate: PersistentState.wallpaperSpeed
         }
     }
 
@@ -391,6 +392,7 @@ WlSessionLockSurface {
         Visual {
             source: Config.lock.wallpaper
             playing: PersistentState.wallpaperPlaying
+            playbackRate: PersistentState.wallpaperSpeed
         }
     }
 }

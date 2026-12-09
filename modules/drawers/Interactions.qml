@@ -565,13 +565,18 @@ CustomMouseArea {
         root.popoutLast = Qt.point(x, y);
     }
 
-    // Open utilities while files are dragged over it, so they can be dropped on the phone share card
+    // Open utilities while files are dragged over it, so they can be dropped on the phone share card.
+    // NOTE(fork): and call the drop shelf out of the notch while they are dragged towards the top
+    // middle of the screen, where letting go shelves them (see services/Shelf.qml)
     DropArea {
         id: fileDrop
 
         property point lastPosition
 
         function updateUtilities(x: real, y: real): void {
+            if (!Config.utilities.enabled || !Config.utilities.cards.phoneShare)
+                return;
+
             const showUtilities = root.inBottomPanel(root.panels.utilities, x, y, true) && !(Config.sidebar.fullHeight && root.screenState.sidebar);
 
             if (!root.utilitiesShortcutActive)
@@ -580,17 +585,67 @@ CustomMouseArea {
                 root.utilitiesShortcutActive = false;
         }
 
+        // Close enough to the notch to be headed for the shelf. Once it is out the zone widens, so
+        // the drag can wander over to the bubble without the shelf going back in under it
+        function nearNotch(x: real, y: real): bool {
+            if (!Config.notch.enabled)
+                return false;
+
+            const notch = root.panels.notch;
+            const near = notch.fileDragNear;
+            const cx = bar.insetLeft + notch.hangX + notch.width / 2;
+            const reach = near ? 420 : 240;
+            const depth = bar.insetTop + (near ? notch.height + 90 : 70);
+            return Math.abs(x - cx) <= reach && y <= depth;
+        }
+
+        function updateShelf(x: real, y: real): void {
+            if (Shelf.draggingOut)
+                return;
+
+            if (fileDrop.nearNotch(x, y)) {
+                shelfLeave.stop();
+                root.panels.notch.fileDragNear = true;
+            } else {
+                root.panels.notch.fileDragNear = false;
+            }
+        }
+
         anchors.fill: parent
-        enabled: !root.fullscreen && Config.utilities.enabled && Config.utilities.cards.phoneShare
+        enabled: !root.fullscreen
         keys: ["text/uri-list"]
 
+        onEntered: drag => fileDrop.updateShelf(drag.x, drag.y)
         onPositionChanged: drag => {
             fileDrop.lastPosition = Qt.point(drag.x, drag.y);
             fileDrop.updateUtilities(drag.x, drag.y);
+            fileDrop.updateShelf(drag.x, drag.y);
         }
         // Moving onto the card's own drop area also exits this one, so only close
         // when the drag was last seen outside utilities
-        onExited: fileDrop.updateUtilities(fileDrop.lastPosition.x, fileDrop.lastPosition.y)
+        onExited: {
+            fileDrop.updateUtilities(fileDrop.lastPosition.x, fileDrop.lastPosition.y);
+            // Moving onto the shelf bubble's own drop area exits this one as well, so the shelf is
+            // only let go of a moment later, by which time the bubble has the drag if it is going to
+            shelfLeave.restart();
+        }
+        onDropped: drop => {
+            const shelve = root.panels.notch.fileDragNear && !Shelf.draggingOut && drop.hasUrls;
+            root.panels.notch.fileDragNear = false;
+            if (!shelve)
+                return;
+
+            Shelf.add(drop.urls);
+            // A copy, never a move: the file stays where it was, the shelf only points at it
+            drop.accept(Qt.CopyAction);
+        }
+
+        Timer {
+            id: shelfLeave
+
+            interval: 150
+            onTriggered: root.panels.notch.fileDragNear = false
+        }
     }
 
     // Monitor individual visibility changes

@@ -23,6 +23,9 @@ Item {
     // What to show: the playing track (cover, title, visualiser) and/or the clock
     property bool showMedia: true
     property bool showClock
+    // NOTE(fork): the brief pill that comes down on a track change, where the name is the whole point
+    // of it being there, so it is out even in the compact look. Set by the Wrapper.
+    property bool trackChanged
 
     // NOTE(fork): which Dynamic Island activity has the notch, if any: "keylock", "notif", or ""
     // for the standing content (clock, media). Set by the Wrapper from NotchIsland.
@@ -64,9 +67,9 @@ Item {
     // takesPointer there)
     property bool hovered
 
-    // Whether the track's name is out: always in the wider layout, and in the compact one only
-    // while the pointer is over the pill
-    readonly property bool showTrack: root.showMedia && (!root.minimal || root.hovered)
+    // Whether the track's name is out: always in the wider layout, and in the compact one while the
+    // pointer is over the pill or the pill has just come down for a new track (see trackChanged)
+    readonly property bool showTrack: root.showMedia && (!root.minimal || root.hovered || root.trackChanged)
 
     // Eased 0..1 versions of the sections that grow in and out instead of snapping
     property real clockProg: showClock ? 1 : 0

@@ -16,13 +16,18 @@ Singleton {
     property string scheme
     property string flavour
     property string variant
-    readonly property bool light: showPreview ? previewLight : currentLight
+    readonly property bool light: showPreview ? previewLight : albumActive ? albumLight : currentLight
     property bool currentLight
     property bool previewLight
-    readonly property M3Palette palette: showPreview ? preview : current
+    // NOTE(fork): the playing album's colours, laid over the scheme's while music plays (see
+    // services/AlbumColours.qml). A wallpaper preview still wins over them, being the more deliberate
+    property bool albumActive
+    property bool albumLight
+    readonly property M3Palette palette: showPreview ? preview : albumActive ? album : current
     readonly property M3TPalette tPalette: M3TPalette {}
     readonly property M3Palette current: M3Palette {}
     readonly property M3Palette preview: M3Palette {}
+    readonly property M3Palette album: M3Palette {}
     readonly property Transparency transparency: Transparency {}
     readonly property alias wallLuminance: analyser.luminance
 
@@ -40,11 +45,9 @@ Singleton {
 
         // NOTE(fork): in light mode each layer steps darker, as M3's light containers do. It used to
         // brighten the first layer, which on a light surface took cards and rows to plain white, so
-        // nothing in a light panel stood apart from what it sat on
-        // NOTE(fork): the light step used to scale with (1 - base) alone, which at a mostly opaque base
-        // (0.95) came to under 1% a layer - rows and cards were the same white as the panel they sat
-        // on, and light mode read flat. It now keeps a fixed step of its own on top
-        const offset = light ? -layer * (0.035 + 0.15 * (1 - transparency.base) * (1 + wallLuminance)) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
+        // nothing in a light panel stood apart from what it sat on. The step is fixed rather than tied
+        // to the base transparency, since light mode's surfaces are near opaque and that left it at ~3%
+        const offset = light ? -layer * 0.025 * (1 + wallLuminance) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
         const scale = (luminance + offset) / luminance;
         const r = Math.max(0, Math.min(1, c.r * scale));
         const g = Math.max(0, Math.min(1, c.g * scale));
@@ -58,6 +61,11 @@ Singleton {
             return c;
 
         return layer === 0 ? Qt.alpha(c, transparency.base) : alterColour(c, transparency.layers, layer ?? 1);
+    }
+
+    // NOTE(fork): closes the given share of the gap between an opacity and fully opaque, in light mode only
+    function toLightOpacity(a: real, share: real): real {
+        return light ? a + (1 - a) * share : a;
     }
 
     function on(c: color): color {
@@ -83,6 +91,18 @@ Singleton {
             const propName = name.startsWith("term") ? name : `m3${name}`;
             if (colours.hasOwnProperty(propName))
                 colours[propName] = `#${colour}`;
+        }
+    }
+
+    // NOTE(fork): fills the album palette from a scheme worked out from a cover, without touching
+    // the scheme's own name, flavour or mode
+    function loadAlbum(data: string): void {
+        const scheme = JSON.parse(data);
+        albumLight = scheme.mode === "light";
+        for (const [name, colour] of Object.entries(scheme.colours)) {
+            const propName = name.startsWith("term") ? name : `m3${name}`;
+            if (album.hasOwnProperty(propName))
+                album[propName] = `#${colour}`;
         }
     }
 
@@ -156,9 +176,11 @@ Singleton {
         // blur the panels go solid
         readonly property bool enabled: wanted && PowerSaving.blur
         // NOTE(fork): light mode no longer goes a step more see-through than dark. Whatever is behind
-        // is usually darker than a light surface, and showed through it as grey smudges
-        readonly property real base: Math.max(0, Math.min(1, Tokens.transparency.base))
-        readonly property real layers: Math.max(0, Math.min(1, Tokens.transparency.layers))
+        // is usually darker than a light surface, and showed through it as grey smudges. For the same
+        // reason it now goes most of the way to opaque: what reads as glass on a dark surface reads as
+        // dirt on a light one
+        readonly property real base: root.toLightOpacity(Math.max(0, Math.min(1, Tokens.transparency.base)), 0.6)
+        readonly property real layers: root.toLightOpacity(Math.max(0, Math.min(1, Tokens.transparency.layers)), 0.6)
 
         onEnabledChanged: {
             if (enabled)

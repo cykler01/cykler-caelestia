@@ -26,6 +26,8 @@ CAELESTIA_STRAY_DIRS=(
     /usr/local/etc/xdg/quickshell/caelestia
     /usr/local/lib/qt6/qml/Caelestia
     /usr/local/lib/caelestia
+    /usr/local/lib64/qt6/qml/Caelestia
+    /usr/local/lib64/caelestia
 )
 
 # A file installed verbatim from the source tree, used to tell whether the thing

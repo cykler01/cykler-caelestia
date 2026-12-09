@@ -34,6 +34,21 @@ Item {
     // mistaken for a cold start on a later pill.
     property bool cavaWarm: false
 
+    // NOTE(fork): the drop shelf (services/Shelf.qml). Called up wherever the notch is while a file is
+    // dragged towards it (fileDragNear, set from modules/drawers/Interactions.qml) or while it has
+    // been asked up, and otherwise stands beside an empty workspace's notch for as long as it holds
+    // anything, like a download does
+    property bool fileDragNear
+    readonly property bool shelfDropping: root.fileDragNear || shelfSegment.dropHovered
+    readonly property bool shelfCalled: root.shelfDropping || Shelf.peek
+    readonly property bool shelfShown: root.shelfCalled || (Shelf.count > 0 && emptyWorkspace)
+
+    // NOTE(fork): the website's build (services/Builds.qml). A run in progress stands beside an
+    // empty workspace's notch like a download; the moment it finishes is news wherever the notch
+    // is, so that brings it down and out of the bar on any workspace, held open with the result
+    readonly property bool buildCalled: Builds.notchWanted && Builds.flashing
+    readonly property bool buildShown: Builds.notchWanted && (emptyWorkspace || Builds.flashing)
+
     // Whether the pill is showing the in-shell player rather than an MPRIS one. Whichever one is
     // actually making sound right now wins outright; if neither is, both sides remember what was
     // last playing for a while after it pauses (Players.recentPlayer / Music.recentlyPlaying) so
@@ -79,7 +94,7 @@ Item {
         if (width <= 0 || height <= 0 || inBarProg >= 0.001 || offsetScale > 0.001 || activityShown || pillHovered)
             return;
         // A bubble opened out under the pointer is no more its resting size than the pill is
-        if (downloadBubble.expanded || recordingBubble.expanded || timerBubble.expanded || stopwatchBubble.expanded)
+        if (downloadBubble.expanded || recordingBubble.expanded || shelfBubble.expanded || timerBubble.expanded || stopwatchBubble.expanded || buildBubble.expanded)
             return;
         coverW = width;
         coverH = height;
@@ -295,13 +310,13 @@ Item {
 
     // The authentication prompt is a panel of its own, drawn where the notch would be (it has to
     // hold the keyboard, which the drawers window cannot), so the notch steps out of its way
-    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive && (!coveredByFloating || activityShown)
+    readonly property bool shouldBeActive: Config.notch.enabled && (persistent || trackActive || activityShown || downloadsShown || recordingShown || shelfShown || buildShown) && !screenState.dashboard && !screenState.launcher && !NotchIsland.authActive && (!coveredByFloating || activityShown || shelfCalled || buildCalled)
     property real offsetScale: shouldBeActive ? 0 : 1
 
     // NOTE(fork): an activity pulls the notch back out of the bar band (see inBarProg below) for as
     // long as it is up: a notification is taller and wider than the band, and the island standing
     // out is the point of it. Eased on its own so arriving mid-morph still reads as one move.
-    property real activityPop: activityShown ? 1 : 0
+    property real activityPop: activityShown || shelfCalled || buildCalled ? 1 : 0
 
     // NOTE(fork): handles on the side bubbles declared further down, for the window that draws
     // their surfaces and marks out where the pointer can reach them
@@ -309,6 +324,8 @@ Item {
     readonly property alias recordingBubble: recordingBubble
     readonly property alias timerBubble: timerBubble
     readonly property alias stopwatchBubble: stopwatchBubble
+    readonly property alias shelfBubble: shelfBubble
+    readonly property alias buildBubble: buildBubble
 
     // Whether the pill is carrying a mark for a bubble that has been put away. One of the two
     // reasons the pill takes the pointer at all (see takesPointer below and
@@ -325,20 +342,6 @@ Item {
     // pill so that the width below can be left alone while it happens: the name coming out is what
     // grows the pill then, and easing the width on top of that had the text out ahead of it
     readonly property bool pillHovered: pillHover.hovered
-
-    // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
-    // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
-    // autosensitivity first, which holds the bars at nothing for a good second before they climb
-    // to a visible height, and that is most of the pill's brief time on screen. Holding a ref for
-    // as long as something is playing keeps it warmed up, so a track change shows a visualiser
-    // that is already up to level instead of a blank pill that fills in late.
-    //
-    // The analyser is the most expensive thing the notch does (it runs a transform about 85 times a second for
-    // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
-    // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
-    ServiceRef {
-        service: Config.notch.enabled && root.playing && (!PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery) && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
-    }
 
     // Whether the pill's visualiser is allowed to run: the brief pill after a track change always, the standing
     // one (clock plus music, kept up as long as there is something playing) only on mains power, so a track playing
@@ -372,8 +375,8 @@ Item {
     readonly property real hangX: Config.notch.align === PanelAlign.Start ? 0 : Config.notch.align === PanelAlign.End ? parent.width - width : (parent.width - width) / 2 + (barRef ? (barRef.insetRight - barRef.insetLeft) / 2 : 0) + groupShift
 
     // NOTE(fork): how far the side bubbles reach out either side of the pill, once they are in
-    readonly property real leftExtTarget: (downloadBubble.shown ? downloadBubble.width + downloadBubble.gap : 0) + (recordingBubble.shown ? recordingBubble.width + recordingBubble.gap : 0)
-    readonly property real rightExtTarget: (timerBubble.shown ? timerBubble.width + timerBubble.gap : 0) + (stopwatchBubble.shown ? stopwatchBubble.width + stopwatchBubble.gap : 0)
+    readonly property real leftExtTarget: (downloadBubble.shown ? downloadBubble.width + downloadBubble.gap : 0) + (recordingBubble.shown ? recordingBubble.width + recordingBubble.gap : 0) + (shelfBubble.shown ? shelfBubble.width + shelfBubble.gap : 0)
+    readonly property real rightExtTarget: (timerBubble.shown ? timerBubble.width + timerBubble.gap : 0) + (stopwatchBubble.shown ? stopwatchBubble.width + stopwatchBubble.gap : 0) + (buildBubble.shown ? buildBubble.width + buildBubble.gap : 0)
     // Centred, it is the whole row - bubbles and pill together - that sits in the middle, not the
     // pill with the bubbles hung off one side of it: a recording on its own put everything left of
     // centre, and further still once the bubble opened out under the pointer. Eased as bubbles
@@ -400,6 +403,15 @@ Item {
     // content into the band
     readonly property real bgY: onVerticalBar ? (-height - 5) * (1 - (1 - offsetScale) * (1 - inBarProg)) : y
 
+    onWidthChanged: {
+        if (width > 0 && inBarProg < 0.001)
+            coverW = width;
+    }
+    onHeightChanged: {
+        if (height > 0 && inBarProg < 0.001)
+            coverH = height;
+    }
+
     visible: offsetScale < 1
     // Plain bindings rather than anchors, so the position can change live
 
@@ -412,15 +424,38 @@ Item {
 
     rotation: onVerticalBar && inBarProg > 0.5 ? (barRef.onLeft ? -90 : 90) : 0
 
-    Behavior on rotation {
-        Anim {}
-    }
-
     implicitWidth: content.implicitWidth
 
     implicitHeight: content.implicitHeight
 
     opacity: 1 - offsetScale
+
+    // Hyprland sends nothing while a floating window is dragged or resized, so its position is
+    // only known again on the next window event - polled lightly while it could matter
+    Timer {
+        running: Config.notch.enabled && root.emptyWorkspace && (root.monitor?.activeWorkspace?.toplevels?.values.length ?? 0) > 0
+        interval: 1000
+        repeat: true
+        onTriggered: Hyprland.refreshToplevels()
+    }
+
+    // Services are reference counted, so cava - and the PipeWire capture it reads - stops the
+    // moment the pill's own ref (in Pill.qml) goes away. Started cold it has to settle its
+    // autosensitivity first, which holds the bars at nothing for a good second before they climb
+    // to a visible height, and that is most of the pill's brief time on screen. Holding a ref for
+    // as long as something is playing keeps it warmed up, so a track change shows a visualiser
+    // that is already up to level instead of a blank pill that fills in late.
+    //
+    // The analyser is the most expensive thing the notch does (it runs a transform about 85 times a second for
+    // as long as it is held), so it is only held this way on mains power. On battery the pill's own placeholder
+    // pattern covers the first moments, and the analyser starts when a pill with a visualiser actually appears.
+    ServiceRef {
+        service: Config.notch.enabled && root.playing && (!PowerSaving.onBattery || GlobalConfig.general.battery.powerManagement.notchVisualiserOnBattery) && !PowerSaving.pauseVisualisers && PowerSaving.animations ? Audio.cava : null
+    }
+
+    Behavior on rotation {
+        Anim {}
+    }
 
     Behavior on offsetScale {
         // Gets out of a window's way quickly rather than at its usual leisurely pace
@@ -591,6 +626,37 @@ Item {
         }
     }
 
+    // NOTE(fork): the drop shelf, furthest out on the left past the download and the recording. Held
+    // open while a file is on its way in or the shelf has been asked up, so there is room to drop
+    // onto and to drag back out of without having to hover it open first
+    Bubble {
+        id: shelfBubble
+
+        shown: root.shelfShown && root.shouldBeActive && root.inBarProg < 0.001
+        forceExpanded: root.shelfCalled
+        size: root.height
+        detailWidth: shelfSegment.detailWidth
+        mirrored: true
+        x: (recordingBubble.visible ? recordingBubble.x : downloadBubble.visible ? downloadBubble.x : 0) - width - shelfBubble.gap
+        y: 0
+
+        onHoveredChanged: Shelf.hoverRefs += shelfBubble.hovered ? 1 : -1
+
+        ShelfSegment {
+            id: shelfSegment
+
+            anchors.fill: parent
+
+            expandProg: shelfBubble.expandProg
+            mirrored: shelfBubble.mirrored
+            dropping: root.shelfDropping
+            onDropped: urls => {
+                Shelf.add(urls);
+                root.fileDragNear = false;
+            }
+        }
+    }
+
     Bubble {
         id: timerBubble
 
@@ -644,6 +710,29 @@ Item {
         }
     }
 
+    // NOTE(fork): the website's build, past the stopwatch (or in its place) on the right
+    Bubble {
+        id: buildBubble
+
+        shown: root.buildShown && root.shouldBeActive && root.inBarProg < 0.001
+        forceExpanded: root.buildCalled
+        size: root.height
+        detailWidth: buildSegment.detailWidth
+        x: stopwatchBubble.x + (stopwatchBubble.visible ? stopwatchBubble.width + buildBubble.gap : 0)
+        y: 0
+
+        BuildSegment {
+            id: buildSegment
+
+            anchors.fill: parent
+
+            expandProg: buildBubble.expandProg
+            mirrored: buildBubble.mirrored
+            onDismissed: Builds.dismiss()
+            onActivated: Builds.open(null)
+        }
+    }
+
     Loader {
         id: content
 
@@ -660,8 +749,9 @@ Item {
             cavaWarm: root.cavaWarm
             allowLive: root.visualiserLive
             playing: root.playing
+            trackChanged: root.trackActive
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
-            showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
+            showClock: (root.persistent || root.downloadsShown || root.recordingShown || root.shelfShown || root.buildShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
             compact: root.inBarProg > 0.5
             hovered: root.pillHovered

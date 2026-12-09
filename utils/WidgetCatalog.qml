@@ -634,6 +634,41 @@ Singleton {
             ]
         },
         {
+            id: "shelf",
+            name: Tr.tr("Drop shelf"),
+            icon: "inventory_2",
+            types: [
+                {
+                    id: "grid",
+                    name: Tr.tr("Files with names"),
+                    height: 6
+                },
+                {
+                    id: "strip",
+                    name: Tr.tr("Slim strip"),
+                    height: 3,
+                    width: 10
+                }
+            ]
+        },
+        {
+            id: "builds",
+            name: Tr.tr("Website builds"),
+            icon: "rocket_launch",
+            types: [
+                {
+                    id: "latest",
+                    name: Tr.tr("Latest build"),
+                    height: 4
+                },
+                {
+                    id: "history",
+                    name: Tr.tr("Recent builds"),
+                    height: 6
+                }
+            ]
+        },
+        {
             id: "sun",
             name: Tr.tr("Daylight"),
             icon: "wb_sunny",
