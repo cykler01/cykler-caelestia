@@ -403,15 +403,6 @@ Item {
     // content into the band
     readonly property real bgY: onVerticalBar ? (-height - 5) * (1 - (1 - offsetScale) * (1 - inBarProg)) : y
 
-    onWidthChanged: {
-        if (width > 0 && inBarProg < 0.001)
-            coverW = width;
-    }
-    onHeightChanged: {
-        if (height > 0 && inBarProg < 0.001)
-            coverH = height;
-    }
-
     visible: offsetScale < 1
     // Plain bindings rather than anchors, so the position can change live
 
