@@ -41,7 +41,10 @@ Singleton {
         // NOTE(fork): in light mode each layer steps darker, as M3's light containers do. It used to
         // brighten the first layer, which on a light surface took cards and rows to plain white, so
         // nothing in a light panel stood apart from what it sat on
-        const offset = light ? -layer * 0.15 * (1 - transparency.base) * (1 + wallLuminance) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
+        // NOTE(fork): the light step used to scale with (1 - base) alone, which at a mostly opaque base
+        // (0.95) came to under 1% a layer - rows and cards were the same white as the panel they sat
+        // on, and light mode read flat. It now keeps a fixed step of its own on top
+        const offset = light ? -layer * (0.035 + 0.15 * (1 - transparency.base) * (1 + wallLuminance)) : 0.3 * (1 - transparency.base) * (1 + wallLuminance * 2.5);
         const scale = (luminance + offset) / luminance;
         const r = Math.max(0, Math.min(1, c.r * scale));
         const g = Math.max(0, Math.min(1, c.g * scale));
@@ -145,7 +148,13 @@ Singleton {
     }
 
     component Transparency: QtObject {
-        readonly property bool enabled: Tokens.transparency.enabled
+        // What the setting asks for, which is what the toggle in settings shows
+        readonly property bool wanted: Tokens.transparency.enabled
+        // NOTE(fork): what actually gets drawn. The panels are only see-through because Hyprland blurs
+        // what is under them; with blur off (a battery profile, game mode) they were left translucent
+        // over a sharp desktop, and the widgets read straight through them as ghost text. So with no
+        // blur the panels go solid
+        readonly property bool enabled: wanted && PowerSaving.blur
         // NOTE(fork): light mode no longer goes a step more see-through than dark. Whatever is behind
         // is usually darker than a light surface, and showed through it as grey smudges
         readonly property real base: Math.max(0, Math.min(1, Tokens.transparency.base))
