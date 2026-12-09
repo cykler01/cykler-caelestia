@@ -20,11 +20,16 @@ Singleton {
     property var modes: ({})
 
     readonly property string currentMode: root.modeFor(Wallpapers.actualCurrent)
-    readonly property list<string> videoExtensions: ["mp4", "webm", "mkv", "mov", "m4v", "avi"]
+    readonly property list<string> videoExtensions: ["mp4", "mkv", "webm", "mov", "avi"]
 
     // "auto", "dark" or "light"
     function modeFor(path: string): string {
         return root.modes[path] ?? "auto";
+    }
+
+    function isVideoFile(path: string): bool {
+        const ext = path.split(".").pop()?.toLowerCase() ?? "";
+        return root.videoExtensions.includes(ext);
     }
 
     // Smart scheme keeps its pick for each wallpaper in a cache file
@@ -71,8 +76,6 @@ elif opts is not None:
 
         if (path !== Wallpapers.actualCurrent)
             return;
-        if (root.isVideoFile(path))
-            return;
         if (mode === "dark" || mode === "light")
             Quickshell.execDetached(["caelestia", "scheme", "set", "-m", mode]);
         else
@@ -82,35 +85,8 @@ elif opts is not None:
 
     // The command that puts up a wallpaper, with its own mode applied straight after when it has
     // one, so smart scheme's pick never shows in between
-
-    function isVideoFile(path: string): bool {
-        const ext = path.split(".").pop()?.toLowerCase() ?? "";
-        return root.videoExtensions.includes(ext);
-    }
-
     function wallpaperCommand(path: string): list<string> {
         const mode = root.modes[path];
-        const statePath = `${Paths.state}/wallpaper/path.txt`;
-        const stateDir = `${Paths.state}/wallpaper`;
-        const frameDir = `${Paths.cache}/wallpaper`;
-        const framePath = `${frameDir}/video-frame.jpg`;
-        const smartArgs = Wallpapers.smartArg.map(a => JSON.stringify(a)).join(" ");
-        if (root.isVideoFile(path)) {
-            const applyFrame = mode
-                ? `caelestia wallpaper -f ${JSON.stringify(framePath)} --no-smart && caelestia scheme set -m "$2"`
-                : `caelestia wallpaper -f ${JSON.stringify(framePath)} ${smartArgs}`;
-            const fallbackMode = mode ? ` || caelestia scheme set -m "$2"` : "";
-            const writeVideoPath = `printf '%s' "$1" > ${JSON.stringify(statePath)}`;
-            const extract = `ffmpeg -loglevel error -y -ss 1 -i "$1" -frames:v 1 ${JSON.stringify(framePath)} 2>/dev/null || ffmpeg -loglevel error -y -ss 0 -i "$1" -frames:v 1 ${JSON.stringify(framePath)}`;
-            const frameStep = `(command -v ffmpeg >/dev/null 2>&1 && (${extract}) && ${applyFrame})${fallbackMode} || true`;
-            const cmd = [
-                `mkdir -p ${JSON.stringify(stateDir)} ${JSON.stringify(frameDir)}`,
-                writeVideoPath,
-                frameStep,
-                writeVideoPath
-            ].join(" && ");
-            return mode ? ["sh", "-c", cmd, "sh", path, mode] : ["sh", "-c", cmd, "sh", path];
-        }
         if (!mode)
             return ["caelestia", "wallpaper", "-f", path, ...Wallpapers.smartArg];
         return ["sh", "-c", "caelestia wallpaper -f \"$1\" --no-smart && caelestia scheme set -m \"$2\"", "sh", path, mode];
