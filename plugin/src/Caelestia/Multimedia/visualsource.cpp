@@ -1,5 +1,7 @@
 #include "visualsource.hpp"
 
+#include <algorithm>
+
 #include <qcoreevent.h>
 #include <qmimedatabase.h>
 #include <qquickwindow.h>
@@ -16,6 +18,7 @@ using Qt::StringLiterals::operator""_s;
 VisualSource::VisualSource(QObject* parent)
     : QObject(parent) {
     m_player.setLoops(QMediaPlayer::Infinite);
+    m_player.setPlaybackRate(m_playbackRate);
     QObject::connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &VisualSource::onMediaStatusChanged);
 }
 
@@ -87,6 +90,20 @@ void VisualSource::setPlaying(bool playing) {
     m_playing = playing;
     emit playingChanged();
     syncPlayer();
+}
+
+qreal VisualSource::playbackRate() const {
+    return m_playbackRate;
+}
+
+void VisualSource::setPlaybackRate(qreal playbackRate) {
+    const qreal clamped = std::clamp(playbackRate, 0.25, 2.0);
+    if (qFuzzyCompare(m_playbackRate, clamped))
+        return;
+
+    m_playbackRate = clamped;
+    m_player.setPlaybackRate(m_playbackRate);
+    emit playbackRateChanged();
 }
 
 VisualSource::FillMode VisualSource::fillMode() const {
@@ -320,6 +337,7 @@ void VisualSource::onMediaStatusChanged(QMediaPlayer::MediaStatus status) {
     if (m_position > 0)
         m_player.setPosition(m_position);
 
+    m_player.setPlaybackRate(m_playbackRate);
     if (m_playing)
         m_player.play();
     else

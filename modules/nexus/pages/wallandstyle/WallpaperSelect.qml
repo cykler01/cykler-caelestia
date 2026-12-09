@@ -7,6 +7,7 @@ import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Models
+import Caelestia.State
 import qs.components
 import qs.components.controls
 import qs.components.filedialog
@@ -44,9 +45,9 @@ PageBase {
                 FileDialog {
                     id: browseDialog
 
-                    title: Tr.tr("Select an image")
-                    filterLabel: Tr.tr("Image files")
-                    filters: Images.validImageExtensions
+                    title: Tr.tr("Select a wallpaper")
+                    filterLabel: Tr.tr("Images & videos")
+                    filters: Images.validImageExtensions.concat(WallpaperModes.videoExtensions)
                     onAccepted: path => {
                         Wallpapers.setWallpaper(path);
                         root.nState.closeSubPage();
@@ -101,6 +102,34 @@ PageBase {
             to: 240
             stepSize: 5
             onMoved: v => GlobalConfig.background.wallpaperCycleInterval = Math.round(v * 60000)
+        }
+
+        // Live wallpaper
+        SectionHeader {
+            text: Tr.tr("Live wallpaper")
+        }
+
+        ToggleRow {
+            first: true
+            text: Tr.tr("Play live wallpaper")
+            subtext: PowerSaving.pauseWallpaper
+                ? Tr.tr("Paused automatically while Power Saver is active")
+                : Tr.tr("Animate video and animated wallpapers on the desktop")
+            checked: PersistentState.wallpaperPlaying
+            onToggled: PersistentState.wallpaperPlaying = checked
+        }
+
+        StepperRow {
+            last: true
+            enabled: PersistentState.wallpaperPlaying
+            label: Tr.tr("Playback speed")
+            subtext: Tr.tr("Video wallpaper speed multiplier (0.25x - 2.0x)")
+            value: PersistentState.wallpaperSpeed
+            from: 0.25
+            to: 2.0
+            stepSize: 0.25
+            decimals: 2
+            onMoved: v => PersistentState.wallpaperSpeed = v
         }
 
         WallItem {
