@@ -21,6 +21,14 @@ Variants {
 
         required property ShellScreen modelData
 
+        // NOTE(fork): where the desk editor has put the desktop, published for the bottom text
+        // overlay (modules/bottomtext). It sits in a window of its own, so this is how it follows
+        // the desktop into the editor's card instead of staying at the bottom of the screen. At
+        // rest they are no offset and no scale
+        readonly property alias deskCardX: deskEditor.cardX
+        readonly property alias deskCardY: deskEditor.cardY
+        readonly property alias deskCardScale: deskEditor.cardScale
+
         screen: modelData
         name: "background"
         WlrLayershell.exclusionMode: ExclusionMode.Ignore

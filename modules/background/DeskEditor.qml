@@ -22,7 +22,7 @@ import qs.modules.lockeditor
 // Rearranging inside the card is the ordinary widget move mode (ScreenState.widgetEdit); this just
 // switches it on with the editor, hides its floating pills, and gives its picker the drawer to live in.
 // The drawer also holds the settings of the utilities, taskbar, dashboard and sidebar panels, which
-// are Nexus's own pages for them (DeskPanel.qml).
+// are Nexus's own pages for them (DeskPanel.qml), and the desktop text's (DeskTextPage.qml).
 //
 // The desktop sits under every window, so an editor opened over a covered desktop first moves this
 // monitor onto an empty workspace, and moves it back on the way out if nothing was opened meanwhile.
@@ -192,6 +192,9 @@ Item {
         case "sidebar":
             return ["sidebar"];
         case "utilities":
+            return ["utilities"];
+        case "text":
+            // The bottom text's settings live under utilities in the config
             return ["utilities"];
         }
         // The desktop and the widget picker: the widgets, the clock and the rest of the background
@@ -426,7 +429,7 @@ Item {
         root.screenState.widgetEdit = true;
         if (root.pendingPage === "widgets" && root.widgets)
             root.widgets.addingWidget = true;
-        else if (root.panels[root.pendingPage])
+        else if (root.panels[root.pendingPage] || root.pendingPage === "text")
             root.panelPage = root.pendingPage;
         root.pendingPage = "";
         history.reset();
@@ -476,7 +479,7 @@ Item {
             root.widgets.stylingIndex = -1;
             root.widgets.addingWidget = page === "widgets";
         }
-        root.panelPage = root.panels[page] ? page : "";
+        root.panelPage = (root.panels[page] || page === "text") ? page : "";
     }
 
     onPageChanged: {
@@ -921,6 +924,17 @@ Item {
                 onActivated: root.showPage(root.page === "widgets" ? "" : "widgets")
             }
 
+            EditorButton {
+                property string pageKey: "text"
+
+                icon: "subtitles"
+                text: Tr.tr("Desktop text")
+                tone: "plain"
+                fillChecked: false
+                checked: root.page === "text"
+                onActivated: root.showPage(root.page === "text" ? "" : "text")
+            }
+
             Repeater {
                 model: root.panelOrder
 
@@ -1017,6 +1031,18 @@ Item {
                 subPage: root.panels[root.shownPage]?.subPage ?? 0
                 panel: root.shownPage
                 screenState: root.screenState
+            }
+        }
+
+        // The desktop text's settings, as Nexus has them
+        Loader {
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.large
+            active: root.shownPage === "text" && root.drawerProgress > 0
+            visible: active
+
+            sourceComponent: DeskTextPage {
+                screen: root.screen
             }
         }
     }

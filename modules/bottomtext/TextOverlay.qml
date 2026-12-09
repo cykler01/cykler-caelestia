@@ -21,6 +21,16 @@ Variants {
         readonly property var bar: ShellState.componentsFor(win.screen)?.bar
         readonly property int bottomInset: (win.bar?.onBottom ? win.bar.contentThickness : GlobalConfig.border.thickness) + GlobalConfig.appearance.padding.medium
         readonly property string animStyle: GlobalConfig.utilities.bottomText.animation
+        // NOTE(fork): where the desk editor has the desktop, so the line can go inside the shrunken
+        // card with the rest of it. Without a desktop behind it, or with no editor up, these are the
+        // screen itself: no offset and no scale, so the line stays at the bottom as it always was
+        readonly property var desk: ShellState.componentsFor(win.screen)?.background ?? null
+        readonly property real deskScale: win.desk?.deskCardScale ?? 1
+        readonly property real deskX: win.desk?.deskCardX ?? 0
+        readonly property real deskY: win.desk?.deskCardY ?? 0
+        readonly property real screenW: win.screen?.width ?? win.width
+        readonly property real screenH: win.screen?.height ?? win.height
+        readonly property real deskBottom: win.deskY + win.screenH * win.deskScale
 
         readonly property string incomingText: BottomText.current
 
@@ -96,7 +106,9 @@ Variants {
         implicitHeight: label.implicitHeight + GlobalConfig.appearance.padding.large * 2
         mask: empty
 
-        margins.bottom: win.bottomInset
+        // Above the desktop's bottom edge, which is the screen's until the editor pulls the desktop
+        // up into its card; the gap is scaled along with it
+        margins.bottom: (win.screenH - win.deskBottom) + win.bottomInset * win.deskScale
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
@@ -245,23 +257,37 @@ Variants {
             id: empty
         }
 
-        StyledText {
-            id: label
+        // The line, put where the desktop's bottom edge is, scaled with the desktop editor's card
+        Item {
+            id: scaler
 
-            property real yOffset: 0
+            // Centred on the card rather than the screen, so the drawer moving the card aside takes
+            // the line with it; around the bottom edge, so scaling keeps it on that edge
+            x: win.deskX + win.screenW * win.deskScale / 2 - width / 2
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: parent.height
+            scale: win.deskScale
+            transformOrigin: Item.Bottom
 
-            readonly property bool showCursor: win.typePhase !== "idle"
-            readonly property string cursorChar: showCursor ? (win.cursorOn ? "|" : " ") : ""
+            StyledText {
+                id: label
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: yOffset
-            width: parent.width - GlobalConfig.appearance.padding.extraLargeIncreased * 2
-            text: win.shownText + cursorChar
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            color: Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.8)
-            font: Tokens.font.body.small
+                property real yOffset: 0
+
+                readonly property bool showCursor: win.typePhase !== "idle"
+                readonly property string cursorChar: showCursor ? (win.cursorOn ? "|" : " ") : ""
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: yOffset
+                width: parent.width - GlobalConfig.appearance.padding.extraLargeIncreased * 2
+                text: win.shownText + cursorChar
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                color: Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.8)
+                font: Tokens.font.body.small
+            }
         }
     }
 }
