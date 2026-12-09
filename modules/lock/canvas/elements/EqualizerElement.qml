@@ -15,7 +15,7 @@ Item {
 
     FloorEqualizer {
         anchors.fill: parent
-        maxBarHeight: root.height
+        heightOverride: root.height
         positionSetting: root.opts.grow === "down" ? "ceiling" : "floor"
         styleSetting: root.opts.style ?? "bars"
         colourSetting: root.opts.colour ?? "theme"

@@ -375,7 +375,7 @@ Variants {
                 anchors.bottom: ceiling ? undefined : parent.bottom
                 anchors.top: ceiling ? parent.top : undefined
                 anchors.topMargin: ceiling ? insets.barTop : 0
-                height: item?.implicitHeight ?? 0
+                height: item ? item.maxBarHeight : 0
                 asynchronous: true
                 active: Config.background.floorEqualizer.enabled
                 opacity: reveal

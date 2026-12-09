@@ -63,7 +63,12 @@ Item {
     // logarithmic (cava spreads the bands over 50 Hz - 10 kHz on a log scale), so this is only
     // the loudness response
     readonly property string response: root.responseSetting
-    property real maxBarHeight: Math.round(Math.max(56, (root.screen?.height ?? 1080) * 0.08) * root.amplitude)
+    // The lock screen's equalizer element fills its own box, so it hands over the height instead of
+    // letting it follow the amplitude setting (modules/lock/canvas/elements/EqualizerElement.qml)
+    property real heightOverride: -1
+    // How tall the strip is: its share of the screen, scaled by the amplitude set in Nexus > Panels.
+    // Readonly, so nothing can leave it stuck at an old size when the amplitude changes
+    readonly property real maxBarHeight: root.heightOverride > 0 ? root.heightOverride : Math.round(Math.max(56, (root.screen?.height ?? 1080) * 0.08) * root.amplitude)
     property var levels: []
 
     // NOTE(fork): whether anything has made a sound lately. Read off the levels themselves rather
