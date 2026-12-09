@@ -51,6 +51,9 @@ ShellRoot {
         FloatingWorkspaces;
         // NOTE(fork): watches for wallpaper changes to put a wallpaper's own colour mode back
         WallpaperModes;
+        // NOTE(fork): the website's builds are watched from the start, so a run is caught whether
+        // or not its card is on the desktop
+        Builds;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

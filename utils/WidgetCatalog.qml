@@ -652,6 +652,23 @@ Singleton {
             ]
         },
         {
+            id: "builds",
+            name: Tr.tr("Website builds"),
+            icon: "rocket_launch",
+            types: [
+                {
+                    id: "latest",
+                    name: Tr.tr("Latest build"),
+                    height: 4
+                },
+                {
+                    id: "history",
+                    name: Tr.tr("Recent builds"),
+                    height: 6
+                }
+            ]
+        },
+        {
             id: "sun",
             name: Tr.tr("Daylight"),
             icon: "wb_sunny",

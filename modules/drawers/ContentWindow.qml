@@ -338,14 +338,21 @@ StyledWindow {
             id: timerBg
 
             bubble: panels.notch.timerBubble
-            excludeCorners: [notchBg, stopwatchBg]
+            excludeCorners: [notchBg, stopwatchBg, buildBg]
         }
 
         BubbleBg {
             id: stopwatchBg
 
             bubble: panels.notch.stopwatchBubble
-            excludeCorners: [notchBg, timerBg]
+            excludeCorners: [notchBg, timerBg, buildBg]
+        }
+
+        BubbleBg {
+            id: buildBg
+
+            bubble: panels.notch.buildBubble
+            excludeCorners: [notchBg, timerBg, stopwatchBg]
         }
 
         PanelBg {

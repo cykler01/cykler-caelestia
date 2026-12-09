@@ -105,6 +105,10 @@ Region {
         item: root.panels.notch.stopwatchBubble
     }
 
+    N {
+        item: root.panels.notch.buildBubble
+    }
+
     // Something inside the notch, placed in the notch's own coordinates. Nothing at all while it is
     // not on screen, so a hidden bubble does not go on swallowing clicks at the top of the screen.
     component N: Region {
