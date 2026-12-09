@@ -440,6 +440,7 @@ Item {
             cavaWarm: root.cavaWarm
             allowLive: root.visualiserLive
             playing: root.playing
+            trackChanged: root.trackActive
             showMedia: root.hasRecent && (root.trackActive || (root.persistent && Config.notch.showMusic))
             showClock: (root.persistent || root.downloadsShown || root.recordingShown) && Config.notch.showClock
             activity: root.activityShown ? NotchIsland.activity : ""
