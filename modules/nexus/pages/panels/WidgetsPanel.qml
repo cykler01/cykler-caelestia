@@ -18,7 +18,7 @@ PageBase {
     readonly property var widgetsConfig: GlobalConfig.background.desktopWidgets
 
     // NOTE(fork): the card surfaces, ordered to match surfaceValues (see modules/background/DesktopCard.qml)
-    readonly property var surfaceValues: ["glass", "blur", "frosted", "material"]
+    readonly property var surfaceValues: ["glass", "blur", "frosted", "material", "clear"]
     readonly property list<MenuItem> surfaceItems: [
         MenuItem {
             text: Tr.tr("Glass")
@@ -31,6 +31,9 @@ PageBase {
         },
         MenuItem {
             text: Tr.tr("Material")
+        },
+        MenuItem {
+            text: Tr.tr("Transparent")
         }
     ]
 

@@ -32,7 +32,7 @@ Item {
 
     // NOTE(fork): the surfaces a card can wear, in the order the palette button on its handle cycles
     // them (see modules/background/DesktopCard.qml for what each one draws)
-    readonly property var surfaceStyles: ["glass", "blur", "frosted", "material"]
+    readonly property var surfaceStyles: ["glass", "blur", "frosted", "material", "clear"]
 
     // NOTE(fork): set by the desk editor while one of its panel pages (dashboard, utilities, ...) is
     // up: the cards are left as they are, neither rearranged nor pressed, so nothing is changed on
@@ -114,7 +114,8 @@ Item {
     // placements rather than the cards themselves, so the snow lands where a card sits rather than
     // where it is gliding to. The key changes whenever a card moves or resizes, which is what clears
     // the snow off a card that has been put somewhere else
-    readonly property var snowLedges: placements.filter(p => p.enabled).map(p => ({
+    // A clear card has no top edge to speak of, so nothing settles on it
+    readonly property var snowLedges: placements.filter(p => p.enabled && surfaceStyleFor(p.index) !== "clear").map(p => ({
                 key: `${p.index}:${p.col}:${p.row}:${p.w}`,
                 x: p.col * WidgetGrid.unit,
                 y: p.row * WidgetGrid.unit,
