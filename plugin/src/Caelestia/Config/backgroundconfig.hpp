@@ -143,6 +143,11 @@ class DesktopWidgetEntry : public settings::ObjectNode {
     // (WidgetCatalog.boundsFor)
     CONFIG_PROPERTY(int, w, 0)
     CONFIG_PROPERTY(int, h, 0)
+    // NOTE(fork): a photo card's own pictures, by path; empty shows the whole photo folder
+    // (background.desktopWidgets.photoDir). A single one is shown on its own
+    CONFIG_PROPERTY(QStringList, photos, {})
+    // How often a photo card moves on to its next picture, in minutes; 0 leaves it where it is
+    CONFIG_PROPERTY(int, photoInterval, 0)
 };
 CONFIG_LIST_TYPE(DesktopWidgetEntry, DesktopWidgetList)
 
@@ -212,7 +217,7 @@ class DesktopWidgets : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, opacity, 0.7)
     CONFIG_PROPERTY(bool, blur, true)
     // NOTE(fork): how the cards are drawn, from modules/background/DesktopCard.qml: "glass" (a tinted plate with the
-    // wallpaper blurred behind it), "blur" (the blur alone), "frosted" (a milky, more opaque plate) or "material" (a
+    // wallpaper blurred behind it), "blur" (the blur alone), "frosted" (a milky, more opaque plate), "clear" (no surface at all) or "material" (a
     // solid surface with no blur). A card can pick its own with the entry's `style`
     CONFIG_PROPERTY(QString, surfaceStyle, u"glass"_s)
 };
