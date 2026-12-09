@@ -107,6 +107,7 @@ ShellRoot {
     LoginScreenSync {}
     UsageTracker {}
     OffscreenRescue {}
+    NotchDemo {}
     MonitorIdentifier {
         id: monitorIdentifier
     }

@@ -9,9 +9,15 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property alias running: props.running
-    readonly property alias paused: props.paused
-    readonly property alias elapsed: props.elapsed
+    // NOTE(fork): demo puts the indicators up (the notch's bubble, the bar's dot) as if recording,
+    // without recording anything - for showing the notch off, or filming it with a recorder that
+    // would clash with a second one. Set by daemons/NotchDemo.qml
+    property bool demo
+    property real demoElapsed
+
+    readonly property bool running: props.running || root.demo
+    readonly property bool paused: props.paused && !root.demo
+    readonly property real elapsed: root.demo && !props.running ? root.demoElapsed : props.elapsed
     // NOTE(fork): how long it has been going, as 1:23 or 1:02:03, for the indicators that show it
     readonly property string elapsedDisplay: {
         const hours = Math.floor(root.elapsed / 3600);
@@ -134,4 +140,13 @@ Singleton {
         running: props.running && !props.paused
         onTriggered: props.elapsed++
     }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.demo
+        onTriggered: root.demoElapsed++
+    }
+
+    onDemoChanged: demoElapsed = 0
 }
