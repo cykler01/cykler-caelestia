@@ -33,6 +33,9 @@ Singleton {
     // launcher's colour preview, which otherwise showed the wallpaper in the mode smart scheme
     // guessed. Auto takes the mode back out, so smart scheme works it out afresh
     function pinSmart(path: string, mode: string): void {
+        if (!path || !mode || root.isVideoFile(path))
+            return;
+
         Quickshell.execDetached(["python3", "-c", `
 import hashlib, json, os, sys
 path, mode = sys.argv[1], sys.argv[2]
@@ -68,6 +71,8 @@ elif opts is not None:
 
         if (path !== Wallpapers.actualCurrent)
             return;
+        if (root.isVideoFile(path))
+            return;
         if (mode === "dark" || mode === "light")
             Quickshell.execDetached(["caelestia", "scheme", "set", "-m", mode]);
         else
@@ -95,10 +100,13 @@ elif opts is not None:
                 ? `caelestia wallpaper -f ${JSON.stringify(framePath)} --no-smart && caelestia scheme set -m "$2"`
                 : `caelestia wallpaper -f ${JSON.stringify(framePath)} ${smartArgs}`;
             const fallbackMode = mode ? ` || caelestia scheme set -m "$2"` : "";
-            const writeVideoPath = `printf \x27%s\x27 "$1" > ${JSON.stringify(statePath)}`;
+            const writeVideoPath = `printf '%s' "$1" > ${JSON.stringify(statePath)}`;
+            const extract = `ffmpeg -loglevel error -y -ss 1 -i "$1" -frames:v 1 ${JSON.stringify(framePath)} 2>/dev/null || ffmpeg -loglevel error -y -ss 0 -i "$1" -frames:v 1 ${JSON.stringify(framePath)}`;
+            const frameStep = `(command -v ffmpeg >/dev/null 2>&1 && (${extract}) && ${applyFrame})${fallbackMode} || true`;
             const cmd = [
                 `mkdir -p ${JSON.stringify(stateDir)} ${JSON.stringify(frameDir)}`,
-                `((command -v ffmpeg >/dev/null 2>&1 && ffmpeg -loglevel error -y -ss 00:00:00 -i "$1" -frames:v 1 ${JSON.stringify(framePath)} && ${applyFrame})${fallbackMode})`,
+                writeVideoPath,
+                frameStep,
                 writeVideoPath
             ].join(" && ");
             return mode ? ["sh", "-c", cmd, "sh", path, mode] : ["sh", "-c", cmd, "sh", path];

@@ -131,7 +131,6 @@ PageBase {
             onMoved: v => PersistentState.wallpaperSpeed = v
         }
 
-
         WallItem {
             Layout.topMargin: Tokens.spacing.medium
             imgHeight: Math.round(width * 0.3)
