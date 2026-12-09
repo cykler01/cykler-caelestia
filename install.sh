@@ -286,7 +286,9 @@ fi
 phase configure
 cmake_args=(-B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/)
 [[ -n "$MODULES" ]] && cmake_args+=(-DENABLE_MODULES="$MODULES")
-git describe --tags --abbrev=0 &>/dev/null || cmake_args+=(-DVERSION=0.0.0-fork)
+git describe --tags --abbrev=0 &>/dev/null || cmake_args+=(-DVERSION=0.0.0)
+# and from `git rev-parse HEAD`, which fails outright on a source download with no .git
+git rev-parse HEAD &>/dev/null || cmake_args+=(-DGIT_REVISION=unknown)
 cmake "${cmake_args[@]}"
 
 # --- Build and install ---
