@@ -12,13 +12,12 @@ DoubleSpinBox {
     property int cLayer: 1
     // The text field's own implicit width, overridable for a narrower caller (the to-do
     // deadline picker's time row, in a sidebar card) rather than every spin box everywhere
-    property int fieldWidth: 65
+    property int fieldWidth: 84
 
     function increase(): void {
         let newValue = Math.min(to, value + stepSize);
         // Round to avoid floating point precision errors
-        const decimals = stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0;
-        newValue = Math.round(newValue * Math.pow(10, decimals)) / Math.pow(10, decimals);
+        newValue = Math.round(newValue * Math.pow(10, root.decimals)) / Math.pow(10, root.decimals);
         value = newValue;
         valueModified();
     }
@@ -26,8 +25,7 @@ DoubleSpinBox {
     function decrease(): void {
         let newValue = Math.max(from, value - stepSize);
         // Round to avoid floating point precision errors
-        const decimals = stepSize < 1 ? Math.max(1, Math.ceil(-Math.log10(stepSize))) : 0;
-        newValue = Math.round(newValue * Math.pow(10, decimals)) / Math.pow(10, decimals);
+        newValue = Math.round(newValue * Math.pow(10, root.decimals)) / Math.pow(10, root.decimals);
         value = newValue;
         valueModified();
     }

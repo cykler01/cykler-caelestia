@@ -20,10 +20,16 @@ Singleton {
     property var modes: ({})
 
     readonly property string currentMode: root.modeFor(Wallpapers.actualCurrent)
+    readonly property list<string> videoExtensions: ["mp4", "mkv", "webm", "mov", "avi"]
 
     // "auto", "dark" or "light"
     function modeFor(path: string): string {
         return root.modes[path] ?? "auto";
+    }
+
+    function isVideoFile(path: string): bool {
+        const ext = path.split(".").pop()?.toLowerCase() ?? "";
+        return root.videoExtensions.includes(ext);
     }
 
     // Smart scheme keeps its pick for each wallpaper in a cache file
@@ -32,6 +38,9 @@ Singleton {
     // launcher's colour preview, which otherwise showed the wallpaper in the mode smart scheme
     // guessed. Auto takes the mode back out, so smart scheme works it out afresh
     function pinSmart(path: string, mode: string): void {
+        if (!path || !mode || root.isVideoFile(path))
+            return;
+
         Quickshell.execDetached(["python3", "-c", `
 import hashlib, json, os, sys
 path, mode = sys.argv[1], sys.argv[2]
@@ -71,7 +80,7 @@ elif opts is not None:
             Quickshell.execDetached(["caelestia", "scheme", "set", "-m", mode]);
         else
             // Back to auto: let smart scheme decide for this wallpaper again
-            Quickshell.execDetached(["caelestia", "wallpaper", "-f", path, ...Wallpapers.smartArg]);
+            Quickshell.execDetached(root.wallpaperCommand(path));
     }
 
     // The command that puts up a wallpaper, with its own mode applied straight after when it has

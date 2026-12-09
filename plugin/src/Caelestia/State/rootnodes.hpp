@@ -11,6 +11,7 @@ class PStateRoot : public settings::RootNode {
     QML_ANONYMOUS
 
     STATE_GLOBAL_PROPERTY(bool, wallpaperPlaying, true)
+    STATE_GLOBAL_PROPERTY(qreal, wallpaperSpeed, 1.0)
     STATE_GLOBAL_PROPERTY(bool, doNotDisturb, false)
     STATE_GLOBAL_PROPERTY(bool, gameMode, false)
     STATE_GLOBAL_PROPERTY(bool, bluetoothStateKnown, false)

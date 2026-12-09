@@ -93,6 +93,7 @@ Item {
 
         anchors.fill: parent
         playing: PersistentState.wallpaperPlaying && !root.paused
+        playbackRate: PersistentState.wallpaperSpeed
         animate: false
         layer.enabled: true
 

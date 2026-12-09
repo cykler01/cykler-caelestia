@@ -29,6 +29,7 @@ class VisualSource : public QObject {
     Q_PROPERTY(QUrl imagePath READ imagePath NOTIFY imagePathChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool playing READ playing WRITE setPlaying NOTIFY playingChanged)
+    Q_PROPERTY(qreal playbackRate READ playbackRate WRITE setPlaybackRate NOTIFY playbackRateChanged)
     Q_PROPERTY(caelestia::shell::multimedia::VisualSource::FillMode fillMode READ fillMode WRITE setFillMode NOTIFY
             fillModeChanged)
     // A QML VideoOutput element from QtMultimedia
@@ -65,6 +66,9 @@ public:
     [[nodiscard]] bool playing() const;
     void setPlaying(bool playing);
 
+    [[nodiscard]] qreal playbackRate() const;
+    void setPlaybackRate(qreal playbackRate);
+
     [[nodiscard]] FillMode fillMode() const;
     void setFillMode(FillMode fillMode);
 
@@ -84,6 +88,7 @@ signals:
     void imagePathChanged();
     void sourceChanged();
     void playingChanged();
+    void playbackRateChanged();
     void fillModeChanged();
     void videoOutputChanged();
     void sizeSourceChanged();
@@ -113,6 +118,7 @@ private:
     QUrl m_imagePath;
     QString m_source;
     bool m_playing = false;
+    qreal m_playbackRate = 1.0;
     FillMode m_fillMode = FillMode::PreserveAspectCrop;
     QObject* m_videoOutput = nullptr;
     QQuickItem* m_sizeSource = nullptr;
