@@ -106,6 +106,7 @@ ShellRoot {
     WallpaperRotator {}
     LoginScreenSync {}
     UsageTracker {}
+    OffscreenRescue {}
     MonitorIdentifier {
         id: monitorIdentifier
     }
