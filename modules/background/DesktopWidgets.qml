@@ -514,6 +514,12 @@ Item {
                 }
             }
             DelegateChoice {
+                roleValue: "shelf"
+                delegate: ShelfCard {
+                    gridHost: root
+                }
+            }
+            DelegateChoice {
                 roleValue: "battery"
                 delegate: BatteryCard {
                     gridHost: root
