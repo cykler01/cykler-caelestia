@@ -16,7 +16,7 @@ Item {
     required property bool pinned
     required property string ageText
     required property string ttlText
-    property string filePath: ""
+    required property string filePath
     required property var list
 
     readonly property bool isCurrent: ListView.isCurrentItem

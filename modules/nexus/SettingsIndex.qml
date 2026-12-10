@@ -1075,6 +1075,22 @@ QtObject {
             path: [11],
             title: Tr.tr("Notch"),
             section: Tr.tr("Dynamic island"),
+            label: Tr.tr("Show microphone and camera"),
+            subtext: Tr.tr("Drop the notch down to say when an app starts or stops using the microphone or camera")
+        },
+        {
+            page: "panels",
+            path: [11],
+            title: Tr.tr("Notch"),
+            section: Tr.tr("Dynamic island"),
+            label: Tr.tr("Microphone and camera duration"),
+            subtext: Tr.tr("How long the notch says an app started or stopped using the microphone or camera for (ms)")
+        },
+        {
+            page: "panels",
+            path: [11],
+            title: Tr.tr("Notch"),
+            section: Tr.tr("Dynamic island"),
             label: Tr.tr("Show notifications"),
             subtext: Tr.tr("Show notifications as they arrive in the notch")
         },

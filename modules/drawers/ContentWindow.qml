@@ -230,6 +230,14 @@ StyledWindow {
         }
     }
 
+    // NOTE(fork): the authentication prompt's dimming, while its panel is drawn here (see authBg):
+    // under the panel rather than over it, which is all the prompt's own window could do
+    StyledRect {
+        anchors.fill: parent
+        visible: authBg.hosting
+        color: Qt.alpha(Colours.palette.m3scrim, 0.45 * NotchIsland.authProg)
+    }
+
     Item {
         anchors.fill: parent
         opacity: root.surfaceColour.a
@@ -281,6 +289,24 @@ StyledWindow {
             y: bar.vertical ? bar.middleEnd : (bar.onTop ? -radius : root.height - bar.thickness)
             implicitWidth: root.middleProg <= 0.01 ? 0 : bar.vertical ? bar.thickness + radius : root.width - bar.middleEnd + radius
             implicitHeight: root.middleProg <= 0.01 ? 0 : bar.vertical ? root.height - bar.middleEnd + radius : bar.thickness + radius
+        }
+
+        // NOTE(fork): the authentication prompt's panel, drawn with the rest so it joins the top edge
+        // and settles like they do. The prompt's own window holds the keyboard and draws what is in
+        // the panel, over this (see modules/polkit and NotchIsland.authHosted)
+        BlobRect {
+            id: authBg
+
+            // Not under a fullscreen app, where the frame is put away: the prompt draws its own then
+            readonly property bool hosting: NotchIsland.authScreen === root.screen && !root.hasFullscreen && NotchIsland.authProg > 0.001
+
+            group: blobGroup
+            x: NotchIsland.authX
+            y: NotchIsland.authY
+            implicitWidth: hosting ? NotchIsland.authWidth : 0
+            implicitHeight: hosting ? NotchIsland.authHeight : 0
+            radius: NotchIsland.authRadius
+            deformScale: (0.1 * Config.appearance.deformScale) / 10000
         }
 
         PanelBg {
@@ -528,6 +554,29 @@ StyledWindow {
     // The shape also reaches back under whatever it stands beside, far enough that the two are
     // drawn as one surface rather than as two shapes pinched together at a waist. Only the shape
     // reaches: the bubble's content stays where it is, so the ring is never pushed into the clock.
+    // NOTE(fork): which screen's drawers window draws the authentication prompt's panel, and what the
+    // prompt needs back from it to sit in that panel (see NotchIsland.authHosted)
+    Binding {
+        target: NotchIsland
+        property: "authHosted"
+        value: !root.hasFullscreen
+        when: NotchIsland.authScreen === root.screen
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authInsetTop"
+        value: bar.insetTop
+        when: NotchIsland.authScreen === root.screen
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authDeform"
+        value: authBg.deformMatrix
+        when: authBg.hosting
+    }
+
     component PanelBg: BlobRect {
         required property Item panel
         property real deformAmount: 0.15

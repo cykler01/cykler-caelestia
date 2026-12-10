@@ -27,7 +27,7 @@ Item {
     // of it being there, so it is out even in the compact look. Set by the Wrapper.
     property bool trackChanged
 
-    // NOTE(fork): which Dynamic Island activity has the notch, if any: "keylock", "notif", or ""
+    // NOTE(fork): which Dynamic Island activity has the notch, if any: "keylock", "privacy", "notif", or ""
     // for the standing content (clock, media). Set by the Wrapper from NotchIsland.
     property string activity
 
@@ -210,7 +210,7 @@ Item {
         active: root.activityHeld
         opacity: root.activity === "" ? 0 : 1
         visible: opacity > 0
-        sourceComponent: root.shownActivity === "notif" ? notifPill : lockPill
+        sourceComponent: root.shownActivity === "notif" ? notifPill : root.shownActivity === "privacy" ? privacyPill : lockPill
 
         Behavior on opacity {
             Anim {
@@ -552,6 +552,12 @@ Item {
         id: lockPill
 
         LockPill {}
+    }
+
+    Component {
+        id: privacyPill
+
+        PrivacyPill {}
     }
 
     Component {

@@ -7,8 +7,8 @@ import Caelestia.Services
 import qs.services
 
 // NOTE(fork): the notch's Dynamic Island activities - the short lived things it stands up to show
-// that are neither the clock nor what is playing: a lock key turning on or off, a notification
-// arriving, and (through authActive) the authentication prompt taking its place.
+// that are neither the clock nor what is playing: a lock key turning on or off, an app starting
+// or stopping using the microphone or camera, a notification arriving, and (through authActive) the authentication prompt taking its place.
 //
 // It lives in one service rather than in each screen's notch so every monitor shows the same thing
 // at the same instant, and so a notification's popup is claimed exactly once however many notches
@@ -21,6 +21,8 @@ Singleton {
     readonly property string activity: {
         if (root.notifShown)
             return "notif";
+        if (root.privacyShown)
+            return "privacy";
         if (root.lockShown)
             return "keylock";
         return "";
@@ -31,6 +33,25 @@ Singleton {
     // keyboard, which the drawers window cannot), so the notch steps aside for it rather than
     // drawing it: see modules/polkit.
     property bool authActive
+
+    // NOTE(fork): the prompt's panel, shared between the two windows that make it up. The prompt
+    // has to be a window of its own to hold the keyboard, but a shape drawn there can only ever be
+    // a box floating under the edge: it is the drawers window's blobs that join the frame and each
+    // other. So the prompt says where its panel is (in screen coordinates, both windows covering
+    // the whole screen) and how far open, and the drawers window of that screen draws the shape in
+    // with its own and hands back what the prompt needs to sit in it: the inside of the top edge
+    // and the shape's deform. authHosted says a drawers window is doing that; without one (a
+    // fullscreen app has it out of the way) the prompt draws its own shape, as it used to
+    property ShellScreen authScreen
+    property real authProg
+    property real authX
+    property real authY
+    property real authWidth
+    property real authHeight
+    property real authRadius
+    property bool authHosted
+    property real authInsetTop
+    property matrix4x4 authDeform
 
     // --- Tucked-away side bubbles ---
 
@@ -58,6 +79,15 @@ Singleton {
     // state of things rather than as a change
     property bool lockReady
 
+    // --- Microphone and camera ---
+
+    // Which one an app just started or stopped using ("mic" or "camera"), which way, and which
+    // app; "" when it could not be told (a camera used through pipewire)
+    property string privacyKind: "mic"
+    property bool privacyOn
+    property string privacyApp
+    property bool privacyShown
+
     // --- Notifications ---
 
     // A snapshot of what arrived rather than the notification itself: a source rule can mean it is
@@ -81,6 +111,18 @@ Singleton {
         root.lockState = state;
         root.lockShown = true;
         lockTimer.restart();
+    }
+
+    // Brings the island down to say an app started or stopped using the microphone or camera
+    function flashPrivacy(kind: string, on: bool, app: string): void {
+        if (!GlobalConfig.notch.enabled || !GlobalConfig.notch.showPrivacy)
+            return;
+
+        root.privacyKind = kind;
+        root.privacyOn = on;
+        root.privacyApp = app;
+        root.privacyShown = true;
+        privacyTimer.restart();
     }
 
     // Whether this app is one the island is for. With no apps named it is for none of them, so
@@ -125,6 +167,8 @@ Singleton {
         // this one is over
         root.lockShown = false;
         lockTimer.stop();
+        root.privacyShown = false;
+        privacyTimer.stop();
 
         if (GlobalConfig.notch.notifsTakeOver)
             notif.popup = false;
@@ -133,8 +177,10 @@ Singleton {
     // Takes the island back down early, for whoever has a reason to
     function clear(): void {
         root.lockShown = false;
+        root.privacyShown = false;
         root.notifShown = false;
         lockTimer.stop();
+        privacyTimer.stop();
         notifTimer.stop();
     }
 
@@ -195,6 +241,26 @@ Singleton {
     }
 
     Connections {
+        function onMicStarted(app: string): void {
+            root.flashPrivacy("mic", true, app);
+        }
+
+        function onMicStopped(app: string): void {
+            root.flashPrivacy("mic", false, app);
+        }
+
+        function onCameraStarted(app: string): void {
+            root.flashPrivacy("camera", true, app);
+        }
+
+        function onCameraStopped(app: string): void {
+            root.flashPrivacy("camera", false, app);
+        }
+
+        target: Privacy
+    }
+
+    Connections {
         function onNotified(notif: var): void {
             root.showNotif(notif);
         }
@@ -215,6 +281,13 @@ Singleton {
 
         interval: GlobalConfig.notch.keyLockDuration
         onTriggered: root.lockShown = false
+    }
+
+    Timer {
+        id: privacyTimer
+
+        interval: GlobalConfig.notch.privacyDuration
+        onTriggered: root.privacyShown = false
     }
 
     Timer {
