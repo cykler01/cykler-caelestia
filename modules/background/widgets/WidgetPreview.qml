@@ -27,7 +27,13 @@ Item {
 
     // The size the card is built at before scaling: exactly what it gets on the desktop
     readonly property real cardWidth: root.widthCells * WidgetGrid.unit - WidgetGrid.gap
-    readonly property real cardHeight: root.cells * WidgetGrid.unit - WidgetGrid.gap
+    // NOTE(fork): by the desktop's own rule (WidgetCard.qml): never shorter than the content, rounded
+    // up to whole cells. The catalog's height is only where a card starts; one whose content needs
+    // more grows on the desktop, and a preview held to the catalog's height clipped that extra off -
+    // so a card dragged out of the picker grew a row the moment it was dropped
+    readonly property int contentCells: card.item ? Math.ceil((card.item.implicitHeight + WidgetGrid.gap) / WidgetGrid.unit) : 0
+    readonly property int effectiveCells: Math.max(root.cells, root.contentCells)
+    readonly property real cardHeight: root.effectiveCells * WidgetGrid.unit - WidgetGrid.gap
 
     // NOTE(fork): never above 1. A card narrower than the tile it is shown in used to be blown up to
     // fill it, which is both a lie about the size it will be on the desktop and a soft, scaled-up

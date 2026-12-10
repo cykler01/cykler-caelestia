@@ -629,7 +629,8 @@ Singleton {
                 {
                     id: "rings",
                     name: Tr.tr("Rings"),
-                    height: 5
+                    // The rings with their name and reset time under each come to six cells
+                    height: 6
                 }
             ]
         },

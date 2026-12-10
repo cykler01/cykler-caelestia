@@ -324,7 +324,10 @@ Item {
     // would go. Positions come in scene coordinates, so the editor shrinking the desktop is allowed for
     property var incoming: null
 
-    function dragIncoming(kind: string, type: string, scenePos: point): bool {
+    // NOTE(fork): `cells` is how tall the picker measured the card to be (see WidgetPreview.qml's
+    // effectiveCells), which is the height it really takes once dropped when its content needs more
+    // than the catalog gives it; the catalog's height is used when the picker has not measured it yet
+    function dragIncoming(kind: string, type: string, scenePos: point, cells: int): bool {
         const p = root.mapFromItem(null, scenePos.x, scenePos.y);
         if (p.x < 0 || p.y < 0 || p.x >= width || p.y >= height) {
             cancelIncoming();
@@ -332,7 +335,7 @@ Item {
         }
 
         const w = Math.min(gridCols, WidgetCatalog.widthFor(kind, type));
-        const h = WidgetCatalog.heightFor(kind, type);
+        const h = Math.min(gridRows, Math.max(WidgetCatalog.heightFor(kind, type), cells ?? 0));
         incoming = {
             w,
             h

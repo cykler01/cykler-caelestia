@@ -411,7 +411,11 @@ Item {
         // not built its card yet still holds exactly the room that card will need
         readonly property real previewWidth: root.tileWidth - Tokens.padding.small * 2
         readonly property real cardWidth: WidgetCatalog.widthFor(tile.kind, tile.variant) * WidgetGrid.unit - WidgetGrid.gap
-        readonly property real cardHeight: WidgetCatalog.heightFor(tile.kind, tile.variant) * WidgetGrid.unit - WidgetGrid.gap
+        // NOTE(fork): once the card is built, the height it measured itself at (by the desktop's rule,
+        // see WidgetPreview.qml), so the tile - and the ghost dragged out of it - is the shape the card
+        // will be on the desktop rather than the catalog's starting guess
+        readonly property int cells: preview.item?.effectiveCells ?? WidgetCatalog.heightFor(tile.kind, tile.variant)
+        readonly property real cardHeight: tile.cells * WidgetGrid.unit - WidgetGrid.gap
         readonly property real previewHeight: tile.cardHeight * Math.min(1, tile.previewWidth / tile.cardWidth)
 
         readonly property Item previewItem: previewBox
@@ -549,7 +553,7 @@ Item {
                     return;
                 dragging = true;
                 const sp = mapToItem(null, e.x, e.y);
-                const over = root.desk.dragIncoming(tile.kind, tile.variant, sp);
+                const over = root.desk.dragIncoming(tile.kind, tile.variant, sp, tile.cells);
                 ghost.follow(tile, sp, over, root.desk.sceneZoom());
             }
             onReleased: {

@@ -169,14 +169,39 @@ Item {
         onClicked: root.clicked()
     }
 
-    ColumnLayout {
-        id: col
+    // NOTE(fork): a card squeezed smaller than its content (resized by hand) shrinks the content to
+    // fit rather than cutting it off, so a smaller card is the same card, smaller. It is laid out at
+    // its own natural height and scaled about its top middle; the width is left as it is, since
+    // widening it to make up for the scale would reflow it and change the very height being fitted.
+    // Below `minFitScale` text stops reading, so past that it keeps that size and is cut off at the
+    // card's padding instead (a long list, say, simply shows fewer rows)
+    readonly property real minFitScale: 0.6
+    readonly property real fitScale: {
+        const avail = root.height - root.padding * 2;
+        const need = col.implicitHeight;
+        if (need <= 0 || avail >= need - 1)
+            return 1;
+        return Math.max(root.minFitScale, avail / need);
+    }
+
+    Item {
+        id: body
 
         anchors.fill: parent
         anchors.margins: root.padding
-        // NOTE(fork): a card squeezed smaller than its content (resized by hand) cuts it off at its
-        // padding rather than spilling over the next card
-        clip: root.height < root.implicitHeight - 1
+        clip: col.implicitHeight * root.fitScale > height + 1
+    }
+
+    ColumnLayout {
+        id: col
+
+        parent: body
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: root.fitScale < 1 ? implicitHeight : body.height
+        transformOrigin: Item.Top
+        scale: root.fitScale
         spacing: Tokens.spacing.medium
 
         RowLayout {
