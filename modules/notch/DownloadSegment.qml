@@ -87,7 +87,8 @@ Item {
             bgColour: Qt.alpha(Colours.palette.m3outlineVariant, 0.6)
 
             RotationAnimator on rotation {
-                running: !root.known && PowerSaving.animations
+                // Only spin while something is downloading: a running animator redraws the window every frame
+                running: Downloads.busy && root.visible && !root.known && PowerSaving.animations
                 loops: Animation.Infinite
                 from: 0
                 to: 360
