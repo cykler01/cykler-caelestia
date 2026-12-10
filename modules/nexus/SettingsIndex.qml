@@ -1528,7 +1528,7 @@ QtObject {
             title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Desktop visualizer"),
             label: Tr.tr("Hide when windows are open"),
-            subtext: Tr.tr("Fade the equalizer out while the workspace has windows on it"),
+            subtext: Tr.tr("Fade the visualizer out while the workspace has windows on it"),
             keywords: "hide windows open tile equalizer equaliser visualiser visualizer auto"
         },
         {
@@ -1537,7 +1537,7 @@ QtObject {
             title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Desktop visualizer"),
             label: Tr.tr("Hide when silent"),
-            subtext: Tr.tr("Fade the equalizer out while no audio is playing"),
+            subtext: Tr.tr("Fade the visualizer out while no audio is playing"),
             keywords: "hide silent silence quiet idle equalizer equaliser auto"
         },
         {
@@ -1573,7 +1573,7 @@ QtObject {
             title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
             label: Tr.tr("Visualizer density"),
-            subtext: Tr.tr("How many bars it is drawn with. Only this equalizer, not the others"),
+            subtext: Tr.tr("How many bars it is drawn with. Only this visualizer, not the others"),
             keywords: "density resolution bars count detail equalizer equaliser"
         },
         {
