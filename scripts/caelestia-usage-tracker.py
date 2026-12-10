@@ -30,7 +30,11 @@ The record is a JSON file in the state directory, kept for 30 days:
                              "appHours": {app: [seconds x 24]},
                              "sites": {domain: seconds}, "siteHours": {domain: [seconds x 24]},
                              "power": {app: watt hours}, "powerSecs": {app: seconds},
-                             "batterySecs": seconds}}}
+                             "batterySecs": seconds,
+                             "minutes": {"<minute of the day, 0-1439>": {app: seconds}}}}}
+
+Minutes are only written for minutes the screen was in use, so a day costs nothing for the time
+away from it; they are what the hour page draws its bar per minute from.
 """
 
 import glob
@@ -83,7 +87,7 @@ def save(data):
 
 def today(data):
     day = data["days"].setdefault(date.today().isoformat(), {})
-    for key in ("screen", "power", "appHours", "sites", "siteHours", "powerSecs"):
+    for key in ("screen", "power", "appHours", "sites", "siteHours", "powerSecs", "minutes"):
         day.setdefault(key, {})
     day.setdefault("batterySecs", 0)
     hours = day.setdefault("hours", [0] * 24)
@@ -526,10 +530,13 @@ def main():
             elif active:
                 day = today(data)
                 app = focus or DESKTOP
-                hour = datetime.now().hour
+                clock = datetime.now()
+                hour = clock.hour
                 day["screen"][app] = day["screen"].get(app, 0) + TICK
                 day["hours"][hour] += TICK
                 add_hour(day["appHours"], app, hour, TICK)
+                minute = day["minutes"].setdefault(str(hour * 60 + clock.minute), {})
+                minute[app] = minute.get(app, 0) + TICK
                 if track_sites and focus.lower() in BROWSERS:
                     try:
                         site = sites.current(title)

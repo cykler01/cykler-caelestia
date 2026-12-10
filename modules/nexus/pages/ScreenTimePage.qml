@@ -11,7 +11,8 @@ import qs.modules.nexus.common
 import qs.modules.nexus.pages.battery
 
 // NOTE(fork): screen time, and which apps the battery went on, on a page of their own (both are
-// recorded by daemons/UsageTracker.qml). An app or website opens its own page (UsageDetailPage)
+// recorded by daemons/UsageTracker.qml). An app or website opens its own page (UsageDetailPage), and
+// an hour of today its own (UsageHourPage)
 PageBase {
     id: root
 
@@ -33,6 +34,10 @@ PageBase {
 
         ScreenTime {
             visible: GlobalConfig.general.screenTime.enabled || Object.keys(Usage.days).length > 0
+            onHourOpened: hour => {
+                root.nState.selectedUsageHour = hour;
+                root.nState.openSubPage(2);
+            }
             onOpened: id => root.open(id)
         }
 

@@ -228,11 +228,16 @@ PageBase {
                 font: Tokens.font.body.medium
             }
 
+            // NOTE(fork): by count, so a new reading of the record keeps the rows (see UsageBars)
             Repeater {
-                model: root.browserSites.slice(0, 10)
+                model: Math.min(10, root.browserSites.length)
 
                 AppRow {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: root.browserSites[index] ?? {
+                        id: "",
+                        value: 0
+                    }
 
                     Layout.fillWidth: true
                     appId: modelData.id

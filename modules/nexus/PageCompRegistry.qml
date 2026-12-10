@@ -317,6 +317,9 @@ QtObject {
                 Component {
                     UsageDetailPage {}
                 }
+                Component {
+                    UsageHourPage {}
+                }
             }
         },
 

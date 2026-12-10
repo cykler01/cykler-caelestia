@@ -8,7 +8,8 @@ import qs.utils
 
 // NOTE(fork): reads back what daemons/UsageTracker.qml records: screen time per app and per
 // website, when in the day each was used, and the estimate of battery used per app, by day.
-// Ranges are "day" (today) or "week" (the last 7 days).
+// Ranges are "day" (today), "week" (the last 7 days) or "hour" (one hour of today, given as `hour`),
+// and an hour can be broken down further into its minutes (minutesFor).
 //
 // Apps and websites share one id space in here: a website is "site:<domain>", so a list row, the
 // detail page and the lookups below can take either without being told which
@@ -118,10 +119,21 @@ Singleton {
         return id.slice(5);
     }
 
-    // [{ id, value }], largest first. field is screen, power or sites (sites come back as site: ids)
-    function totals(range: string, field: string): var {
+    // [{ id, value }], largest first. field is screen, power or sites (sites come back as site: ids).
+    // For the "hour" range, `hour` is which hour of today; power is not kept by the hour
+    function totals(range: string, field: string, hour: int): var {
         const sums = {};
         const prefix = field === "sites" ? "site:" : "";
+        if (range === "hour") {
+            const day = root.days[root.dayKey(0)] ?? {};
+            const byHour = field === "sites" ? day.siteHours : field === "screen" ? day.appHours : null;
+            for (const app in byHour ?? {})
+                sums[prefix + app] = byHour[app]?.[hour] ?? 0;
+            return Object.keys(sums).map(id => ({
+                        id: id,
+                        value: sums[id]
+                    })).filter(e => e.value > 0).sort((a, b) => b.value - a.value);
+        }
         for (const k of root.keysFor(range)) {
             const part = root.days[k]?.[field] ?? {};
             for (const app in part)
@@ -133,19 +145,19 @@ Singleton {
                 })).filter(e => e.value > 0).sort((a, b) => b.value - a.value);
     }
 
-    function total(range: string, field: string): real {
-        return root.totals(range, field).reduce((a, e) => a + e.value, 0);
+    function total(range: string, field: string, hour: int): real {
+        return root.totals(range, field, hour).reduce((a, e) => a + e.value, 0);
     }
 
     // Screen time by category: [{ id: category key, value }], largest first. Built from the apps,
     // with a browser's time split out into the sites it was spent on where those are known
-    function categoryTotals(range: string): var {
+    function categoryTotals(range: string, hour: int): var {
         const sums = {};
         const add = (cat, v) => sums[cat] = (sums[cat] ?? 0) + v;
-        const siteTotals = root.totals(range, "sites");
+        const siteTotals = root.totals(range, "sites", hour);
         const siteSecs = siteTotals.reduce((a, e) => a + e.value, 0);
         let browserSecs = 0;
-        for (const e of root.totals(range, "screen")) {
+        for (const e of root.totals(range, "screen", hour)) {
             const cat = root.categoryOf(e.id);
             if (cat === "web")
                 browserSecs += e.value;
@@ -171,6 +183,37 @@ Singleton {
                 return Object.values(s).reduce((a, v) => a + v, 0);
             });
         return root.days[root.dayKey(0)]?.hours ?? new Array(24).fill(0);
+    }
+
+    // NOTE(fork): one hour of today minute by minute: [secs x 60], and which apps each minute went
+    // on. Only recorded since the tracker started keeping minutes, so an hour from before has its
+    // total (hours) but nothing here; hasMinutes says which
+    function minutesFor(hour: int): var {
+        const mins = root.days[root.dayKey(0)]?.minutes ?? {};
+        const out = new Array(60).fill(0);
+        for (let m = 0; m < 60; m++) {
+            const apps = mins[hour * 60 + m];
+            if (apps)
+                out[m] = Object.values(apps).reduce((a, v) => a + v, 0);
+        }
+        return out;
+    }
+
+    function hasMinutes(hour: int): bool {
+        const mins = root.days[root.dayKey(0)]?.minutes ?? {};
+        for (let m = 0; m < 60; m++)
+            if (mins[hour * 60 + m])
+                return true;
+        return false;
+    }
+
+    // [{ id, value }] for one minute of today, largest first
+    function minuteApps(hour: int, minute: int): var {
+        const apps = root.days[root.dayKey(0)]?.minutes?.[hour * 60 + minute] ?? {};
+        return Object.keys(apps).map(id => ({
+                    id: id,
+                    value: apps[id]
+                })).sort((a, b) => b.value - a.value);
     }
 
     // One app's or site's hours of the day (in seconds), for today or summed over the last week
