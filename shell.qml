@@ -97,18 +97,14 @@ ShellRoot {
     Overview {}
     TodoPopout {}
     NotepadPopout {}
-    Lock {
-        id: lock
-    }
+    Lock {}
     // NOTE(fork): the lock screen layout editor, opened from Nexus
     LockEditor {}
 
     // Daemons
     Shortcuts {}
     BatteryMonitor {}
-    IdleMonitors {
-        lock: lock
-    }
+    IdleMonitors {}
     WallpaperRotator {}
     LoginScreenSync {}
     UsageTracker {}

@@ -8,12 +8,10 @@ import Caelestia.Config
 import Caelestia.Services
 import Caelestia.State
 import qs.services
-import qs.modules.lock
 
 Scope {
     id: root
 
-    required property Lock lock
     readonly property bool hasPlayer: Players.list.some(p => p.isPlaying)
     readonly property bool isCharging: !UPower.onBattery
     readonly property bool enabled: {
@@ -32,9 +30,9 @@ Scope {
 
         if (action === "lock") {
             if (!IdleInhibitor.preventLock)
-                lock.lock.locked = true;
+                SessionManager.lockRequested();
         } else if (action === "unlock")
-            lock.lock.locked = false;
+            SessionManager.unlockRequested();
         else if (action === "dpms off") {
             // Return action ("dpms on") always runs; only the forward one is gated
             if (!IdleInhibitor.preventSleep)
@@ -50,15 +48,7 @@ Scope {
     Connections {
         function onAboutToSleep(): void {
             if (GlobalConfig.general.idle.lockBeforeSleep)
-                root.lock.lock.locked = true;
-        }
-
-        function onLockRequested(): void {
-            root.lock.lock.locked = true;
-        }
-
-        function onUnlockRequested(): void {
-            root.lock.lock.unlock();
+                SessionManager.lockRequested();
         }
 
         target: SessionManager
