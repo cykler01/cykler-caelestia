@@ -42,6 +42,8 @@ Item {
         return a * t + b * (1 - t);
     }
     opacity: 1 - offsetScale
+    // The cards are laid out at a fixed width (below) and cut at the moving edge
+    clip: true
 
     states: State {
         name: "attachedToSidebar"
@@ -97,7 +99,9 @@ Item {
             // The content itself keeps its normal (unmirrored) layout
             LayoutMirroring.enabled: false
             LayoutMirroring.childrenInherit: true
-            implicitWidth: root.implicitWidth - root.totalPadding
+            // Laid out at the panel's resting width, not the animated one: following the animation
+            // re-laid out every card on every frame and made the open/close judder
+            implicitWidth: (root.screenState.sidebar && !root.showUtils ? root.sidebar.implicitWidth : Tokens.sizes.utilities.width) - root.totalPadding
             props: root.props
             screenState: root.screenState
             popouts: root.popouts
