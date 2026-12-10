@@ -162,7 +162,7 @@ QtObject {
                     SystemPanel {}
                 }
 
-                // Floor equalizer settings sub-page
+                // Desktop visualizer settings sub-page
                 Component {
                     EqualizerPanel {}
                 }

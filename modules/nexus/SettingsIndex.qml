@@ -319,7 +319,7 @@ QtObject {
             path: [],
             title: Tr.tr("Panels"),
             section: Tr.tr("Wallpaper"),
-            label: Tr.tr("Floor equalizer"),
+            label: Tr.tr("Desktop visualizer"),
             subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen")
         },
         {
@@ -1516,8 +1516,8 @@ QtObject {
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
-            section: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
+            section: Tr.tr("Desktop visualizer"),
             label: Tr.tr("Enabled"),
             subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen"),
             keywords: "visualiser visualizer audio spectrum analyser wallpaper eq equaliser"
@@ -1525,8 +1525,8 @@ QtObject {
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
-            section: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
+            section: Tr.tr("Desktop visualizer"),
             label: Tr.tr("Hide when windows are open"),
             subtext: Tr.tr("Fade the equalizer out while the workspace has windows on it"),
             keywords: "hide windows open tile equalizer equaliser visualiser visualizer auto"
@@ -1534,8 +1534,8 @@ QtObject {
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
-            section: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
+            section: Tr.tr("Desktop visualizer"),
             label: Tr.tr("Hide when silent"),
             subtext: Tr.tr("Fade the equalizer out while no audio is playing"),
             keywords: "hide silent silence quiet idle equalizer equaliser auto"
@@ -1543,25 +1543,25 @@ QtObject {
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer position"),
+            label: Tr.tr("Visualizer position"),
             subtext: Tr.tr("Along the bottom of the screen, or hanging from the top"),
             keywords: "ceiling top bottom floor equalizer equaliser position"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer style"),
+            label: Tr.tr("Visualizer style"),
             subtext: Tr.tr("Bars, a filled wave, or just the wave's outline"),
             keywords: "wave line bars equalizer equaliser style mode"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
             label: Tr.tr("Bar shape"),
             subtext: Tr.tr("Rounded pills or square blocks"),
@@ -1570,44 +1570,44 @@ QtObject {
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer density"),
+            label: Tr.tr("Visualizer density"),
             subtext: Tr.tr("How many bars it is drawn with. Only this equalizer, not the others"),
             keywords: "density resolution bars count detail equalizer equaliser"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer colours"),
+            label: Tr.tr("Visualizer colours"),
             subtext: Tr.tr("The theme colour, a gradient across the screen, or a slowly turning rainbow"),
             keywords: "colour color chroma rainbow gradient hue rgb equalizer equaliser"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer response"),
+            label: Tr.tr("Visualizer response"),
             subtext: Tr.tr("How loudness maps to height. Logarithmic lifts quiet detail, exponential keeps only strong hits"),
             keywords: "algorithm logarithmic log linear exponential response curve decibel equalizer equaliser"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer amplitude"),
+            label: Tr.tr("Visualizer amplitude"),
             keywords: "amplitude height size tall equalizer equaliser"
         },
         {
             page: "panels",
             path: [24],
-            title: Tr.tr("Floor equalizer"),
+            title: Tr.tr("Desktop visualizer"),
             section: Tr.tr("Appearance"),
-            label: Tr.tr("Equalizer smoothness"),
+            label: Tr.tr("Visualizer smoothness"),
             keywords: "smoothness smooth smoothing responsive snappy speed equalizer equaliser"
         },
 

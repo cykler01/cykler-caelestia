@@ -943,7 +943,7 @@ Item {
                 property string pageKey: "floorEq"
 
                 icon: "equalizer"
-                text: Tr.tr("Floor equalizer")
+                text: Tr.tr("Desktop visualizer")
                 tone: "plain"
                 fillChecked: false
                 checked: root.page === "floorEq"

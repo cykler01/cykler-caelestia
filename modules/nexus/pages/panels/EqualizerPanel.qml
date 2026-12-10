@@ -87,7 +87,7 @@ PageBase {
         }
     ]
 
-    title: Tr.tr("Floor equalizer")
+    title: Tr.tr("Desktop visualizer")
     isSubPage: true
 
     ColumnLayout {
@@ -98,7 +98,7 @@ PageBase {
 
         SectionHeader {
             first: true
-            text: Tr.tr("Floor equalizer")
+            text: Tr.tr("Desktop visualizer")
         }
 
         ToggleRow {
@@ -115,7 +115,7 @@ PageBase {
             visible: GlobalConfig.background.floorEqualizer.enabled
             // SEARCH: hide windows open tile equalizer equaliser visualiser visualizer auto
             text: Tr.tr("Hide when windows are open")
-            subtext: Tr.tr("Fade the equalizer out while the workspace has windows on it")
+            subtext: Tr.tr("Fade the visualizer out while the workspace has windows on it")
             checked: Config.background.floorEqualizer.hideWithWindows ?? false
             onToggled: GlobalConfig.background.floorEqualizer.hideWithWindows = checked
         }
@@ -125,7 +125,7 @@ PageBase {
             last: true
             // SEARCH: hide silent silence quiet idle equalizer equaliser auto
             text: Tr.tr("Hide when silent")
-            subtext: Tr.tr("Fade the equalizer out while no audio is playing")
+            subtext: Tr.tr("Fade the visualizer out while no audio is playing")
             checked: Config.background.floorEqualizer.autoHide ?? true
             onToggled: GlobalConfig.background.floorEqualizer.autoHide = checked
         }
@@ -139,7 +139,7 @@ PageBase {
             visible: GlobalConfig.background.floorEqualizer.enabled
             first: true
             // SEARCH: ceiling top bottom floor equalizer equaliser position
-            label: Tr.tr("Equalizer position")
+            label: Tr.tr("Visualizer position")
             subtext: Tr.tr("Along the bottom of the screen, or hanging from the top")
             menuOnTop: true
             fallbackIcon: "vertical_align_bottom"
@@ -151,7 +151,7 @@ PageBase {
         SelectRow {
             visible: GlobalConfig.background.floorEqualizer.enabled
             // SEARCH: wave line bars equalizer equaliser style mode
-            label: Tr.tr("Equalizer style")
+            label: Tr.tr("Visualizer style")
             subtext: Tr.tr("Bars, a filled wave, or just the wave's outline")
             menuOnTop: true
             fallbackIcon: "equalizer"
@@ -176,8 +176,8 @@ PageBase {
             visible: GlobalConfig.background.floorEqualizer.enabled
             // TRANSLATORS: bars of a spectrum analyser, not the taskbar
             // SEARCH: density resolution bars count detail equalizer equaliser
-            label: Tr.tr("Equalizer density")
-            subtext: Tr.tr("How many bars it is drawn with. Only this equalizer, not the others")
+            label: Tr.tr("Visualizer density")
+            subtext: Tr.tr("How many bars it is drawn with. Only this visualizer, not the others")
             value: (Config.background.floorEqualizer.bars ?? 0) > 0 ? Config.background.floorEqualizer.bars : GlobalConfig.services.visualiserBars
             from: 16
             to: 240
@@ -188,7 +188,7 @@ PageBase {
         SelectRow {
             visible: GlobalConfig.background.floorEqualizer.enabled
             // SEARCH: colour color chroma rainbow gradient hue rgb equalizer equaliser
-            label: Tr.tr("Equalizer colours")
+            label: Tr.tr("Visualizer colours")
             subtext: Tr.tr("The theme colour, a gradient across the screen, or a slowly turning rainbow")
             menuOnTop: true
             fallbackIcon: "palette"
@@ -200,7 +200,7 @@ PageBase {
         SelectRow {
             visible: GlobalConfig.background.floorEqualizer.enabled
             // SEARCH: algorithm logarithmic log linear exponential response curve decibel equalizer equaliser
-            label: Tr.tr("Equalizer response")
+            label: Tr.tr("Visualizer response")
             subtext: Tr.tr("How loudness maps to height. Logarithmic lifts quiet detail, exponential keeps only strong hits")
             menuOnTop: true
             fallbackIcon: "query_stats"
@@ -213,7 +213,7 @@ PageBase {
             visible: GlobalConfig.background.floorEqualizer.enabled
             icon: "height"
             // SEARCH: amplitude height size tall equalizer equaliser
-            label: Tr.tr("Equalizer amplitude")
+            label: Tr.tr("Visualizer amplitude")
             valueLabel: `${Math.round((Config.background.floorEqualizer.amplitude ?? 1) * 100)}%`
             value: Config.background.floorEqualizer.amplitude ?? 1
             from: 0.5
@@ -227,7 +227,7 @@ PageBase {
             last: true
             icon: "airwave"
             // SEARCH: smoothness smooth smoothing responsive snappy speed equalizer equaliser
-            label: Tr.tr("Equalizer smoothness")
+            label: Tr.tr("Visualizer smoothness")
             valueLabel: `${Math.round((Config.background.floorEqualizer.smoothness ?? 1) * 100)}%`
             value: Config.background.floorEqualizer.smoothness ?? 1
             from: 0

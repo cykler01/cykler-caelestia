@@ -2733,7 +2733,7 @@ msgid "Widgets, top to bottom in the order picked"
 msgstr "Widget, atas ke bawah dalam urutan yang dipilih"
 
 #: modules/lock/canvas/ElementCatalog.qml modules/nexus/pages/PanelsPage.qml modules/nexus/SettingsIndex.qml
-msgid "Floor equalizer"
+msgid "Desktop visualizer"
 msgstr "Equalizer lantai"
 
 #: modules/lock/canvas/ElementCatalog.qml
@@ -7771,7 +7771,7 @@ msgid "A large audio spectrum along the bottom or top of the screen"
 msgstr "Sebuah spektrum audio besar sepanjang bawah atau atas layar"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer position"
+msgid "Visualizer position"
 msgstr "Posisi Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7779,7 +7779,7 @@ msgid "Along the bottom of the screen, or hanging from the top"
 msgstr "Sepanjang bagian bawah layar, atau tergantung dari atas"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer style"
+msgid "Visualizer style"
 msgstr "Gaya Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7797,7 +7797,7 @@ msgstr "Pil bulat atau blok persegi"
 #. TRANSLATORS: bars of a spectrum analyser, not the taskbar
 #. SEARCH: density resolution bars count detail equalizer equaliser
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer density"
+msgid "Visualizer density"
 msgstr "Kepadatan Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7805,7 +7805,7 @@ msgid "How many bars it is drawn with. Only this equalizer, not the other visual
 msgstr "Berapa banyak batang yang digambar. Hanya equalizer ini, bukan visuaser lain"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer colours"
+msgid "Visualizer colours"
 msgstr "Warna Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7813,7 +7813,7 @@ msgid "The theme colour, a gradient across the screen, or a slowly turning rainb
 msgstr "Warna tema, gradien di layar, atau pelangi berputar perlahan"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer response"
+msgid "Visualizer response"
 msgstr "Respon Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7821,11 +7821,11 @@ msgid "How loudness maps to height. Logarithmic lifts quiet detail, exponential 
 msgstr "Bagaimana keras peta untuk ketinggian. Logaritma mengangkat detail yang tenang, eksponensial hanya terus hits kuat"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer amplitude"
+msgid "Visualizer amplitude"
 msgstr "Amplitudo Equalizer"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Equalizer smoothness"
+msgid "Visualizer smoothness"
 msgstr "Equalizer smoothness"
 
 #: modules/nexus/pages/PanelsPage.qml
@@ -7833,7 +7833,7 @@ msgid "Hide when silent"
 msgstr "Sembunyikan ketika diam"
 
 #: modules/nexus/pages/PanelsPage.qml
-msgid "Fade the equalizer out while no audio is playing"
+msgid "Fade the visualizer out while no audio is playing"
 msgstr "Buang equalizer ketika tak ada audio yang diputar"
 
 #: modules/nexus/pages/PluginsPage.qml

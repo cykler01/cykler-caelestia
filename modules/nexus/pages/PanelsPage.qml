@@ -296,7 +296,7 @@ PageBase {
 
         NavRow {
             icon: "equalizer"
-            text: Tr.tr("Floor equalizer")
+            text: Tr.tr("Desktop visualizer")
             subtext: Tr.tr("A large audio spectrum along the bottom or top of the screen")
             onClicked: root.nState.openSubPage(24)
         }
