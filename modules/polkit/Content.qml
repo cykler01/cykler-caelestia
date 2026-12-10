@@ -391,8 +391,27 @@ Item {
                 leadingIcon: "key"
                 echoMode: (root.flow?.responseVisible ?? false) ? TextInput.Normal : TextInput.Password
                 enabled: root.awaitingInput
+                // NOTE(fork): a hidden answer is shown as the lock screen shows one, as shapes
+                // settling into dots (see PasswordShapes.qml), drawn over the field's own text,
+                // which goes see-through along with its cursor while they are there
+                color: shapes.shown ? "transparent" : Colours.palette.m3onSurface
+                cursorVisible: !shapes.shown
 
                 onAccepted: root.submit()
+
+                PasswordShapes {
+                    id: shapes
+
+                    readonly property bool shown: password.echoMode === TextInput.Password && password.text !== ""
+
+                    x: password.leftPadding
+                    y: password.cursorRectangle.y + (password.cursorRectangle.height - height) / 2
+                    width: password.width - password.leftPadding - password.rightPadding
+                    height: implicitHeight
+                    clip: true
+                    visible: shown
+                    text: password.echoMode === TextInput.Password ? password.text : ""
+                }
             }
 
             // Why the last attempt failed, or what polkit is doing now: under the field it is about
