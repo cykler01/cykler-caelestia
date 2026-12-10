@@ -318,20 +318,20 @@ ClippingRectangle {
 
     radius: Tokens.rounding.large
     // Occupied workspaces sit one step up the surface ladder from the empty ones, so the tones
-    // read as panel, tile, window preview. Empty tiles only take the plain surface tone, held
-    // by their outline, the way an empty slot should read.
+    // read as panel, tile, window preview.
 
     color: root.occupied ? Colours.tPalette.m3surfaceContainerHigh : Colours.tPalette.m3surfaceContainer
 
-    // A hairline, as on every other floating surface in the shell; only the focused workspace
-    // takes a colour, and the shadow is left to the panel the tiles sit on
-    border.width: 1
+    // NOTE(fork): tiles are told apart by their tone, not outlined; only the focused workspace
+    // takes a ring, in the primary colour. The width stays put (the windows are laid out inside
+    // it) and the ring fades in and out instead
+    border.width: 2
 
     border.color: root.borderColour
 
     // Animated through a plain property: ClippingRectangle's border is an alias into an
     // inner rectangle, and a Behavior directly on border.color crashes Quickshell
-    property color borderColour: root.active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
+    property color borderColour: root.active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3primary, 0)
 
     Behavior on borderColour {
         CAnim {}
@@ -341,7 +341,11 @@ ClippingRectangle {
     StateLayer {
         id: stateLayer
 
-        onPressed: e => root.tileGrabbed(e.x, e.y)
+        // Mapped to the card itself: the clipping rectangle puts its children inside its border
+        onPressed: e => {
+            const at = stateLayer.mapToItem(root, e.x, e.y);
+            root.tileGrabbed(at.x, at.y);
+        }
         onClicked: {
             Hypr.focusWorkspace(root.wsId);
             root.screenState.overview = false;
@@ -554,11 +558,9 @@ ClippingRectangle {
         implicitWidth: Math.max(implicitHeight, label.implicitWidth + Tokens.padding.small * 2)
         implicitHeight: label.implicitHeight + Tokens.padding.extraSmall * 2
         radius: Tokens.rounding.full
-        // The focused workspace's number is filled in rather than only tinted: a hairline border
-        // around the tile alone is easy to miss across a page of ten
-        color: root.active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3surfaceContainerLowest, 0.65)
-        border.width: 1
-        border.color: root.active ? "transparent" : Qt.alpha(Colours.palette.m3outline, 0.35)
+        // Filled tonal pills: the focused workspace's in the primary colour, the rest in the
+        // secondary container, solid so they stay readable over a bright window preview
+        color: root.active ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
 
         // The handle for carrying the whole workspace: a window preview usually covers all of the
         // tile, so there is often no bare part of it to grab. A click here still opens it.
@@ -580,7 +582,7 @@ ClippingRectangle {
 
             anchors.centerIn: parent
             text: root.wsLabel
-            color: root.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+            color: root.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondaryContainer
             font: Tokens.font.label.builders.large.weight(Font.DemiBold).build()
         }
     }
@@ -594,9 +596,7 @@ ClippingRectangle {
         implicitWidth: Math.max(implicitHeight, count.implicitWidth + Tokens.padding.small * 2)
         implicitHeight: count.implicitHeight + Tokens.padding.extraSmall * 2
         radius: Tokens.rounding.full
-        color: Qt.alpha(Colours.palette.m3surfaceContainerLowest, 0.65)
-        border.width: 1
-        border.color: Qt.alpha(Colours.palette.m3outline, 0.35)
+        color: Colours.palette.m3surfaceContainerHighest
 
         StyledText {
             id: count

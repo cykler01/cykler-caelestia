@@ -657,54 +657,69 @@ Item {
         }
     }
 
-    // Everything but the scrim is pulled up from below the screen edge as it opens
+    // NOTE(fork): the panel slides out of the left edge, the way the dashboard comes down out of
+    // the top: it grows out from beside the bar (or the frame, where the bar is elsewhere) with its
+    // content riding on its leading edge, and lets go of the edge to glide into the middle of the
+    // screen as it finishes growing. Closing runs it backwards, into the edge again. lift's curve
+    // overshoots its target either way; below 0 there is nothing left to draw
+    readonly property real morph: Math.max(0, root.lift)
+    // Two halves: out of the edge to its full width, a drawer pulled out with the workspaces riding
+    // on its leading edge (cut off only where they go into the edge); then the whole panel lets go
+    // and glides into the middle. Closing is the same backwards, so the panel is never off the
+    // edge without all of it showing
+    readonly property real slideOut: Math.min(1, root.morph / 0.5)
+    readonly property real glide: {
+        const t = Math.max(0, (root.morph - 0.5) / 0.5);
+        return t < 1 ? t * t * (3 - 2 * t) : t;
+    }
+    readonly property real contentProg: Math.max(0, Math.min(1, (root.morph - 0.1) / 0.3))
+    readonly property var barRef: ShellState.componentsFor(root.screen)?.bar
+    // NOTE(fork): where the frame's inner edge is, beside the panel. Against the bar that is the
+    // bar's width - except where its middle is hidden (an empty workspace with bar.hideMiddleOnDesktop),
+    // where the frame there is only the border, and joined to the bar the panel left a strip of
+    // wallpaper between them
+    // The gap is measured from where the bar's spacers start, but the frame curves open a little
+    // before that (its rounding), so a panel reaching that far is still beside the gap
+    readonly property real gapSlack: Math.max(Config.border.rounding, Tokens.rounding.extraLarge) + Config.border.thickness
+    readonly property bool besideBarGap: !!root.barRef?.middleHidden && panel.y >= root.barRef.middleStart - root.gapSlack && panel.y + panel.height <= root.barRef.middleEnd + root.gapSlack
+    readonly property real edgeX: !root.barRef?.onLeft ? Config.border.thickness : root.besideBarGap ? root.barRef.borderThickness : root.barRef.contentThickness
+
     Item {
         id: stage
 
         width: parent.width
         height: parent.height
-        y: (1 - root.lift) * root.height * 0.6
-        opacity: root.reveal
+
+        Elevation {
+            anchors.fill: panel
+            radius: panel.radius
+            level: 3
+            opacity: Math.min(1, root.morph * 3)
+        }
 
         StyledRect {
             id: panel
 
-            anchors.centerIn: parent
-            implicitWidth: root.gridWidth + Tokens.padding.extraLarge * 2
-            implicitHeight: content.implicitHeight + Tokens.padding.extraLarge * 2
-            radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainerLow
-            // A hairline and a shadow rather than a solid outline, so the panel reads as a
-            // floating surface the way the settings window and the toasts do
-            border.width: 1
-            border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
+            readonly property real fullWidth: root.gridWidth + Tokens.padding.extraLarge * 2
+            readonly property real fullHeight: content.implicitHeight + Tokens.padding.extraLarge * 2
 
-            Elevation {
-                z: -1
-                anchors.fill: parent
-                radius: parent.radius
-                level: 3
-            }
+            readonly property real restX: (stage.width - fullWidth) / 2
+            readonly property real fromEdge: Math.max(0, x - root.edgeX)
 
-            // A sheen down the top of the panel, so its upper edge catches a little light the
-            // way a pane of glass would instead of the whole surface reading as one flat fill.
-            // The stops fade the same colour out rather than fading to "transparent", which is
-            // a transparent black and would darken the middle of the gradient.
-            StyledRect {
-                anchors.fill: parent
-                radius: parent.radius
-
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: Qt.alpha(Colours.palette.m3surfaceBright, 0.1)
-                    }
-                    GradientStop {
-                        position: 0.5
-                        color: Qt.alpha(Colours.palette.m3surfaceBright, 0)
-                    }
-                }
-            }
+            x: root.edgeX + (restX - root.edgeX) * root.glide
+            y: (stage.height - height) / 2
+            width: fullWidth * root.slideOut
+            height: fullHeight
+            // Square where it meets the edge, rounding off as it leaves it
+            radius: Math.min(Tokens.rounding.extraLarge, width / 2)
+            topLeftRadius: Math.min(radius, fromEdge * 3)
+            bottomLeftRadius: Math.min(radius, fromEdge * 3)
+            // The shell's own surface, the colour of the frame it comes out of
+            color: Colours.tPalette.m3surface
+            visible: width > 0.5
+            clip: true
+            // NOTE(fork): a tonal surface lifted by its shadow alone, the way the shell's other
+            // panels are - no outline, and no sheen across the top
 
             // Keeps clicks that land between the tiles from closing the overview
             MouseArea {
@@ -714,8 +729,12 @@ Item {
             Column {
                 id: content
 
-                anchors.centerIn: parent
+                anchors.right: parent.right
+                anchors.rightMargin: Tokens.padding.extraLarge
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.spacing.large
+                opacity: root.contentProg
+                scale: 0.94 + 0.06 * root.contentProg
 
                 // A slim line above the grid saying what the panel is and how much is open, so it
                 // reads as a surface of its own rather than a bare grid floating on the scrim
@@ -730,11 +749,22 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Tokens.spacing.small
 
-                        MaterialIcon {
+                        // The icon in a filled container, as the shell's other panels head themselves
+                        StyledRect {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "grid_view"
-                            color: Colours.palette.m3primary
-                            fontStyle: Tokens.font.icon.small
+                            implicitWidth: implicitHeight
+                            implicitHeight: headingIcon.implicitHeight + Tokens.padding.small * 2
+                            radius: Tokens.rounding.full
+                            color: Colours.palette.m3primaryContainer
+
+                            MaterialIcon {
+                                id: headingIcon
+
+                                anchors.centerIn: parent
+                                text: "grid_view"
+                                color: Colours.palette.m3onPrimaryContainer
+                                fontStyle: Tokens.font.icon.small
+                            }
                         }
 
                         StyledText {
@@ -893,7 +923,17 @@ Item {
                 inactiveColour: arrow.turning ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainerHigh
                 inactiveOnColour: arrow.turning ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
                 disabled: !arrow.available
+                // NOTE(fork): gone rather than greyed out at the first or last page, where there is
+                // nowhere for it to go
+                opacity: (arrow.available ? 1 : 0) * root.contentProg
+                visible: opacity > 0
                 onClicked: root.setPage(root.page + arrow.modelData)
+
+                Behavior on opacity {
+                    Anim {
+                        type: Anim.FastEffects
+                    }
+                }
             }
         }
     }
@@ -969,9 +1009,8 @@ Item {
         width: root.ghostSize
         height: root.ghostSize
         radius: Tokens.rounding.full
-        color: Colours.palette.m3secondaryContainer
-        border.width: 1
-        border.color: root.dropWsId > 0 || root.swapClient !== null ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outline, 0.5)
+        // Over somewhere it can go, it fills with the primary colour rather than gaining an outline
+        color: root.dropWsId > 0 || root.swapClient !== null ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
         visible: opacity > 0
         opacity: ghost.shown ? 0.95 : 0
         scale: ghost.shown ? (root.dropWsId > 0 || root.swapClient !== null ? 1.1 : 1) : 0.5

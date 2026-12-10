@@ -86,8 +86,10 @@ ClippingRectangle {
     // inside the tile that holds it
     radius: Tokens.rounding.medium
     color: Colours.tPalette.m3surfaceContainerHighest
-    border.width: 1
-    border.color: root.hovered || root.dropHighlight ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outline, 0.5)
+    // NOTE(fork): a soft outline in the scheme's own tone at rest, so a dark window still shows
+    // where its edges are against the tile, and the primary colour under the pointer or a drop
+    border.width: 2
+    border.color: root.hovered || root.dropHighlight ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outlineVariant, 0.8)
     // The root clips the capture to its rounded corners; a plain Rectangle would only trim
     // it to the bounding box and leave the corners square
     opacity: root.ghosted ? 0.35 : 1
@@ -314,8 +316,8 @@ ClippingRectangle {
         implicitWidth: root.iconSize + Tokens.padding.extraSmall * 2
         implicitHeight: root.iconSize + Tokens.padding.extraSmall * 2
         radius: Tokens.rounding.full
-        // Keeps a dark logo readable over a bright window without hiding it
-        color: Qt.alpha(Colours.palette.m3surfaceContainerLowest, 0.45)
+        // A tonal disc, solid enough to keep a dark logo readable over a bright window
+        color: Qt.alpha(Colours.palette.m3secondaryContainer, 0.85)
 
         IconImage {
             anchors.centerIn: parent
@@ -330,7 +332,7 @@ ClippingRectangle {
             anchors.centerIn: parent
             visible: root.appIcon === ""
             text: Icons.getAppCategoryIcon(root.ipc?.class, "window")
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.m3onSecondaryContainer
             fontStyle: Tokens.font.icon.size(root.iconSize * 0.8).build()
         }
     }
@@ -382,7 +384,13 @@ ClippingRectangle {
     StateLayer {
         id: stateLayer
 
-        onPressed: e => root.grabbed(e.x, e.y)
+        // Mapped to the card itself: the clipping rectangle puts its children inside its border, so
+        // the layer's own coordinates are off from the card's by the border's width, and the
+        // overview checks the press against the pointer to within a couple of pixels
+        onPressed: e => {
+            const at = stateLayer.mapToItem(root, e.x, e.y);
+            root.grabbed(at.x, at.y);
+        }
         onClicked: {
             Hypr.focusWindow(root.client?.address ?? "");
             root.screenState.overview = false;
