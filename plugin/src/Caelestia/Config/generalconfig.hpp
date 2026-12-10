@@ -158,7 +158,8 @@ class GeneralBattery : public settings::ObjectNode {
 class GeneralScreenTime : public settings::ObjectNode {
     CONFIG_NODE(GeneralScreenTime, settings::ObjectNode)
 
-    CONFIG_GLOBAL_PROPERTY(bool, enabled, true)
+    // NOTE(fork): off unless the Screen time plugin is installed (Nexus -> Plugins), which is this
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
     // Also record which websites a Firefox-family browser was on, by domain
     CONFIG_GLOBAL_PROPERTY(bool, websites, true)
 };

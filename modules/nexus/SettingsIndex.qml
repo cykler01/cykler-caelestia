@@ -2793,15 +2793,6 @@ QtObject {
             path: [],
             title: Tr.tr("Screen time"),
             section: Tr.tr("Tracking"),
-            label: Tr.tr("Record screen time"),
-            subtext: Tr.tr("Keep track of the time spent in each app, and battery use per app. Off, nothing is recorded"),
-            keywords: "screen time usage tracking record off disable"
-        },
-        {
-            page: "screentime",
-            path: [],
-            title: Tr.tr("Screen time"),
-            section: Tr.tr("Tracking"),
             label: Tr.tr("Record websites"),
             subtext: Tr.tr("Also note which website a Firefox-based browser is on, by domain only (github.com, not the page)"),
             keywords: "websites sites domains browser firefox history"
