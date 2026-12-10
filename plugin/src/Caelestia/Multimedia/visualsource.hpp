@@ -7,7 +7,9 @@
 #include <qquickitem.h>
 #include <qrect.h>
 #include <qsize.h>
+#include <qtimer.h>
 #include <qurl.h>
+#include <qvariantanimation.h>
 #include <qvideoframe.h>
 
 #include <atomic>
@@ -30,6 +32,8 @@ class VisualSource : public QObject {
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool playing READ playing WRITE setPlaying NOTIFY playingChanged)
     Q_PROPERTY(qreal playbackRate READ playbackRate WRITE setPlaybackRate NOTIFY playbackRateChanged)
+    // How long a paused video stays loaded, in milliseconds
+    Q_PROPERTY(int unloadDelay READ unloadDelay WRITE setUnloadDelay NOTIFY unloadDelayChanged)
     Q_PROPERTY(caelestia::shell::multimedia::VisualSource::FillMode fillMode READ fillMode WRITE setFillMode NOTIFY
             fillModeChanged)
     // A QML VideoOutput element from QtMultimedia
@@ -69,6 +73,9 @@ public:
     [[nodiscard]] qreal playbackRate() const;
     void setPlaybackRate(qreal playbackRate);
 
+    [[nodiscard]] int unloadDelay() const;
+    void setUnloadDelay(int unloadDelay);
+
     [[nodiscard]] FillMode fillMode() const;
     void setFillMode(FillMode fillMode);
 
@@ -89,6 +96,7 @@ signals:
     void sourceChanged();
     void playingChanged();
     void playbackRateChanged();
+    void unloadDelayChanged();
     void fillModeChanged();
     void videoOutputChanged();
     void sizeSourceChanged();
@@ -105,6 +113,8 @@ private:
     void onVideoFrame(const QVideoFrame& frame);
     void onMediaStatusChanged(QMediaPlayer::MediaStatus status);
     void syncPlayer();
+    void easeTo(qreal rate);
+    void onEaseFinished();
     void unload();
     [[nodiscard]] QString localPath() const;
     [[nodiscard]] QUrl rawUrl() const;
@@ -119,6 +129,8 @@ private:
     QString m_source;
     bool m_playing = false;
     qreal m_playbackRate = 1.0;
+    // The ease factor the rate animation is currently at, multiplied by m_playbackRate when applied
+    qreal m_easeRate = 1.0;
     FillMode m_fillMode = FillMode::PreserveAspectCrop;
     QObject* m_videoOutput = nullptr;
     QQuickItem* m_sizeSource = nullptr;
@@ -133,6 +145,8 @@ private:
     QMetaObject::Connection m_windowConn;
     QMetaObject::Connection m_sinkConn;
     QMediaPlayer m_player;
+    QVariantAnimation m_rateAnim;
+    QTimer m_unloadTimer;
 };
 
 } // namespace caelestia::shell::multimedia

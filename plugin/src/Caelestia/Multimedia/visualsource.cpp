@@ -15,11 +15,31 @@ namespace caelestia::shell::multimedia {
 
 using Qt::StringLiterals::operator""_s;
 
+namespace {
+
+constexpr int k_easeDuration = 200;
+constexpr qreal k_minRate = 0.1;
+
+} // namespace
+
 VisualSource::VisualSource(QObject* parent)
     : QObject(parent) {
     m_player.setLoops(QMediaPlayer::Infinite);
     m_player.setPlaybackRate(m_playbackRate);
     QObject::connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &VisualSource::onMediaStatusChanged);
+
+    m_rateAnim.setDuration(k_easeDuration);
+    QObject::connect(&m_rateAnim, &QVariantAnimation::valueChanged, this, [this](const QVariant& rate) {
+        m_easeRate = rate.toReal();
+        m_player.setPlaybackRate(m_easeRate * m_playbackRate);
+    });
+    QObject::connect(&m_rateAnim, &QVariantAnimation::finished, this, &VisualSource::onEaseFinished);
+
+    m_unloadTimer.setSingleShot(true);
+    QObject::connect(&m_unloadTimer, &QTimer::timeout, this, [this] {
+        m_position = m_player.position();
+        unload();
+    });
 }
 
 VisualSource::Type VisualSource::type() const {
@@ -102,8 +122,20 @@ void VisualSource::setPlaybackRate(qreal playbackRate) {
         return;
 
     m_playbackRate = clamped;
-    m_player.setPlaybackRate(m_playbackRate);
+    m_player.setPlaybackRate(m_easeRate * m_playbackRate);
     emit playbackRateChanged();
+}
+
+int VisualSource::unloadDelay() const {
+    return m_unloadTimer.interval();
+}
+
+void VisualSource::setUnloadDelay(int unloadDelay) {
+    if (m_unloadTimer.interval() == unloadDelay)
+        return;
+
+    m_unloadTimer.setInterval(unloadDelay);
+    emit unloadDelayChanged();
 }
 
 VisualSource::FillMode VisualSource::fillMode() const {
@@ -315,7 +347,8 @@ void VisualSource::loadBucket(const QSize& bucket) {
 }
 
 void VisualSource::onVideoFrame(const QVideoFrame& frame) {
-    if (m_videoReady && m_playing)
+    const auto held = m_rateAnim.state() == QAbstractAnimation::Running || m_unloadTimer.isActive();
+    if (m_videoReady && (m_playing || held))
         return;
 
     setVideoReady(true);
@@ -337,11 +370,14 @@ void VisualSource::onMediaStatusChanged(QMediaPlayer::MediaStatus status) {
     if (m_position > 0)
         m_player.setPosition(m_position);
 
-    m_player.setPlaybackRate(m_playbackRate);
-    if (m_playing)
+    if (m_playing) {
+        m_easeRate = k_minRate;
+        m_player.setPlaybackRate(m_easeRate * m_playbackRate);
         m_player.play();
-    else
+        easeTo(1);
+    } else {
         m_player.pause();
+    }
 }
 
 void VisualSource::syncPlayer() {
@@ -357,10 +393,11 @@ void VisualSource::syncPlayer() {
             return;
 
         if (m_playing) {
+            m_unloadTimer.stop();
             m_player.play();
+            easeTo(1);
         } else if (m_videoReady) {
-            m_position = m_player.position();
-            unload();
+            easeTo(k_minRate);
         }
 
         return;
@@ -373,10 +410,31 @@ void VisualSource::syncPlayer() {
     }
 }
 
+void VisualSource::easeTo(qreal rate) {
+    if (qFuzzyCompare(m_rateAnim.endValue().toReal() + 1.0, rate + 1.0))
+        return;
+
+    m_rateAnim.stop();
+    m_rateAnim.setStartValue(m_player.playbackRate());
+    m_rateAnim.setEndValue(rate);
+    m_rateAnim.start();
+}
+
+void VisualSource::onEaseFinished() {
+    if (m_playing)
+        return;
+
+    m_player.pause();
+    m_unloadTimer.start();
+}
+
 void VisualSource::unload() {
     if (m_player.source().isEmpty())
         return;
 
+    m_rateAnim.stop();
+    m_rateAnim.setEndValue({});
+    m_unloadTimer.stop();
     ++m_generation;
     m_player.setSource({});
 }
