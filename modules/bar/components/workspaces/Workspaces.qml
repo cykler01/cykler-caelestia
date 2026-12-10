@@ -248,8 +248,15 @@ ClipRect {
             onPointChanged: {
                 // The handler reads in the strip's coordinates, the list itself is inset from them
                 const local = workspaces.mapFromItem(strip, point.position.x, point.position.y);
-                const item = workspaces.itemAt(local.x, local.y) as Workspace;
-                root.hoveredWs = item?.ws ?? "";
+                let item = workspaces.itemAt(local.x, local.y) as Workspace;
+                // NOTE(fork): in the gap between two workspaces there is no item under the pointer,
+                // and an empty hover put the pill back on the workspace already open, so moving
+                // between two others flashed it home. The gap goes to the nearer of its neighbours
+                // instead, looking a little further out each way until one is found
+                for (let d = 1; !item && d <= 24; d++)
+                    item = (workspaces.itemAt(local.x, local.y - d) ?? workspaces.itemAt(local.x - d, local.y) ?? workspaces.itemAt(local.x, local.y + d) ?? workspaces.itemAt(local.x + d, local.y)) as Workspace;
+                if (item)
+                    root.hoveredWs = item.ws;
             }
         }
     }
