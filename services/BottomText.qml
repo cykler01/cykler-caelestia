@@ -7,7 +7,7 @@ import Caelestia
 import Caelestia.Config
 import qs.utils
 
-// NOTE(fork): the line of text shown at random along the bottom of the screen (modules/bottomtext).
+// NOTE(fork): the splash text: a line shown at random along the bottom of the screen (modules/bottomtext).
 //
 // The texts live in a plain file, one per line, with # starting a note that is skipped, so adding
 // more is just adding a line. Editing them in Nexus (Shell assets -> Desktop text) writes the

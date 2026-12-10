@@ -94,7 +94,7 @@ Item {
 
             Entry {
                 icon: "subtitles"
-                text: Tr.tr("Desktop text")
+                text: Tr.tr("Splash text")
                 page: "text"
             }
 

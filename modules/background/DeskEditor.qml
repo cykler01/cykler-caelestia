@@ -198,7 +198,7 @@ Item {
         case "utilities":
             return ["utilities"];
         case "text":
-            // The bottom text's settings live under utilities in the config
+            // The splash text's settings live under utilities in the config
             return ["utilities"];
         }
         // The desktop and the widget picker: the widgets, the clock and the rest of the background
@@ -932,7 +932,7 @@ Item {
                 property string pageKey: "text"
 
                 icon: "subtitles"
-                text: Tr.tr("Desktop text")
+                text: Tr.tr("Splash text")
                 tone: "plain"
                 fillChecked: false
                 checked: root.page === "text"

@@ -75,7 +75,7 @@ PageBase {
         input.clear();
     }
 
-    title: Tr.tr("Desktop text")
+    title: Tr.tr("Splash text")
     isSubPage: true
 
     ColumnLayout {

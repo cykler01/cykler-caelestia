@@ -2,7 +2,7 @@ import QtQuick
 import Caelestia.Config
 import qs.services
 
-// A line from the desktop's bottom text (services/BottomText.qml), one of the lines set in
+// A line from the desktop's splash text (services/BottomText.qml), one of the lines set in
 // Nexus. It moves on to another line as often as the desktop's does; with the desktop's bottom
 // text switched off, this keeps it turning over itself
 TextBlock {

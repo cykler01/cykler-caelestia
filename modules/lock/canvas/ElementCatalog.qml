@@ -776,11 +776,11 @@ Singleton {
         },
         {
             id: "bottomText",
-            name: Tr.tr("Bottom text"),
+            name: Tr.tr("Splash text"),
             icon: "short_text",
             group: "decoration",
             at: [0.5, 0.97, "b"],
-            description: Tr.tr("A line from the desktop's bottom text, turning over as it does"),
+            description: Tr.tr("A line from the desktop's splash text, turning over as it does"),
             options: root.textOptions,
             defaults: Object.assign({}, root.textDefaults, {
                 size: "body",

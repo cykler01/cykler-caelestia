@@ -2821,7 +2821,7 @@ msgid "Bottom text"
 msgstr "Teks dasar"
 
 #: modules/lock/canvas/ElementCatalog.qml
-msgid "A line from the desktop's bottom text, turning over as it does"
+msgid "A line from the desktop's splash text, turning over as it does"
 msgstr "Sebuah baris dari teks bawah desktop, berbalik seperti yang dilakukannya"
 
 #: modules/lock/canvas/ElementCatalog.qml
@@ -4132,7 +4132,7 @@ msgid "Shell assets"
 msgstr "Aset shell"
 
 #: modules/nexus/PageRegistry.qml
-msgid "Logo, gifs, placeholder images, bottom texts"
+msgid "Logo, gifs, placeholder images, splash texts"
 msgstr "Logo, gifs, placeholder gambar, teks bawah"
 
 #: modules/nexus/PageRegistry.qml modules/nexus/pages/PanelsPage.qml modules/nexus/SettingsIndex.qml
@@ -4467,7 +4467,7 @@ msgid "Pop"
 msgstr "Pop"
 
 #: modules/nexus/pages/assets/BottomTextsPage.qml modules/nexus/pages/AssetsPage.qml modules/nexus/SettingsIndex.qml
-msgid "Desktop text"
+msgid "Splash text"
 msgstr "Teks desktop"
 
 #: modules/nexus/pages/assets/BottomTextsPage.qml modules/nexus/SettingsIndex.qml

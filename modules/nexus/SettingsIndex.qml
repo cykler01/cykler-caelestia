@@ -157,13 +157,13 @@ QtObject {
             path: [],
             title: Tr.tr("Shell assets"),
             section: Tr.tr("Text"),
-            label: Tr.tr("Desktop text")
+            label: Tr.tr("Splash text")
         },
 
         {
             page: "assets",
             path: [1],
-            title: Tr.tr("Desktop text"),
+            title: Tr.tr("Splash text"),
             section: Tr.tr("Display"),
             label: Tr.tr("Show the text"),
             subtext: Tr.tr("A random line along the bottom of the screen"),
@@ -172,7 +172,7 @@ QtObject {
         {
             page: "assets",
             path: [1],
-            title: Tr.tr("Desktop text"),
+            title: Tr.tr("Splash text"),
             section: Tr.tr("Display"),
             label: Tr.tr("Cycle interval"),
             subtext: Tr.tr("How often the line changes (s)")
@@ -180,7 +180,7 @@ QtObject {
         {
             page: "assets",
             path: [1],
-            title: Tr.tr("Desktop text"),
+            title: Tr.tr("Splash text"),
             section: Tr.tr("Display"),
             label: Tr.tr("Animation between messages"),
             subtext: Tr.tr("Transition used when rotating to the next message")

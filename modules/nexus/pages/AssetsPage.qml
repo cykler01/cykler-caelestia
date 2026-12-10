@@ -144,7 +144,7 @@ PageBase {
             first: true
             last: true
             icon: "subtitles"
-            text: Tr.tr("Desktop text")
+            text: Tr.tr("Splash text")
             subtext: BottomText.customized ? Tr.tr("Using your own lines") : Tr.tr("The shell's default lines")
             onClicked: root.nState.openSubPage(1)
         }
