@@ -176,6 +176,24 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Show microphone and camera")
+            subtext: Tr.tr("Drop the notch down to say when an app starts or stops using the microphone or camera")
+            checked: Config.notch.showPrivacy
+            onToggled: GlobalConfig.notch.showPrivacy = checked
+        }
+
+        StepperRow {
+            label: Tr.tr("Microphone and camera duration")
+            // TRANSLATORS: ms is the millisecond unit, leave it untranslated
+            subtext: Tr.tr("How long the notch says an app started or stopped using the microphone or camera for (ms)")
+            value: Config.notch.privacyDuration
+            from: 500
+            to: 10000
+            stepSize: 100
+            onMoved: v => GlobalConfig.notch.privacyDuration = Math.round(v)
+        }
+
+        ToggleRow {
             text: Tr.tr("Show notifications")
             subtext: Tr.tr("Show notifications as they arrive in the notch")
             checked: Config.notch.showNotifs

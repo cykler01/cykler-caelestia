@@ -8,6 +8,7 @@
   gettext,
   ddcutil,
   brightnessctl,
+  inotify-tools,
   networkmanager,
   lm_sensors,
   wl-clipboard,
@@ -45,6 +46,7 @@
       fish
       ddcutil
       brightnessctl
+      inotify-tools
       networkmanager
       lm_sensors
       wl-clipboard

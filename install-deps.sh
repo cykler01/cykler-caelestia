@@ -113,6 +113,7 @@ FEATURES=(
     "network|Network|The network widget, its list and its controls|networkmanager||NetworkManager"
     "web|Weather & tiles|Fetches the weather and the desktop tiles|curl jq||curl jq"
     "calendar|Calendar events|Marks the days with GNOME Calendar events on the dashboard|gnome-calendar evolution-data-server python-gobject||gnome-calendar evolution-data-server python3-gobject"
+    "camera|Camera alerts|Says in the notch when an app starts using the camera|inotify-tools||inotify-tools"
     "desktop|Desktop links|Opening links, and notifications from scripts|xdg-utils libnotify||xdg-utils libnotify"
     "fonts|Extra fonts|Rubik and Cascadia Code Nerd Font||ttf-rubik-vf ttf-cascadia-code-nerd|google-rubik-fonts cascadia-code-nf-fonts"
     "updates|System updater|Checks pending system updates and creates pre-update Btrfs snapshots|pacman-contrib snapper||snapper"

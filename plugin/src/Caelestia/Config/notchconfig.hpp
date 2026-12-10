@@ -39,6 +39,9 @@ class NotchConfig : public settings::ObjectNode {
     // A lock key (caps lock, num lock) turning on or off
     CONFIG_PROPERTY(bool, showKeyLocks, true)
     CONFIG_PROPERTY(int, keyLockDuration, 1600)
+    // An app starting to use the microphone or camera (see services/Privacy.qml)
+    CONFIG_PROPERTY(bool, showPrivacy, true)
+    CONFIG_PROPERTY(int, privacyDuration, 2500)
     // Browser and Steam downloads, while any are running (see services/downloads.cpp)
     CONFIG_PROPERTY(bool, showDownloads, true)
     // A screen recording, for as long as one is running (see services/Recorder.qml)
