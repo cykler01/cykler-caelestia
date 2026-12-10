@@ -14,6 +14,11 @@ import qs.utils
 // Polled: once a minute while nothing is running, every ten seconds while something is. A run in
 // progress also has its jobs read, for the step it is on. Which repository is watched is kept in
 // the state folder (builds.json) and can be changed with `caelestia shell builds setRepo owner/name`.
+//
+// A site built somewhere other than GitHub Actions (Cloudflare Pages, Vercel, Netlify and the like)
+// has no runs to list: those hosts report each build back as a check on the commit instead. So a
+// repository with no Actions runs is read through its commits' checks - the latest commits on the
+// default branch, each with the first check run on it - and shown the same way (see applyChecks)
 Singleton {
     id: root
 
@@ -28,6 +33,12 @@ Singleton {
     property real fetchedAt: 0
     // "", or why there is nothing fresh: "auth", "repo", "network"
     property string error
+    // NOTE(fork): where the runs came from: "actions", or "checks" for a host reporting on commits
+    property string source: "actions"
+    // Where to look, set in Settings > Services: "auto" reads Actions and only falls back to the
+    // commits' checks for a repository with no runs at all, so a repository that builds on Actions
+    // sees no change; "actions" never falls back; "checks" goes straight to the checks
+    property string mode: "auto"
 
     // While a run is going: the job and step it is on, and how many of its steps are done
     property string currentStep
@@ -70,11 +81,24 @@ Singleton {
         return !!run && run.status !== "completed";
     }
 
+    // NOTE(fork): a refresh asked for while one is still out (the saved repository loading while
+    // the default one is being read, a repository or source changed in settings) used to be dropped,
+    // leaving the answer for the old one on show. It now waits for that to finish and goes again,
+    // and an answer for a repository or source no longer watched is thrown away
+    property bool refreshPending
+
     function refresh(): void {
-        if (!listProc.running) {
-            listProc.command = ["gh", "run", "list", "-R", root.repo, "-L", "8", "--json", "databaseId,number,status,conclusion,displayTitle,headBranch,event,workflowName,createdAt,startedAt,updatedAt,url"];
-            listProc.running = true;
+        if (listProc.running || checksProc.running) {
+            root.refreshPending = true;
+            return;
         }
+        if (root.mode === "checks") {
+            root.refreshChecks();
+            return;
+        }
+        listProc.forKey = `${root.repo} ${root.mode}`;
+        listProc.command = ["gh", "run", "list", "-R", root.repo, "-L", "8", "--json", "databaseId,number,status,conclusion,displayTitle,headBranch,event,workflowName,createdAt,startedAt,updatedAt,url"];
+        listProc.running = true;
     }
 
     function dismiss(): void {
@@ -89,7 +113,18 @@ Singleton {
         if (r?.url)
             Qt.openUrlExternally(r.url);
         else
-            Qt.openUrlExternally(`https://github.com/${root.repo}/actions`);
+            Qt.openUrlExternally(`https://github.com/${root.repo}/${root.source === "checks" ? "commits" : "actions"}`);
+    }
+
+    // NOTE(fork): the latest commits on the default branch with the checks reported on them, for a
+    // repository with no Actions runs (see the note at the top)
+    function refreshChecks(): void {
+        if (checksProc.running)
+            return;
+        checksProc.forKey = `${root.repo} ${root.mode}`;
+        const [owner, name] = root.repo.split("/");
+        checksProc.command = ["gh", "api", "graphql", "-F", `owner=${owner}`, "-F", `name=${name}`, "-f", "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){defaultBranchRef{name target{... on Commit{history(first:8){nodes{oid messageHeadline committedDate checkSuites(first:5){nodes{app{slug} checkRuns(first:3){nodes{databaseId name status conclusion startedAt completedAt detailsUrl}}}}}}}}}}}"];
+        checksProc.running = true;
     }
 
     function setRepo(repo: string): void {
@@ -100,10 +135,28 @@ Singleton {
         root.fetchedAt = 0;
         root.flashing = false;
         root.seenRunningId = -1;
-        store.setText(JSON.stringify({
-            repo: repo
-        }));
+        root.save();
         root.refresh();
+    }
+
+    function setMode(mode: string): void {
+        if (!["auto", "actions", "checks"].includes(mode) || mode === root.mode)
+            return;
+        root.mode = mode;
+        root.runs = [];
+        root.fetchedAt = 0;
+        root.error = "";
+        root.flashing = false;
+        root.seenRunningId = -1;
+        root.save();
+        root.refresh();
+    }
+
+    function save(): void {
+        store.setText(JSON.stringify({
+            repo: root.repo,
+            mode: root.mode
+        }));
     }
 
     // A pass, a failure, a run still going: one word each, for the cards and the notch
@@ -187,6 +240,40 @@ Singleton {
         return isNaN(d.getTime()) ? null : d;
     }
 
+    // NOTE(fork): a commit's check run as a run: the commit's headline for its title, the host's check
+    // for its workflow. The first check on each commit is taken, leaving out GitHub Actions' own
+    // (a repository with any of those is read through its runs instead). A host that only says when it
+    // finished gives the same start and end, so a finished build has no length to go on
+    function applyChecks(data: var): void {
+        const ref = data?.data?.repository?.defaultBranchRef;
+        const runs = [];
+        for (const commit of ref?.target?.history?.nodes ?? []) {
+            const suite = (commit.checkSuites?.nodes ?? []).find(s => s.app?.slug !== "github-actions" && (s.checkRuns?.nodes ?? []).length > 0);
+            const check = suite?.checkRuns.nodes[0];
+            if (!check)
+                continue;
+            const started = root.parseDate(check.startedAt);
+            const completed = root.parseDate(check.completedAt);
+            const status = (check.status ?? "").toLowerCase();
+            runs.push({
+                databaseId: check.databaseId,
+                number: runs.length + 1,
+                displayTitle: commit.messageHeadline ?? "",
+                headBranch: ref.name ?? "",
+                event: "push",
+                workflowName: check.name ?? "",
+                status: status === "completed" ? "completed" : status === "in_progress" ? "in_progress" : "queued",
+                conclusion: (check.conclusion ?? "").toLowerCase(),
+                url: check.detailsUrl ?? "",
+                createdAt: commit.committedDate,
+                startedAt: started && completed && started.getTime() === completed.getTime() ? null : check.startedAt,
+                updatedAt: check.completedAt ?? check.startedAt
+            });
+        }
+        root.source = "checks";
+        root.apply(runs);
+    }
+
     function apply(list: var): void {
         const runs = list.map(r => ({
                     id: r.databaseId,
@@ -199,7 +286,7 @@ Singleton {
                     conclusion: r.conclusion ?? "",
                     url: r.url ?? "",
                     createdAt: root.parseDate(r.createdAt),
-                    startedAt: root.parseDate(r.startedAt) ?? root.parseDate(r.createdAt),
+                    startedAt: root.source === "checks" ? root.parseDate(r.startedAt) : root.parseDate(r.startedAt) ?? root.parseDate(r.createdAt),
                     updatedAt: root.parseDate(r.updatedAt)
                 }));
 
@@ -219,7 +306,8 @@ Singleton {
                 root.flashing = false;
                 flashTimer.stop();
             }
-            if (!jobsProc.running) {
+            // A host's check has no jobs or steps to read
+            if (root.source === "actions" && !jobsProc.running) {
                 jobsProc.command = ["gh", "run", "view", String(next.id), "-R", root.repo, "--json", "jobs"];
                 jobsProc.running = true;
             }
@@ -265,13 +353,33 @@ Singleton {
     Process {
         id: listProc
 
+        property string forKey
+        readonly property bool current: forKey === `${root.repo} ${root.mode}`
+
+        onExited: {
+            if (root.refreshPending) {
+                root.refreshPending = false;
+                root.refresh();
+            }
+        }
+
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!listProc.current)
+                    return;
                 const out = text.trim();
                 if (!out.startsWith("["))
                     return;
                 try {
-                    root.apply(JSON.parse(out));
+                    const list = JSON.parse(out);
+                    // NOTE(fork): no Actions runs at all: the site is built elsewhere, and its host's
+                    // checks on the commits are what there is to show
+                    if (list.length === 0 && root.mode === "auto") {
+                        root.refreshChecks();
+                        return;
+                    }
+                    root.source = "actions";
+                    root.apply(list);
                 } catch (e) {
                     root.error = "network";
                 }
@@ -282,11 +390,51 @@ Singleton {
         stderr: StdioCollector {
             onStreamFinished: {
                 const err = text;
-                if (!err.trim())
+                if (!err.trim() || !listProc.current)
                     return;
                 if (err.includes("auth login") || err.includes("authentication"))
                     root.error = "auth";
                 else if (err.includes("Could not resolve to a Repository") || err.includes("HTTP 404"))
+                    root.error = "repo";
+                else
+                    root.error = "network";
+            }
+        }
+    }
+
+    Process {
+        id: checksProc
+
+        property string forKey
+        readonly property bool current: forKey === `${root.repo} ${root.mode}`
+
+        onExited: {
+            if (root.refreshPending) {
+                root.refreshPending = false;
+                root.refresh();
+            }
+        }
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!checksProc.current)
+                    return;
+                try {
+                    root.applyChecks(JSON.parse(text));
+                } catch (e) {
+                    root.error = "network";
+                }
+            }
+        }
+
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const err = text;
+                if (!err.trim() || !checksProc.current)
+                    return;
+                if (err.includes("auth login") || err.includes("authentication"))
+                    root.error = "auth";
+                else if (err.includes("Could not resolve to a Repository") || err.includes("NOT_FOUND"))
                     root.error = "repo";
                 else
                     root.error = "network";
@@ -328,11 +476,18 @@ Singleton {
         printErrors: false
         onLoaded: {
             try {
-                const repo = JSON.parse(text()).repo;
-                if (typeof repo === "string" && /^[\w.-]+\/[\w.-]+$/.test(repo) && repo !== root.repo) {
-                    root.repo = repo;
-                    root.refresh();
+                const saved = JSON.parse(text());
+                let changed = false;
+                if (typeof saved.repo === "string" && /^[\w.-]+\/[\w.-]+$/.test(saved.repo) && saved.repo !== root.repo) {
+                    root.repo = saved.repo;
+                    changed = true;
                 }
+                if (["auto", "actions", "checks"].includes(saved.mode) && saved.mode !== root.mode) {
+                    root.mode = saved.mode;
+                    changed = true;
+                }
+                if (changed)
+                    root.refresh();
             } catch (e) {
                 // Nothing saved: the default repository it is
             }
@@ -350,6 +505,10 @@ Singleton {
 
         function getRepo(): string {
             return root.repo;
+        }
+
+        function setMode(mode: string): void {
+            root.setMode(mode);
         }
 
         function dismiss(): void {

@@ -43,6 +43,21 @@ PageBase {
         }
     ]
 
+    // NOTE(fork): where the builds card and the notch's build bubble look, ordered to match
+    // root.buildModes
+    readonly property list<MenuItem> buildModeItems: [
+        MenuItem {
+            text: Tr.trCtx("Auto", "website builds source")
+        },
+        MenuItem {
+            text: Tr.tr("GitHub Actions")
+        },
+        MenuItem {
+            text: Tr.tr("Commit checks")
+        }
+    ]
+    readonly property list<string> buildModes: ["auto", "actions", "checks"]
+
     title: Tr.tr("Services")
 
     ColumnLayout {
@@ -276,6 +291,45 @@ PageBase {
             menuItems: root.gpuItems
             active: root.gpuItems[GlobalConfig.services.gpuType]
             onSelected: item => GlobalConfig.services.gpuType = root.gpuItems.indexOf(item)
+        }
+
+        // NOTE(fork): the website build watcher (services/Builds.qml), kept in its own state file
+        // rather than the config, as it always has been
+        SectionHeader {
+            text: Tr.tr("Website builds")
+        }
+
+        TextFieldRow {
+            first: true
+            // SEARCH: github actions cloudflare pages vercel netlify deploy repository build watcher
+            label: Tr.tr("Repository")
+            subtext: {
+                switch (Builds.error) {
+                case "repo":
+                    return Tr.tr("Can't find %1, or your GitHub account can't see it").arg(Builds.repo);
+                case "auth":
+                    return Tr.tr("Sign in with `gh auth login` first");
+                case "network":
+                    return Tr.tr("Couldn't reach GitHub");
+                }
+                if (!Builds.loaded)
+                    return Tr.tr("The repository whose builds the card and the notch follow");
+                if (!Builds.latest)
+                    return Tr.tr("No builds found yet");
+                return Tr.tr("Following %1 · last build %2, %3").arg(Builds.source === "checks" ? Builds.latest.workflow || Tr.tr("commit checks") : Tr.tr("GitHub Actions")).arg(Builds.statusLabel(Builds.latest).toLowerCase()).arg(Builds.agoLabel(Builds.latest));
+            }
+            value: Builds.repo
+            placeholderText: "owner/name"
+            onEditingFinished: v => Builds.setRepo(v.trim())
+        }
+
+        SelectRow {
+            last: true
+            label: Tr.tr("Builds from")
+            subtext: Tr.tr("Auto reads GitHub Actions, and for a site built elsewhere (Cloudflare Pages, Vercel, Netlify) the checks those report on each commit")
+            menuItems: root.buildModeItems
+            active: root.buildModeItems[Math.max(0, root.buildModes.indexOf(Builds.mode))]
+            onSelected: item => Builds.setMode(root.buildModes[root.buildModeItems.indexOf(item)])
         }
 
         // Discord rich presence

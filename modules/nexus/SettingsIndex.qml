@@ -1923,6 +1923,22 @@ QtObject {
             page: "services",
             path: [],
             title: Tr.tr("Services"),
+            section: Tr.tr("Website builds"),
+            label: Tr.tr("Repository"),
+            keywords: "github actions cloudflare pages vercel netlify deploy repository build watcher"
+        },
+        {
+            page: "services",
+            path: [],
+            title: Tr.tr("Services"),
+            section: Tr.tr("Website builds"),
+            label: Tr.tr("Builds from"),
+            subtext: Tr.tr("Auto reads GitHub Actions, and for a site built elsewhere (Cloudflare Pages, Vercel, Netlify) the checks those report on each commit")
+        },
+        {
+            page: "services",
+            path: [],
+            title: Tr.tr("Services"),
             section: Tr.tr("Discord rich presence"),
             label: Tr.tr("Discord rich presence"),
             subtext: Tr.tr("Album art, status text, elapsed time")

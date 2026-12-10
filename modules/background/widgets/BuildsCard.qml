@@ -9,7 +9,8 @@ import qs.components.controls
 import qs.services
 import qs.modules.background
 
-// --- Website builds: the GitHub Actions runs of the watched repository (services/Builds.qml).
+// --- Website builds: the GitHub Actions runs of the watched repository, or its host's checks on
+// the commits for a site built elsewhere (services/Builds.qml).
 // The latest run large with the step it is on, or the latest few as a list. Clicking a run opens
 // it on GitHub ---
 WidgetCard {
