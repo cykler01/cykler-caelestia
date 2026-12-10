@@ -76,6 +76,21 @@ QtObject {
             label: Tr.tr("Cycle interval"),
             subtext: Tr.tr("How often the wallpaper changes (min)")
         },
+        {
+            page: "wallpaper",
+            path: [1],
+            title: Tr.tr("Wallpapers"),
+            section: Tr.tr("Live wallpaper"),
+            label: Tr.tr("Play live wallpaper")
+        },
+        {
+            page: "wallpaper",
+            path: [1],
+            title: Tr.tr("Wallpapers"),
+            section: Tr.tr("Live wallpaper"),
+            label: Tr.tr("Playback speed"),
+            subtext: Tr.tr("Video wallpaper speed multiplier (0.25x - 2.0x)")
+        },
 
         {
             page: "wallpaper",
