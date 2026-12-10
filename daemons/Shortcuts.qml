@@ -100,12 +100,18 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "notifPopoutClose"
-        description: "Close the sidebar, or go back a tab"
+        description: "Close the sidebar, go back a tab, or open the overview"
         onPressed: {
             const screenState = ShellState.forActive();
-            // With the overview up the same swipe turns its page instead
-            if (screenState.overview) {
-                screenState.overviewPageRequested(-1);
+            // NOTE(fork): the overview comes out of the left edge, so this swipe (left to right)
+            // pulls it out - but only with the sidebar closed, and the other swipe puts it away.
+            // Swiping this way again with it open does nothing, rather than anything surprising
+            if (screenState.overview)
+                return;
+
+            if (!screenState.sidebar) {
+                if (!root.hasFullscreen)
+                    screenState.overview = true;
                 return;
             }
 
@@ -113,7 +119,7 @@ Scope {
             // from the first tab does it close the sidebar
             const tabs = SidebarTabs.keys;
             const at = tabs.indexOf(screenState.notifPopoutTabKey);
-            if (screenState.sidebar && at > 0)
+            if (at > 0)
                 screenState.notifPopoutTabKey = tabs[at - 1];
             else
                 screenState.sidebar = false;
@@ -129,8 +135,10 @@ Scope {
         description: "Open the sidebar, or switch its tab"
         onPressed: {
             const screenState = ShellState.forActive();
+            // NOTE(fork): with the overview out, this swipe (right to left) puts it back into the
+            // edge it came from; the sidebar only comes out once it is closed
             if (screenState.overview) {
-                screenState.overviewPageRequested(1);
+                screenState.overview = false;
                 return;
             }
 
