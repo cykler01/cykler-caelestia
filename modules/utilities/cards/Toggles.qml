@@ -210,6 +210,20 @@ StyledRect {
         root.setMorph(id, 0);
     }
 
+    // NOTE(fork): a hidden toggle dragged out of the tray. It is shown straight away and picked up
+    // under the pointer, so from there it is an ordinary drag: it reflows the others as it moves,
+    // and dropped back over the tray it is hidden again
+    function bringOut(id: string, scenePos: point): void {
+        root.showToggle(id);
+        Qt.callLater(() => {
+            if (!root.layoutInfo.slots[id])
+                return;
+            root.pickUp(id, scenePos);
+            root.grabOffset = Qt.point(root.layoutInfo.slots[id].w / 2, root.toggleHeight / 2);
+            root.holdMoved(scenePos);
+        });
+    }
+
     function holdMoved(scenePos: point): void {
         if (!root.heldId)
             return;
@@ -624,12 +638,14 @@ StyledRect {
                 spacing: Tokens.spacing.small
 
                 StyledText {
-                    text: root.overTray ? Tr.tr("Let go to hide it") : root.hiddenIds.length > 0 ? Tr.tr("Tap to add, or drag a toggle here to hide it") : Tr.tr("Drag a toggle here to hide it")
+                    text: root.overTray ? Tr.tr("Let go to hide it") : root.hiddenIds.length > 0 ? Tr.tr("Tap or drag out to add, or drag a toggle here to hide it") : Tr.tr("Drag a toggle here to hide it")
                     color: root.overTray ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
 
                 Flow {
+                    id: trayFlow
+
                     width: parent.width
                     spacing: Tokens.spacing.small
                     visible: root.hiddenIds.length > 0
@@ -643,9 +659,65 @@ StyledRect {
                             icon: root.toggleInfo[modelData][0]
                             type: IconButton.Tonal
                             isRound: true
-                            onClicked: root.showToggle(modelData)
                         }
                     }
+                }
+            }
+
+            // Tap a hidden toggle to add it at the end, or drag it out into the grid to put it
+            // somewhere in particular. One area over the whole tray rather than one per chip: the
+            // chip goes from the tray the moment it is brought out, and would take the drag with it
+            MouseArea {
+                id: trayDrag
+
+                property string pressedId
+                property point pressScene
+                property bool dragging
+
+                function reset(): void {
+                    pressedId = "";
+                    dragging = false;
+                }
+
+                anchors.fill: parent
+                preventStealing: true
+                cursorShape: dragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
+
+                onPressed: e => {
+                    const f = trayFlow.mapFromItem(trayDrag, e.x, e.y);
+                    const chip = trayFlow.visible ? trayFlow.childAt(f.x, f.y) : null;
+                    pressedId = chip?.modelData ?? "";
+                    if (!pressedId) {
+                        e.accepted = false;
+                        return;
+                    }
+                    pressScene = mapToItem(null, e.x, e.y);
+                    dragging = false;
+                }
+                onPositionChanged: e => {
+                    if (!pressed || !pressedId)
+                        return;
+                    const p = mapToItem(null, e.x, e.y);
+                    if (!dragging) {
+                        if (Math.hypot(p.x - pressScene.x, p.y - pressScene.y) < 8)
+                            return;
+                        dragging = true;
+                        root.bringOut(pressedId, p);
+                        return;
+                    }
+                    root.holdMoved(p);
+                }
+                onReleased: {
+                    if (dragging)
+                        root.holdReleased(true);
+                    else if (pressedId)
+                        root.showToggle(pressedId);
+                    reset();
+                }
+                onCanceled: {
+                    if (dragging)
+                        root.holdReleased(true);
+                    reset();
                 }
             }
         }
