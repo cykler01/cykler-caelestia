@@ -55,6 +55,26 @@ Singleton {
         return GlobalConfig.notifs.chatApps.some(app => name.includes(app.toLowerCase()));
     }
 
+    // close() reassigns root.list on every call (O(n) per call, plus a UI re-render per call), so
+    // clearing in a loop is O(n^2) and freezes the shell once history grows large. Mark everything
+    // closed and rebuild root.list exactly once instead
+    function clear(): void {
+        const notifs = root.list.slice();
+        for (const notif of notifs)
+            notif.closed = true;
+
+        const removable = notifs.filter(n => n.locks.size === 0);
+        if (removable.length === 0)
+            return;
+
+        const removeSet = new Set(removable);
+        root.list = root.list.filter(n => !removeSet.has(n));
+        for (const notif of removable) {
+            notif.notification?.dismiss();
+            notif.destroy();
+        }
+    }
+
     // NOTE(fork): called when a chat app replaces `live` with a new message. Keeps the previous
     // message as its own (non-popup) notification just below it, and moves `live` to the top
     // since it now holds the newest message.
@@ -172,6 +192,7 @@ Singleton {
         path: `${Paths.state}/notifs.json`
         onLoaded: {
             const data = JSON.parse(text());
+            const notifs = [];
             for (const notif of data) {
                 const properties = Object.assign({}, notif);
 
@@ -180,9 +201,10 @@ Singleton {
                     properties.notificationId = properties.id;
 
                 delete properties.id;
-                root.list.push(notifComp.createObject(root, properties));
+                notifs.push(notifComp.createObject(root, properties));
             }
-            root.list.sort((a, b) => b.time - a.time);
+            // Assign once, pushing to the list property re-evaluates every binding on it per item
+            root.list = [...root.list, ...notifs].sort((a, b) => b.time - a.time);
             root.loaded = true;
         }
         onLoadFailed: err => {
@@ -198,10 +220,7 @@ Singleton {
         // qmllint enable unresolved-type
         name: "clearNotifs"
         description: "Clear all notifications"
-        onPressed: {
-            for (const notif of root.list.slice())
-                notif.close();
-        }
+        onPressed: root.clear()
     }
 
     // qmllint disable unresolved-type
@@ -216,8 +235,7 @@ Singleton {
 
     IpcHandler {
         function clear(): void {
-            for (const notif of root.list.slice())
-                notif.close();
+            root.clear();
         }
 
         function isDndEnabled(): bool {
