@@ -34,6 +34,25 @@ Singleton {
     // drawing it: see modules/polkit.
     property bool authActive
 
+    // NOTE(fork): the prompt's panel, shared between the two windows that make it up. The prompt
+    // has to be a window of its own to hold the keyboard, but a shape drawn there can only ever be
+    // a box floating under the edge: it is the drawers window's blobs that join the frame and each
+    // other. So the prompt says where its panel is (in screen coordinates, both windows covering
+    // the whole screen) and how far open, and the drawers window of that screen draws the shape in
+    // with its own and hands back what the prompt needs to sit in it: the inside of the top edge
+    // and the shape's deform. authHosted says a drawers window is doing that; without one (a
+    // fullscreen app has it out of the way) the prompt draws its own shape, as it used to
+    property ShellScreen authScreen
+    property real authProg
+    property real authX
+    property real authY
+    property real authWidth
+    property real authHeight
+    property real authRadius
+    property bool authHosted
+    property real authInsetTop
+    property matrix4x4 authDeform
+
     // --- Tucked-away side bubbles ---
 
     // A side bubble (the countdown, the downloads) put away from the bubble itself rather than from

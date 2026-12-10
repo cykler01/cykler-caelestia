@@ -26,8 +26,14 @@ Item {
 
     // The flow of the request being answered, null once it is over
     property var flow: null
+    // The screen the prompt is on, for the drawers window there to draw its panel (see hosted)
+    property ShellScreen screen
 
     readonly property bool island: Config.notch.enabled && Config.notch.showPolkit
+    // NOTE(fork): the panel's shape drawn by the drawers window, joined to the frame like every other
+    // panel, rather than here (see NotchIsland.authHosted). The content then hangs from the inside of
+    // the top edge and moves with that shape's deform
+    readonly property bool hosted: root.island && NotchIsland.authHosted && NotchIsland.authScreen === root.screen
 
     readonly property bool awaitingInput: root.flow?.isResponseRequired ?? false
     // The password has been handed over and polkit is checking it
@@ -122,10 +128,57 @@ Item {
         onTriggered: password.forceActiveFocus()
     }
 
+    // NOTE(fork): where the panel is and how far open, for the drawers window to draw its shape
+    // (see NotchIsland.authHosted). The card's own coordinates are the screen's: the prompt's
+    // window covers the whole of it, as the drawers window does
+    Binding {
+        target: NotchIsland
+        property: "authScreen"
+        value: root.screen
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authProg"
+        value: root.island ? root.openProg : 0
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authX"
+        value: card.x
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authY"
+        value: card.y
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authWidth"
+        value: card.width
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authHeight"
+        value: card.height
+    }
+
+    Binding {
+        target: NotchIsland
+        property: "authRadius"
+        value: card.radius
+    }
+
     StyledRect {
         anchors.fill: parent
 
-        color: Qt.alpha(Colours.palette.m3scrim, 0.45 * root.openProg)
+        // Hosted, the drawers window dims the screen instead, under the panel: dimmed from here, over
+        // the top of it, the panel would be dimmed too
+        color: Qt.alpha(Colours.palette.m3scrim, root.hosted ? 0 : 0.45 * root.openProg)
 
         // Swallows clicks meant for whatever is underneath
         MouseArea {
@@ -142,6 +195,7 @@ Item {
         // Off the island the panel has no morph to grow out of, so the shape fades up with its
         // content rather than being drawn at full strength behind it
         opacity: card.opacity
+        visible: !root.hosted
         layer.enabled: PowerSaving.shadows
         layer.effect: MultiEffect {
             shadowEnabled: PowerSaving.shadows
@@ -176,7 +230,10 @@ Item {
         // card sits in the middle of the screen. Both are plain x/y bindings rather than anchors,
         // so the setting can be changed while the shell runs.
         readonly property real islandX: Config.notch.align === PanelAlign.Start ? Tokens.padding.large : Config.notch.align === PanelAlign.End ? root.width - width - Tokens.padding.large : (root.width - width) / 2
-        readonly property real islandY: Tokens.padding.medium - (root.pillHeight + Tokens.padding.medium) * (1 - root.openProg)
+        // Hosted, it hangs from the inside of the top edge and grows down out of it, uncovering its
+        // content as it goes (this window is over the drawers' one, so sliding out from under the
+        // edge would draw the content over the bar); on its own it drops to just below the edge
+        readonly property real islandY: root.hosted ? NotchIsland.authInsetTop : Tokens.padding.medium - (root.pillHeight + Tokens.padding.medium) * (1 - root.openProg)
 
         readonly property real radius: Math.min(Tokens.rounding.extraLarge, height / 2)
 
@@ -185,7 +242,7 @@ Item {
         // Grows out of a notch-sized pill into the panel. Off the island it is simply the panel,
         // faded up where it stands.
         width: root.island ? root.pillWidth + (root.fullWidth - root.pillWidth) * root.openProg : root.fullWidth
-        height: root.island ? root.pillHeight + (root.fullHeight - root.pillHeight) * root.openProg : root.fullHeight
+        height: root.hosted ? root.fullHeight * root.openProg : root.island ? root.pillHeight + (root.fullHeight - root.pillHeight) * root.openProg : root.fullHeight
         opacity: root.island ? 1 : root.openProg
 
         // The content is laid out at full size the whole way, so it never reflows while the shape
@@ -193,7 +250,7 @@ Item {
         clip: true
 
         transform: Matrix4x4 {
-            matrix: cardBg.deformMatrix
+            matrix: root.hosted ? NotchIsland.authDeform : cardBg.deformMatrix
         }
 
         // What the pill shows before it has opened: the same shield the panel leads with, which is
@@ -201,7 +258,7 @@ Item {
         MaterialIcon {
             anchors.centerIn: parent
 
-            opacity: root.pillProg
+            opacity: root.hosted ? 0 : root.pillProg
             visible: opacity > 0.01
             text: "shield_lock"
             color: Colours.palette.m3primary

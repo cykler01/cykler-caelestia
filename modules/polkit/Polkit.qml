@@ -88,6 +88,7 @@ Scope {
         Content {
             anchors.fill: parent
 
+            screen: window.screen
             flow: root.agent?.flow ?? null
         }
     }
