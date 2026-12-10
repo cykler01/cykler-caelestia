@@ -4,11 +4,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Caelestia.Config
 import Caelestia.Services
 import qs.components.misc
 import qs.services
 
 Scope {
+    id: root
+
+    // Hyprland can remove a monitor before Qt drops its screen, and its temporary FALLBACK
+    // output can disappear as soon as a real monitor returns. Capturing either of those makes
+    // Hyprland drop the client on the next resume, so only screens both sides still agree on are
+    // safe to capture
+    readonly property list<ShellScreen> captureScreens: {
+        const monitors = Hypr.monitors.values;
+        return Quickshell.screens.filter(screen => {
+            const name = screen.name;
+            const lock = GlobalConfig.forScreen(name).lock;
+            return name && name !== "FALLBACK" && monitors.some(monitor => monitor.name === name) && !lock.useWallpaper && (lock.wallpaper ?? "") === "";
+        });
+    }
+
     Component.onCompleted: Hypr.extras.batchRequest(["j/locked"], ({
             locked
         }) => lock.locked = locked)
@@ -23,6 +39,7 @@ Scope {
         LockSurface {
             lock: lock
             pam: pam
+            captureScreen: root.captureScreens.includes(screen) ? screen : null
         }
     }
 
@@ -67,16 +84,18 @@ Scope {
     }
 
     Loader {
+        property bool primed: false
+
         asynchronous: true
-        active: true
-        onLoaded: active = false
+        active: !primed && !lock.locked && root.captureScreens.length > 0
+        onLoaded: primed = true
 
         // Force a load of a screencopy so the one in the lock works
         // My guess is the ICC backend loads async on first request, which if the lock is
         // the first request it fails to capture (because it's async and the compositor
         // refuses capture when locked)
         sourceComponent: ScreencopyView {
-            captureSource: Quickshell.screens[0]
+            captureSource: root.captureScreens[0] ?? null
         }
     }
 

@@ -15,8 +15,12 @@ WlSessionLockSurface {
 
     required property WlSessionLock lock
     required property Pam pam
+    // Null when this screen's output has gone away on Hyprland's side, in which case capturing it
+    // is what makes the compositor drop us
+    required property QtObject captureScreen
 
     readonly property bool unlocking: altUnlockAnim.running
+    readonly property bool wallpaperBackgroundWanted: (Config.lock.wallpaper ?? "") !== "" || Config.lock.useWallpaper
     // The dino game is up in this screen's notifications dock, which takes the keys from the
     // password field for as long as it lasts (see modules/lock/NotifDock.qml)
     property bool dinoPlaying: false
@@ -43,8 +47,8 @@ WlSessionLockSurface {
             idleTimer.stop();
     }
 
-    contentItem.Config.screen: screen.name
-    contentItem.Tokens.screen: screen.name
+    contentItem.Config.screen: screen ? screen.name : ""
+    contentItem.Tokens.screen: screen ? screen.name : ""
 
     color: "transparent"
 
@@ -136,8 +140,22 @@ WlSessionLockSurface {
 
             Loader {
                 anchors.fill: parent
-                // A lock-only wallpaper wins over both of the others when one is set
-                sourceComponent: (Config.lock.wallpaper ?? "") !== "" ? lockWallpaperBackground : Config.lock.useWallpaper ? wallpaperBackground : screencopyBackground
+                // A lock-only wallpaper wins over both of the others when one is set. Otherwise
+                // the wallpaper sits under the capture and is what is left when there is nothing
+                // of this screen to capture
+                active: root.wallpaperBackgroundWanted || !screencopyLoader.hasContent
+                sourceComponent: (Config.lock.wallpaper ?? "") !== "" ? lockWallpaperBackground : wallpaperBackground
+            }
+
+            Loader {
+                id: screencopyLoader
+
+                readonly property bool hasContent: (item as ScreencopyView)?.hasContent ?? false
+
+                anchors.fill: parent
+                active: root.captureScreen !== null && !root.wallpaperBackgroundWanted
+                visible: hasContent
+                sourceComponent: screencopyBackground
             }
         }
 
@@ -372,17 +390,22 @@ WlSessionLockSurface {
         id: screencopyBackground
 
         ScreencopyView {
-            captureSource: root.screen
+            captureSource: root.captureScreen
         }
     }
 
     Component {
         id: wallpaperBackground
 
-        Visual {
-            source: Wallpapers.current
-            playing: PersistentState.wallpaperPlaying
-            playbackRate: PersistentState.wallpaperSpeed
+        Rectangle {
+            color: Colours.palette.m3surface
+
+            Visual {
+                anchors.fill: parent
+                source: Wallpapers.current
+                playing: PersistentState.wallpaperPlaying
+                playbackRate: PersistentState.wallpaperSpeed
+            }
         }
     }
 
