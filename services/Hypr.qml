@@ -57,6 +57,15 @@ Singleton {
         Hyprland.dispatch(request);
     }
 
+    function hasFullscreenWindowOnWs(ws: HyprlandWorkspace): bool {
+        return ws?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false;
+    }
+
+    function hasFullscreenWindow(mon: HyprlandMonitor): bool {
+        const special = specialWorkspaceFor(mon);
+        return special ? hasFullscreenWindowOnWs(special) : hasFullscreenWindowOnWs(mon?.activeWorkspace);
+    }
+
     function workspaceByAddress(ws: string): HyprlandWorkspace {
         return ws ? workspaces.values.find(w => w.address === ws) ?? null : null;
     }

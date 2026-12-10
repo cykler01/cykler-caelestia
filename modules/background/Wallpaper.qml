@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Services
 import qs.components
 import qs.components.filedialog
 import qs.components.widgets
@@ -12,6 +14,7 @@ import qs.utils
 Item {
     id: root
 
+    required property ShellScreen screen
     property bool completed
     readonly property bool ready: impl.ready
 
@@ -88,5 +91,6 @@ Item {
 
         anchors.fill: parent
         paused: PowerSaving.pauseWallpaper
+        playing: !SessionManager.locked && !Hypr.hasFullscreenWindow(Hypr.monitorFor(root.screen))
     }
 }

@@ -25,6 +25,9 @@ Item {
     // Freezes a live wallpaper without changing whether it is set to play, for game mode and
     // Power Saver; the preview in the settings stays live
     property bool paused
+    // Whether anything is looking at the wallpaper at all: a fullscreen window or the lock screen
+    // over it means the video can stop decoding
+    property bool playing: true
     // NOTE(fork): the first picture has been decoded and is on screen (for the desktop's start-up
     // reveal, modules/background/Background.qml)
     readonly property bool ready: live.ready
@@ -92,7 +95,7 @@ Item {
         id: live
 
         anchors.fill: parent
-        playing: PersistentState.wallpaperPlaying && !root.paused
+        playing: PersistentState.wallpaperPlaying && root.playing && !root.paused
         playbackRate: PersistentState.wallpaperSpeed
         unloadDelay: 10000
         animate: false
