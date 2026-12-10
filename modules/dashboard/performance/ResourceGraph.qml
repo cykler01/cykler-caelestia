@@ -320,6 +320,151 @@ StyledRect {
                     }
                 }
 
+                // NOTE(fork): hovering the graph reads it at that point: a line down through it, a
+                // dot on each line, and the values of that sample with how long ago it was taken.
+                // Follows the samples as they scroll by, so it stays on a place in the graph, not
+                // on a moment
+                MouseArea {
+                    id: graphHover
+
+                    readonly property real step: graph.width / (root.viewSamples - 1)
+                    // The sample's place along the graph, 0 at the left; -1 off it or before the data
+                    readonly property int slot: {
+                        if (!containsMouse || ResourceHistory.revision < 0)
+                            return -1;
+                        const i = Math.max(0, Math.min(root.viewSamples - 1, Math.round(mouseX / step)));
+                        const have = Math.min(root.viewSamples, ResourceHistory.cpu.length);
+                        return i < root.viewSamples - have ? -1 : i;
+                    }
+                    // Index of that sample in ResourceHistory's arrays, which change in place: the
+                    // revision is what says they have
+                    readonly property int sample: ResourceHistory.revision, slot < 0 ? -1 : ResourceHistory.cpu.length - root.viewSamples + slot
+                    readonly property var values: {
+                        ResourceHistory.revision;
+                        const out = {};
+                        if (sample >= 0)
+                            for (const key of ["cpu", "gpu", "mem", "net"])
+                                out[key] = ResourceHistory[key][sample] ?? 0;
+                        return out;
+                    }
+                    readonly property var shown: root.series.filter(s => s.enabled && !root.hidden[s.key])
+
+                    function valueOf(key: string): real {
+                        return graphHover.values[key] ?? 0;
+                    }
+
+                    function yOf(key: string): real {
+                        const max = key === "net" ? root.netMax : 1;
+                        return graph.y + graph.height - Math.min(1, graphHover.valueOf(key) / max) * (graph.height - 2) - 1;
+                    }
+
+                    anchors.fill: graph
+                    hoverEnabled: true
+                }
+
+                Item {
+                    anchors.fill: parent
+                    visible: graphHover.sample >= 0
+
+                    StyledRect {
+                        x: graph.x + graphHover.slot * graphHover.step - width / 2
+                        y: graph.y
+                        implicitWidth: 1
+                        implicitHeight: graph.height
+                        color: Colours.palette.m3outline
+                    }
+
+                    Repeater {
+                        model: graphHover.shown
+
+                        StyledRect {
+                            required property var modelData
+
+                            x: graph.x + graphHover.slot * graphHover.step - width / 2
+                            y: graphHover.sample >= 0 ? graphHover.yOf(modelData.key) - height / 2 : 0
+                            implicitWidth: 8
+                            implicitHeight: 8
+                            radius: Tokens.rounding.full
+                            color: modelData.colour
+                            border.width: 2
+                            border.color: Colours.palette.m3surfaceContainerHigh
+                        }
+                    }
+
+                    StyledRect {
+                        id: hoverTip
+
+                        readonly property real lineX: graph.x + graphHover.slot * graphHover.step
+
+                        x: lineX + Tokens.spacing.medium + width > parent.width ? lineX - Tokens.spacing.medium - width : lineX + Tokens.spacing.medium
+                        y: graph.y + Tokens.spacing.small
+                        implicitWidth: tipLayout.implicitWidth + Tokens.padding.medium * 2
+                        implicitHeight: tipLayout.implicitHeight + Tokens.padding.small * 2
+                        radius: Tokens.rounding.medium
+                        color: Colours.palette.m3inverseSurface
+
+                        ColumnLayout {
+                            id: tipLayout
+
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            StyledText {
+                                text: {
+                                    const secs = Math.round((root.viewSamples - 1 - graphHover.slot) * ResourceHistory.interval / 1000);
+                                    return secs <= 0 ? Tr.tr("Now") : Tr.tr("%1 s ago").arg(secs);
+                                }
+                                color: Colours.palette.m3inverseOnSurface
+                                opacity: 0.8
+                                font: Tokens.font.label.small
+                            }
+
+                            Repeater {
+                                model: graphHover.shown
+
+                                RowLayout {
+                                    id: tipRow
+
+                                    required property var modelData
+
+                                    spacing: Tokens.spacing.small
+
+                                    StyledRect {
+                                        implicitWidth: 8
+                                        implicitHeight: 8
+                                        radius: Tokens.rounding.full
+                                        color: tipRow.modelData.colour
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: ({
+                                                cpu: Tr.tr("CPU"),
+                                                gpu: Tr.tr("GPU"),
+                                                mem: Tr.tr("Memory"),
+                                                net: Tr.tr("Network")
+                                            })[tipRow.modelData.key] ?? ""
+                                        color: Colours.palette.m3inverseOnSurface
+                                        font: Tokens.font.label.small
+                                    }
+
+                                    StyledText {
+                                        Layout.leftMargin: Tokens.spacing.medium
+                                        text: {
+                                            if (graphHover.sample < 0)
+                                                return "";
+                                            const v = graphHover.valueOf(tipRow.modelData.key);
+                                            return tipRow.modelData.key === "net" ? Units.formatBytes(v, true) : Strings.percentOne(v);
+                                        }
+                                        color: Colours.palette.m3inverseOnSurface
+                                        font: Tokens.font.label.builders.small.weight(Font.Medium).build()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 StyledText {
                     anchors.centerIn: parent
                     text: Tr.tr("Collecting data...")
