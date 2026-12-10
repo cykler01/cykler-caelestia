@@ -91,6 +91,20 @@ Singleton {
         root.save();
     }
 
+    // NOTE(fork): puts a list at another place in the order, for dragging the tabs around
+    function moveList(id: string, to: int): void {
+        const from = root.lists.findIndex(l => l.id === id);
+        if (from < 0)
+            return;
+        const target = Math.max(0, Math.min(root.lists.length - 1, to));
+        if (target === from)
+            return;
+        const next = [...root.lists];
+        next.splice(target, 0, next.splice(from, 1)[0]);
+        root.lists = next;
+        root.save();
+    }
+
     // The default list can't be removed, so there is always somewhere for a task to live.
     // Its own tasks move to the default list rather than disappearing.
     function removeList(id: string): void {

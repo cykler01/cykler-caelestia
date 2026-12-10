@@ -39,6 +39,23 @@ Item {
     // drawn over the task below until it caught up
     property bool animateRows
     property bool addingList: false
+    // NOTE(fork): the list being renamed in the field under the tabs, "" while none is
+    property string renamingListId
+    // A tab being dragged to another place: which list, from where, to where, and how far it has
+    // been carried. The others slide aside as it passes them; the order is only saved on release
+    property string dragListId
+    property int dragFrom: -1
+    property int dragTo: -1
+    property real dragDx
+    property real dragWidth
+
+    function startRename(id: string): void {
+        root.addingList = false;
+        root.renamingListId = id;
+        listField.text = Todo.listName(id);
+        listField.forceActiveFocus();
+        listField.selectAll();
+    }
 
     readonly property var currentTasks: {
         Todo.revision; // re-evaluate when tasks change
@@ -140,6 +157,7 @@ Item {
             root.editingId = "";
             root.schedulingId = "";
             root.addingList = false;
+            root.renamingListId = "";
             if (!Todo.lists.some(l => l.id === root.selectedListId))
                 root.selectedListId = Todo.defaultListId;
             addField.forceActiveFocus();
@@ -200,8 +218,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: Tokens.spacing.medium
 
+                    // NOTE(fork): as wide as its tabs, until the add button needs the room - then it
+                    // gives way and scrolls, rather than pushing the button off the side
                     StyledRect {
-                        Layout.maximumWidth: header.width - addTaskBtn.implicitWidth - Tokens.spacing.medium
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: implicitWidth
                         implicitWidth: tabFlick.contentWidth + Tokens.padding.extraSmall * 2
                         implicitHeight: tabRow.implicitHeight + Tokens.padding.extraSmall * 2
                         radius: Tokens.rounding.full
@@ -228,7 +250,7 @@ Item {
                                 id: goop
 
                                 readonly property Item target: tabRep.count > 0 ? tabRep.itemAt(Math.max(0, Todo.lists.findIndex(l => l.id === root.selectedListId))) : null
-                                readonly property real targetLeft: target ? tabRow.x + target.x : 0
+                                readonly property real targetLeft: target ? tabRow.x + target.x + target.shift : 0
                                 readonly property real targetRight: target ? targetLeft + target.width : 0
                                 property real edgeL: targetLeft
                                 property real edgeR: targetRight
@@ -243,13 +265,27 @@ Item {
                                 color: Colours.palette.m3primary
                                 visible: target !== null
 
+                                // The tab picked is scrolled into view, when the track is too short for them all
+                                function reveal(): void {
+                                    if (!target)
+                                        return;
+                                    const pad = Tokens.padding.small;
+                                    const maxX = Math.max(0, tabFlick.contentWidth - tabFlick.width);
+                                    if (targetLeft - pad < tabFlick.contentX)
+                                        tabFlick.contentX = Math.max(0, targetLeft - pad);
+                                    else if (targetRight + pad > tabFlick.contentX + tabFlick.width)
+                                        tabFlick.contentX = Math.min(maxX, targetRight + pad - tabFlick.width);
+                                }
+
                                 onTargetChanged: {
                                     if (!placed && target) {
                                         edgeL = targetLeft;
                                         edgeR = targetRight;
                                         placed = true;
                                     }
+                                    Qt.callLater(reveal);
                                 }
+                                onTargetRightChanged: Qt.callLater(reveal)
 
                                 FrameAnimation {
                                     running: goop.placed && (Math.abs(goop.edgeL - goop.targetLeft) > 0.3 || Math.abs(goop.edgeR - goop.targetRight) > 0.3)
@@ -286,17 +322,107 @@ Item {
                                         id: tab
 
                                         required property var modelData
+                                        required property int index
                                         readonly property bool current: modelData.id === root.selectedListId
+                                        readonly property bool dragged: root.dragListId === modelData.id
+                                        // How far it is drawn from its place in the row: under the
+                                        // pointer while dragged, a step aside while one passes it
+                                        readonly property real shift: {
+                                            if (root.dragListId === "")
+                                                return 0;
+                                            if (dragged)
+                                                return root.dragDx;
+                                            const step = root.dragWidth + tabRow.spacing;
+                                            if (root.dragFrom < root.dragTo && index > root.dragFrom && index <= root.dragTo)
+                                                return -step;
+                                            if (root.dragFrom > root.dragTo && index >= root.dragTo && index < root.dragFrom)
+                                                return step;
+                                            return 0;
+                                        }
+                                        property real shownShift: shift
 
                                         implicitWidth: tabLabel.implicitWidth + Tokens.padding.large * 2
                                         implicitHeight: tabLabel.implicitHeight + Tokens.padding.small * 2
                                         radius: Tokens.rounding.full
                                         color: "transparent"
+                                        z: dragged ? 2 : 0
+                                        scale: dragged ? 1.06 : 1
+                                        transform: Translate {
+                                            x: tab.shownShift
+                                        }
 
+                                        Behavior on shownShift {
+                                            enabled: !tab.dragged && root.dragListId !== ""
+
+                                            Anim {
+                                                type: Anim.FastSpatial
+                                            }
+                                        }
+
+                                        Behavior on scale {
+                                            Anim {
+                                                type: Anim.FastSpatial
+                                            }
+                                        }
+
+                                        // Tap to show it, double-tap to rename it, hold and drag to move it
                                         StateLayer {
+                                            id: tabMouse
+
+                                            property real startX
+
+                                            function finish(): void {
+                                                if (!tab.dragged)
+                                                    return;
+                                                const id = root.dragListId;
+                                                const to = root.dragTo;
+                                                root.dragListId = "";
+                                                root.dragFrom = -1;
+                                                root.dragTo = -1;
+                                                root.dragDx = 0;
+                                                tabFlick.interactive = true;
+                                                Todo.moveList(id, to);
+                                            }
+
                                             radius: parent.radius
                                             color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                            pressAndHoldInterval: 350
+                                            preventStealing: tab.dragged
+                                            cursorShape: tab.dragged ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                                             onClicked: root.selectedListId = tab.modelData.id
+                                            onDoubleClicked: root.startRename(tab.modelData.id)
+                                            onPressAndHold: e => {
+                                                if (Todo.lists.length < 2)
+                                                    return;
+                                                startX = mapToItem(tabRow, e.x, e.y).x;
+                                                root.selectedListId = tab.modelData.id;
+                                                root.dragWidth = tab.width;
+                                                root.dragFrom = tab.index;
+                                                root.dragTo = tab.index;
+                                                root.dragDx = 0;
+                                                root.dragListId = tab.modelData.id;
+                                                tabFlick.interactive = false;
+                                            }
+                                            onPositionChanged: e => {
+                                                if (!tab.dragged)
+                                                    return;
+                                                const x = mapToItem(tabRow, e.x, e.y).x;
+                                                // Kept within the row, give or take a little
+                                                const minDx = -tab.x - 6;
+                                                const maxDx = tabRow.width - tab.x - tab.width + 6;
+                                                root.dragDx = Math.max(minDx, Math.min(maxDx, x - startX));
+                                                // Its place is after every other tab whose middle it has passed
+                                                const centre = tab.x + root.dragDx + tab.width / 2;
+                                                let to = 0;
+                                                for (let i = 0; i < tabRep.count; i++) {
+                                                    const other = tabRep.itemAt(i);
+                                                    if (i !== tab.index && other && other.x + other.width / 2 < centre)
+                                                        to++;
+                                                }
+                                                root.dragTo = to;
+                                            }
+                                            onReleased: finish()
+                                            onCanceled: finish()
                                         }
 
                                         StyledText {
@@ -305,7 +431,7 @@ Item {
                                             anchors.centerIn: parent
                                             // The default list goes by To-Do, as the list on its own
                                             text: {
-                                                const name = tab.modelData.id === Todo.defaultListId && Todo.lists.length === 1 ? Tr.tr("To-Do") : tab.modelData.name;
+                                                const name = tab.modelData.id === Todo.defaultListId && Todo.lists.length === 1 && tab.modelData.name === Tr.tr("Tasks") ? Tr.tr("To-Do") : tab.modelData.name;
                                                 return tab.current ? `${name} ${root.doneTasks}/${root.totalTasks}` : name;
                                             }
                                             color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
@@ -329,6 +455,8 @@ Item {
                                     inactiveOnColour: Colours.palette.m3outline
 
                                     onClicked: {
+                                        root.renamingListId = "";
+                                        listField.text = "";
                                         root.addingList = true;
                                         listField.forceActiveFocus();
                                     }
@@ -368,7 +496,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     visible: opacity > 0
-                    opacity: root.addingList ? 1 : 0
+                    opacity: root.addingList || root.renamingListId !== "" ? 1 : 0
                     spacing: Tokens.spacing.small
 
                     Behavior on opacity {
@@ -381,14 +509,17 @@ Item {
                         id: listField
 
                         Layout.fillWidth: true
-                        placeholderText: Tr.tr("List name")
+                        placeholderText: root.renamingListId !== "" ? Tr.tr("New name") : Tr.tr("List name")
 
                         onAccepted: {
-                            if (text.trim()) {
+                            if (root.renamingListId !== "") {
+                                Todo.renameList(root.renamingListId, text);
+                            } else if (text.trim()) {
                                 root.selectedListId = Todo.addList(text);
-                                text = "";
                             }
+                            text = "";
                             root.addingList = false;
+                            root.renamingListId = "";
                         }
                     }
 
@@ -401,6 +532,7 @@ Item {
                         onClicked: {
                             listField.text = "";
                             root.addingList = false;
+                            root.renamingListId = "";
                         }
                     }
                 }
@@ -425,24 +557,37 @@ Item {
         // right edge and clipped there, and the ring lost its right side. Down here they have the
         // panel's full width, and a flow sets no floor: on a narrower panel still, the second
         // wraps under the first instead of pushing everything out of the panel
+        // NOTE(fork): what can be done to the list on show, as small tonal pills: rename it, clear
+        // what is done in it (with how many that is), and - for any but the default list - delete it,
+        // in the error colours. Lists are moved by holding a tab and dragging it
         Flow {
             Layout.fillWidth: true
-            visible: root.currentTasks.some(t => t.done) || root.selectedListId !== Todo.defaultListId
             spacing: Tokens.spacing.small
 
-            TextButton {
-                type: TextButton.Text
-                visible: root.currentTasks.some(t => t.done)
-                text: Tr.tr("Clear completed")
+            ListAction {
+                icon: "edit"
+                text: Tr.tr("Rename")
+                onClicked: root.startRename(root.selectedListId)
+            }
+
+            ListAction {
+                readonly property int count: root.currentTasks.filter(t => t.done).length
+
+                visible: count > 0
+                icon: "done_all"
+                text: Tr.tr("Clear %1 done").arg(count)
                 onClicked: Todo.clearCompleted(root.selectedListId)
             }
 
-            TextButton {
-                type: TextButton.Text
+            ListAction {
                 visible: root.selectedListId !== Todo.defaultListId
-                text: Tr.tr("Delete this list")
+                icon: "delete"
+                text: Tr.tr("Delete list")
+                inactiveColour: Colours.palette.m3errorContainer
+                inactiveOnColour: Colours.palette.m3onErrorContainer
 
                 onClicked: {
+                    root.renamingListId = "";
                     Todo.removeList(root.selectedListId);
                     root.selectedListId = Todo.defaultListId;
                 }
@@ -1475,5 +1620,16 @@ Item {
                 c.opacity = Qt.binding(() => Math.max(0, reveal.amount * 1.6 - 0.6));
             }
         }
+    }
+
+    component ListAction: IconTextButton {
+        type: TextButton.Tonal
+        isRound: true
+        font: Tokens.font.label.medium
+        horizontalPadding: Tokens.padding.smaller ?? Tokens.padding.small
+        verticalPadding: Tokens.padding.extraSmall
+        spacing: Tokens.spacing.extraSmall
+        inactiveColour: Colours.tPalette.m3surfaceContainerHigh
+        inactiveOnColour: Colours.palette.m3onSurfaceVariant
     }
 }
