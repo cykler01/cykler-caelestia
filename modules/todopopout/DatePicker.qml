@@ -134,12 +134,9 @@ ColumnLayout {
         Layout.topMargin: Tokens.spacing.extraSmall
         spacing: Tokens.spacing.small
 
-        MaterialIcon {
-            text: "schedule"
-            color: Colours.palette.m3outline
-            fontStyle: Tokens.font.icon.small
-        }
-
+        // NOTE(fork): centred, with no clock icon and fields only as wide as two digits: the icon
+        // and the wider fields made this row the widest thing in the picker, a little wider than a
+        // task in the sidebar, so the whole picker ran off the task's right edge
         Item {
             Layout.fillWidth: true
         }
@@ -147,7 +144,7 @@ ColumnLayout {
         StyledSpinBox {
             // Narrower than the default: this sits in a sidebar card alongside a full month
             // grid, which doesn't leave room for the default field width on both of these
-            fieldWidth: 44
+            fieldWidth: 40
             from: 0
             to: 23
             value: root.value.getHours()
@@ -160,12 +157,16 @@ ColumnLayout {
         }
 
         StyledSpinBox {
-            fieldWidth: 44
+            fieldWidth: 40
             from: 0
             to: 59
             stepSize: 5
             value: root.value.getMinutes()
             onValueModified: root.setMinute(value)
+        }
+
+        Item {
+            Layout.fillWidth: true
         }
     }
 }

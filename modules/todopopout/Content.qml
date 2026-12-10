@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
@@ -52,6 +51,9 @@ Item {
         return tasks.slice().sort((a, b) => {
             if (a.done !== b.done)
                 return a.done ? 1 : -1;
+            // NOTE(fork): the one just ticked off heads the done ones, newest first
+            if (a.done)
+                return (b.doneAt ?? 0) - (a.doneAt ?? 0) || order.get(a.id) - order.get(b.id);
             if (!a.deadline !== !b.deadline)
                 return a.deadline ? -1 : 1;
             return a.deadline.localeCompare(b.deadline) || order.get(a.id) - order.get(b.id);
@@ -96,22 +98,32 @@ Item {
         return [
             {
                 label: Tr.tr("5 minutes before"),
+                // NOTE(fork): for the chips, under "Remind me before"
+                short: Tr.trCtx("5 min", "reminder before the deadline"),
                 ms: 5 * 60000
             },
             {
                 label: Tr.tr("30 minutes before"),
+                // NOTE(fork): for the chips, under "Remind me before"
+                short: Tr.trCtx("30 min", "reminder before the deadline"),
                 ms: 30 * 60000
             },
             {
                 label: Tr.tr("1 hour before"),
+                // NOTE(fork): for the chips, under "Remind me before"
+                short: Tr.trCtx("1 hour", "reminder before the deadline"),
                 ms: 60 * 60000
             },
             {
                 label: Tr.tr("1 day before"),
+                // NOTE(fork): for the chips, under "Remind me before"
+                short: Tr.trCtx("1 day", "reminder before the deadline"),
                 ms: 24 * 60 * 60000
             },
             {
                 label: Tr.tr("1 week before"),
+                // NOTE(fork): for the chips, under "Remind me before"
+                short: Tr.trCtx("1 week", "reminder before the deadline"),
                 ms: 7 * 24 * 60 * 60000
             }
         ];
@@ -170,8 +182,10 @@ Item {
         anchors.margins: Tokens.padding.large
         spacing: Tokens.spacing.medium
 
-        // The tabs, the add button and the list actions on the left, with the ring taking the
-        // height of those rows on the right
+        // NOTE(fork): the lists as pills in one track, the one on show saying how far through it
+        // is ("To-Do 2/6"), and a round add button on the right that goes to the add-task field.
+        // A new list is made from the small + at the end of the track. This replaced a strip of
+        // separate list tabs beside a ring of done, overdue and left
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.medium
@@ -182,70 +196,171 @@ Item {
                 Layout.fillWidth: true
                 spacing: Tokens.spacing.medium
 
-                // List tabs
-                StyledFlickable {
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: tabRow.implicitHeight
-                    contentWidth: tabRow.implicitWidth
-                    flickableDirection: Flickable.HorizontalFlick
-                    clip: true
+                    spacing: Tokens.spacing.medium
 
-                    RowLayout {
-                        id: tabRow
+                    StyledRect {
+                        Layout.maximumWidth: header.width - addTaskBtn.implicitWidth - Tokens.spacing.medium
+                        implicitWidth: tabFlick.contentWidth + Tokens.padding.extraSmall * 2
+                        implicitHeight: tabRow.implicitHeight + Tokens.padding.extraSmall * 2
+                        radius: Tokens.rounding.full
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Colours.palette.m3outlineVariant
 
-                        spacing: Tokens.spacing.small
+                        StyledFlickable {
+                            id: tabFlick
 
-                        Repeater {
-                            model: Todo.lists
+                            anchors.fill: parent
+                            anchors.margins: Tokens.padding.extraSmall
+                            contentWidth: tabRow.implicitWidth
+                            flickableDirection: Flickable.HorizontalFlick
+                            clip: true
 
+                            // NOTE(fork): one pill for the list on show, shared by every tab, that
+                            // travels to the one picked like a drop of something thick: the edge
+                            // on the side it is heading leads, the other drags behind and catches
+                            // up, so it stretches out (thinning a little) on the way and pulls back
+                            // together once there. Each edge eases after its target every frame,
+                            // so it follows the tab as its label grows too
                             StyledRect {
-                                id: tab
+                                id: goop
 
-                                required property var modelData
-                                readonly property bool current: modelData.id === root.selectedListId
+                                readonly property Item target: tabRep.count > 0 ? tabRep.itemAt(Math.max(0, Todo.lists.findIndex(l => l.id === root.selectedListId))) : null
+                                readonly property real targetLeft: target ? tabRow.x + target.x : 0
+                                readonly property real targetRight: target ? targetLeft + target.width : 0
+                                property real edgeL: targetLeft
+                                property real edgeR: targetRight
+                                property bool placed
+                                readonly property real stretch: Math.max(0, (edgeR - edgeL) - (targetRight - targetLeft))
 
-                                // With only the default list there is nothing to switch between, so
-                                // the strip is left out and its name stays out of the header
-                                visible: Todo.lists.length > 1
-                                implicitWidth: tabLabel.implicitWidth + Tokens.padding.large * 2
-                                implicitHeight: tabLabel.implicitHeight + Tokens.padding.small * 2
+                                x: edgeL
+                                width: Math.max(0, edgeR - edgeL)
+                                height: (target?.height ?? 0) * (1 - Math.min(0.22, stretch / Math.max(1, (target?.width ?? 1) * 3)))
+                                y: tabRow.y + ((target?.height ?? 0) - height) / 2
                                 radius: Tokens.rounding.full
-                                // The same "picked out" primary highlight the segmented tabs elsewhere use
-                                color: tab.current ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainerHigh
+                                color: Colours.palette.m3primary
+                                visible: target !== null
 
-                                Behavior on color {
-                                    CAnim {}
+                                onTargetChanged: {
+                                    if (!placed && target) {
+                                        edgeL = targetLeft;
+                                        edgeR = targetRight;
+                                        placed = true;
+                                    }
                                 }
 
-                                StateLayer {
-                                    radius: parent.radius
-                                    color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
-                                    onClicked: root.selectedListId = tab.modelData.id
+                                FrameAnimation {
+                                    running: goop.placed && (Math.abs(goop.edgeL - goop.targetLeft) > 0.3 || Math.abs(goop.edgeR - goop.targetRight) > 0.3)
+                                    onTriggered: {
+                                        if (!PowerSaving.animations) {
+                                            goop.edgeL = goop.targetLeft;
+                                            goop.edgeR = goop.targetRight;
+                                            return;
+                                        }
+                                        const dt = Math.min(frameTime, 0.05);
+                                        // The edge out in front moves fast, the one behind slow
+                                        const goingRight = goop.targetLeft > goop.edgeL;
+                                        const fast = 1 - Math.exp(-16 * dt);
+                                        const slow = 1 - Math.exp(-7 * dt);
+                                        const l = goop.edgeL + (goop.targetLeft - goop.edgeL) * (goingRight ? slow : fast);
+                                        const r = goop.edgeR + (goop.targetRight - goop.edgeR) * (goingRight ? fast : slow);
+                                        goop.edgeL = Math.abs(l - goop.targetLeft) < 0.3 ? goop.targetLeft : l;
+                                        goop.edgeR = Math.abs(r - goop.targetRight) < 0.3 ? goop.targetRight : r;
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                id: tabRow
+
+                                spacing: Tokens.spacing.extraSmall
+
+                                Repeater {
+                                    id: tabRep
+
+                                    model: Todo.lists
+
+                                    StyledRect {
+                                        id: tab
+
+                                        required property var modelData
+                                        readonly property bool current: modelData.id === root.selectedListId
+
+                                        implicitWidth: tabLabel.implicitWidth + Tokens.padding.large * 2
+                                        implicitHeight: tabLabel.implicitHeight + Tokens.padding.small * 2
+                                        radius: Tokens.rounding.full
+                                        color: "transparent"
+
+                                        StateLayer {
+                                            radius: parent.radius
+                                            color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                            onClicked: root.selectedListId = tab.modelData.id
+                                        }
+
+                                        StyledText {
+                                            id: tabLabel
+
+                                            anchors.centerIn: parent
+                                            // The default list goes by To-Do, as the list on its own
+                                            text: {
+                                                const name = tab.modelData.id === Todo.defaultListId && Todo.lists.length === 1 ? Tr.tr("To-Do") : tab.modelData.name;
+                                                return tab.current ? `${name} ${root.doneTasks}/${root.totalTasks}` : name;
+                                            }
+                                            color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                            font: Tokens.font.label.builders.large.weight(Font.DemiBold).build()
+
+                                            Behavior on color {
+                                                CAnim {}
+                                            }
+                                        }
+                                    }
                                 }
 
-                                StyledText {
-                                    id: tabLabel
+                                IconButton {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Layout.leftMargin: Tokens.spacing.extraSmall
+                                    icon: "playlist_add"
+                                    type: IconButton.Text
+                                    isRound: true
+                                    font: Tokens.font.icon.small
+                                    padding: Tokens.padding.extraSmall
+                                    inactiveOnColour: Colours.palette.m3outline
 
-                                    anchors.centerIn: parent
-                                    text: tab.modelData.name
-                                    color: tab.current ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
-                                    font: Tokens.font.label.medium
+                                    onClicked: {
+                                        root.addingList = true;
+                                        listField.forceActiveFocus();
+                                    }
                                 }
                             }
                         }
+                    }
 
-                        IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            icon: "add"
-                            type: IconButton.Text
-                            isRound: true
-                            font: Tokens.font.icon.large
-                            padding: Tokens.padding.extraSmall
+                    Item {
+                        Layout.fillWidth: true
+                    }
 
-                            onClicked: {
-                                root.addingList = true;
-                                listField.forceActiveFocus();
-                            }
+                    // Goes to the add-task field at the bottom
+                    StyledRect {
+                        id: addTaskBtn
+
+                        implicitWidth: 44
+                        implicitHeight: 44
+                        radius: Tokens.rounding.full
+                        color: Colours.palette.m3primary
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            text: "add"
+                            color: Colours.palette.m3onPrimary
+                            fontStyle: Tokens.font.icon.medium
+                        }
+
+                        StateLayer {
+                            radius: Tokens.rounding.full
+                            color: Colours.palette.m3onPrimary
+                            onClicked: addField.forceActiveFocus()
                         }
                     }
                 }
@@ -290,17 +405,13 @@ Item {
                     }
                 }
             }
+        }
 
-            TodoRing {
-                // Matches the height of the rows beside it so the two balance, but capped: the
-                // header gains a row while a list is being added, and uncapped the ring grew with
-                // it - taking width from the very rows that made it taller
-                Layout.preferredWidth: Math.round(Math.min(Math.max(64, header.implicitHeight), 80))
-                Layout.preferredHeight: Layout.preferredWidth
-                doneCount: root.doneTasks
-                overdueCount: root.overdueTasks
-                todoCount: root.todoTasks
-            }
+        StyledRect {
+            Layout.fillWidth: true
+            implicitHeight: 2
+            radius: 1
+            color: Colours.palette.m3outlineVariant
         }
 
         // A done task sits struck through at the bottom until cleared by hand, deleted one at a
@@ -362,7 +473,7 @@ Item {
             Item {
                 id: taskList
 
-                readonly property real spacing: Tokens.spacing.extraSmall
+                readonly property real spacing: Tokens.spacing.small
                 // Where each row goes, by task id: the rows before it in the list's own order,
                 // stacked. Worked out here in one go from `currentTasks` and the heights the rows
                 // report, rather than by each row looking up the ones above it, which during a move
@@ -408,9 +519,40 @@ Item {
                 onWidthChanged: Qt.callLater(taskList.relayout)
                 onVisibleChanged: Qt.callLater(taskList.relayout)
 
+                // NOTE(fork): which list the rows are of, to tell a switch from an edit
+                property string shownListId: root.selectedListId
+                // The order the rows were last in, and whether they are moving to a new one now:
+                // the only time a row slides to its place
+                property string order: ""
+                property bool reordering
+
+                Timer {
+                    id: reorderSettle
+
+                    interval: 700
+                    onTriggered: taskList.reordering = false
+                }
+
                 Connections {
                     function onCurrentTasksChanged(): void {
-                        root.rowsChanging();
+                        // Another list is a new set of rows, placed at their size at once. Animated
+                        // like an edit, each new row grew from short to its full height over half a
+                        // second, and the rows under it - placed by those part-grown heights - sat
+                        // over one another until it finished
+                        const order = root.currentTasks.map(t => t.id).join(",");
+                        if (taskList.shownListId !== root.selectedListId) {
+                            taskList.shownListId = root.selectedListId;
+                            rowsSettle.stop();
+                            root.animateRows = false;
+                            taskList.reordering = false;
+                        } else {
+                            root.rowsChanging();
+                            if (order !== taskList.order) {
+                                taskList.reordering = true;
+                                reorderSettle.restart();
+                            }
+                        }
+                        taskList.order = order;
                         taskList.relayout();
                     }
 
@@ -434,15 +576,28 @@ Item {
                         objectProp: "id"
                     }
 
-                    // A grouped list like the settings pages and menus use: connected rows in one
-                    // surface, rounded only at the very top and bottom, with the usual hover feedback
+                    // NOTE(fork): each task a pill of its own, tinted in turn with the scheme's primary,
+                    // a neutral and its tertiary (from the task's id, so ticking one off does not
+                    // repaint the rest), its circle in the same colour. Overdue tints with the error
+                    // colour; done fades back to plain. These were rows joined into one surface
                     StyledRect {
                         id: rowBg
 
                         required property var modelData
                         required property int index
-                        readonly property bool isFirst: index === 0
-                        readonly property bool isLast: index === taskRepeater.count - 1
+                        readonly property color accent: {
+                            if (rowBg.modelData.done)
+                                return Colours.palette.m3outline;
+                            if (root.isOverdue(rowBg.modelData))
+                                return Colours.palette.m3error;
+                            let h = 0;
+                            for (const c of String(rowBg.modelData.id))
+                                h = (h * 31 + c.charCodeAt(0)) % 997;
+                            return [Colours.palette.m3primary, Colours.palette.m3onSurfaceVariant, Colours.palette.m3tertiary][h % 3];
+                        }
+                        // Pill ends while the task is one line; a wrapped one or one with its editor
+                        // open keeps them from going lopsided
+                        readonly property real pillRadius: Math.min(rowBg.height / 2, Tokens.rounding.extraLarge)
                         // Glides only once it has been placed, so rows don't fly in from the top
                         property bool placed
 
@@ -461,20 +616,31 @@ Item {
                             Qt.callLater(taskList.relayout);
                         }
 
-                        color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                        color: Qt.tint(Colours.palette.m3surfaceContainerHigh, Qt.alpha(rowBg.accent, rowBg.modelData.done ? 0.04 : 0.26))
                         clip: true
                         // Without this the translucent fill blends twice (itself over whatever's
                         // behind it, then that result blended again) until something forces a
                         // repaint, which is what left rows looking darker/greyed out until the
                         // list changed again - see ContentWindow.qml for the same fix elsewhere
                         layer.enabled: true
-                        topLeftRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        topRightRadius: rowBg.isFirst ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        bottomLeftRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                        bottomRightRadius: rowBg.isLast ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                        radius: rowBg.pillRadius
 
+                        Behavior on color {
+                            CAnim {}
+                        }
+
+                        // Shows the ⋯ while the pointer is on the task
+                        HoverHandler {
+                            id: rowHover
+                        }
+
+                        // NOTE(fork): slides only when the list's order changed (a task ticked off going
+                        // to the done ones, one added). A row growing or shrinking above moves this one
+                        // in step with it instead, frame for frame: sliding there too chained one
+                        // animation after another, so the rows below trailed behind a task opening and
+                        // sat under it, and one switched off part way stopped short and left a gap
                         Behavior on y {
-                            enabled: rowBg.placed && root.animateRows
+                            enabled: rowBg.placed && taskList.reordering
 
                             Anim {
                                 type: Anim.DefaultSpatial
@@ -489,16 +655,9 @@ Item {
                             type: Anim.FastEffects
                         }
 
-                        // Opening the rename field or the scheduling editor grows the row rather
-                        // than snapping to its new height; the "move" transition above then
-                        // carries the rows below it along smoothly too
-                        Behavior on implicitHeight {
-                            enabled: root.animateRows
-
-                            Anim {
-                                type: Anim.DefaultSpatial
-                            }
-                        }
+                        // NOTE(fork): the row's own height is not animated: what opens inside it (the
+                        // actions, Schedule, Details) unfolds itself (see Reveal below), so the row and the
+                        // rows under it follow that exactly rather than chasing it
 
                         ColumnLayout {
                             id: row
@@ -512,6 +671,8 @@ Item {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.margins: Tokens.padding.medium
+                            anchors.leftMargin: Tokens.padding.large
+                            anchors.rightMargin: Tokens.padding.large
                             spacing: 0
 
                         RowLayout {
@@ -526,7 +687,7 @@ Item {
                                 type: IconButton.Text
                                 isRound: true
                                 font: Tokens.font.icon.medium
-                                inactiveOnColour: row.modelData.done ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                inactiveOnColour: row.modelData.done ? Colours.palette.m3primary : rowBg.accent
 
                                 onClicked: {
                                     Todo.toggleDone(row.modelData.id);
@@ -750,6 +911,10 @@ Item {
                                 isRound: true
                                 font: Tokens.font.icon.small
                                 inactiveOnColour: row.actionsOpen ? Colours.palette.m3primary : Colours.palette.m3outline
+                                // Out of the way until the pointer is on the task, like the reference's
+                                // plain rows; kept while its actions are open
+                                opacity: rowHover.hovered || row.actionsOpen ? 1 : 0
+                                enabled: opacity > 0
                                 onClicked: {
                                     if (row.actionsOpen) {
                                         root.actionsId = "";
@@ -759,14 +924,33 @@ Item {
                                         root.actionsId = row.modelData.id;
                                     }
                                 }
+
+                                Behavior on opacity {
+                                    Anim {
+                                        type: Anim.FastEffects
+                                    }
+                                }
+                            }
+
+                            // NOTE(fork): done with it, straight from the row
+                            IconButton {
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: Math.max(0, (doneBtn.implicitHeight - implicitHeight) / 2)
+                                icon: "close"
+                                type: IconButton.Text
+                                isRound: true
+                                font: Tokens.font.icon.small
+                                inactiveOnColour: Colours.palette.m3onSurface
+                                onClicked: Todo.removeTask(row.modelData.id)
                             }
                         }
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.topMargin: Tokens.spacing.small
+                        Reveal {
+                            shown: row.actionsOpen
                             Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
-                            visible: row.actionsOpen
+
+                        RowLayout {
+                            width: parent.width
                             spacing: Tokens.spacing.small
 
                             IconTextButton {
@@ -789,30 +973,26 @@ Item {
                                 }
                             }
 
+                            // Keeps the two together on the left of the full-width strip
                             Item {
                                 Layout.fillWidth: true
                             }
-
-                            IconButton {
-                                icon: "delete"
-                                type: IconButton.Text
-                                isRound: true
-                                font: Tokens.font.icon.small
-                                inactiveOnColour: Colours.palette.m3error
-                                onClicked: Todo.removeTask(row.modelData.id)
-                            }
+                        }
                         }
 
                         // NOTE(fork): the description and the subtask checklist, laid out under the title
                         // (lined up with it rather than the checkbox) as a plain multi-line note and a
                         // checklist, instead of a stack of outlined fields
-                        Loader {
-                            Layout.fillWidth: true
-                            Layout.topMargin: Tokens.spacing.small
+                        Reveal {
+                            shown: root.detailsId === row.modelData.id
                             Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
-                            active: root.detailsId === row.modelData.id
-                            visible: active
-                            opacity: active ? 1 : 0
+
+                        Loader {
+                            width: parent.width
+                            active: parent.loaded
+                            // A Loader only sizes what it loads to itself once told to: left to its
+                            // natural width, the date picker ran off the task's right edge
+                            onLoaded: item.width = Qt.binding(() => width)
 
                             sourceComponent: ColumnLayout {
                                 id: details
@@ -1004,20 +1184,19 @@ Item {
                                 }
                             }
 
-                            Behavior on opacity {
-                                Anim {
-                                    type: Anim.FastEffects
-                                }
-                            }
+                        }
                         }
 
-                        Loader {
-                            Layout.fillWidth: true
-                            Layout.topMargin: Tokens.spacing.small
+                        Reveal {
+                            shown: root.schedulingId === row.modelData.id
                             Layout.leftMargin: doneBtn.implicitWidth + Tokens.spacing.small
-                            active: root.schedulingId === row.modelData.id
-                            visible: active
-                            opacity: active ? 1 : 0
+
+                        Loader {
+                            width: parent.width
+                            active: parent.loaded
+                            // A Loader only sizes what it loads to itself once told to: left to its
+                            // natural width, the date picker ran off the task's right edge
+                            onLoaded: item.width = Qt.binding(() => width)
 
                             sourceComponent: ColumnLayout {
                                 id: editor
@@ -1056,11 +1235,12 @@ Item {
                                     }
                                 }
 
+                                Reveal {
+                                    shown: editor.editingField === "deadline"
+
                                 Loader {
-                                    Layout.fillWidth: true
-                                    active: editor.editingField === "deadline"
-                                    visible: active
-                                    opacity: active ? 1 : 0
+                                    width: parent.width
+                                    active: parent.loaded
 
                                     sourceComponent: ColumnLayout {
                                         // Loader doesn't resize a loaded item to its own width by itself - without
@@ -1090,11 +1270,7 @@ Item {
                                         }
                                     }
 
-                                    Behavior on opacity {
-                                        Anim {
-                                            type: Anim.FastEffects
-                                        }
-                                    }
+                                }
                                 }
 
                                 // Reminders: any number of them, each its own alarm
@@ -1133,68 +1309,80 @@ Item {
                                     }
                                 }
 
+                                // NOTE(fork): with no deadline there is only a custom time to pick, so the
+                                // picker opens straight away; with one, the quick choices unfold here as
+                                // chips. They were a menu popped out over the task below, which for a task
+                                // with no deadline held the one item
                                 TextButton {
-                                    id: addReminderBtn
-
                                     Layout.alignment: Qt.AlignLeft
                                     type: TextButton.Text
                                     text: Tr.tr("Add reminder")
-                                    onClicked: reminderMenu.expanded = !reminderMenu.expanded
-
-                                    Menu {
-                                        id: reminderMenu
-
-                                        attachTo: addReminderBtn
-                                        thisSideX: Menu.Left
-                                        attachSideX: Menu.Left
-
-                                        items: {
-                                            const list = [];
-                                            if (row.modelData.deadline) {
-                                                list.push(itemComp.createObject(reminderMenu, {
-                                                            text: Tr.tr("At the deadline"),
-                                                            icon: "event",
-                                                            value: 0
-                                                        }));
-                                                for (const preset of root.reminderOffsets())
-                                                    list.push(itemComp.createObject(reminderMenu, {
-                                                                text: preset.label,
-                                                                icon: "notifications",
-                                                                value: preset.ms
-                                                            }));
-                                            }
-                                            list.push(itemComp.createObject(reminderMenu, {
-                                                        text: Tr.tr("Custom time…"),
-                                                        icon: "edit_calendar",
-                                                        value: -1
-                                                    }));
-                                            return list;
-                                        }
-
-                                        onItemSelected: item => {
-                                            reminderMenu.expanded = false;
-                                            if (item.value === -1) {
-                                                editor.editingField = "new";
-                                                return;
-                                            }
-
-                                            const at = new Date(Date.parse(row.modelData.deadline) - item.value);
-                                            Todo.addReminder(row.modelData.id, at.toISOString());
-                                        }
-
-                                        Component {
-                                            id: itemComp
-
-                                            MenuItem {}
-                                        }
+                                    onClicked: {
+                                        const want = row.modelData.deadline ? "reminder" : "new";
+                                        editor.editingField = editor.editingField === want ? "" : want;
                                     }
                                 }
 
+                                Reveal {
+                                    shown: editor.editingField === "reminder"
+
+                                    ColumnLayout {
+                                        width: parent.width
+                                        spacing: Tokens.spacing.small
+
+                                    StyledText {
+                                        Layout.leftMargin: Tokens.padding.small
+                                        text: Tr.tr("Remind me before")
+                                        color: Colours.palette.m3outline
+                                        font: Tokens.font.label.small
+                                    }
+
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: Tokens.spacing.small
+
+                                        Repeater {
+                                            model: [
+                                                {
+                                                    text: Tr.tr("At the deadline"),
+                                                    value: 0
+                                                },
+                                                ...root.reminderOffsets().map(p => ({
+                                                            text: p.short,
+                                                            value: p.ms
+                                                        })),
+                                                {
+                                                    text: Tr.tr("Custom time…"),
+                                                    value: -1
+                                                }
+                                            ]
+
+                                            TextButton {
+                                                required property var modelData
+
+                                                type: TextButton.Tonal
+                                                text: modelData.text
+                                                onClicked: {
+                                                    if (modelData.value === -1) {
+                                                        editor.editingField = "new";
+                                                        return;
+                                                    }
+                                                    const at = new Date(Date.parse(row.modelData.deadline) - modelData.value);
+                                                    Todo.addReminder(row.modelData.id, at.toISOString());
+                                                    editor.editingField = "";
+                                                }
+                                            }
+                                        }
+                                    }
+                                    }
+                                }
+
+                                Reveal {
+                                    shown: editor.editingField === "new"
+
                                 Loader {
-                                    Layout.fillWidth: true
-                                    active: editor.editingField === "new"
-                                    visible: active
-                                    opacity: active ? 1 : 0
+                                    width: parent.width
+                                    active: parent.loaded
 
                                     sourceComponent: ColumnLayout {
                                         // Loader doesn't resize a loaded item to its own width by itself - without
@@ -1222,19 +1410,11 @@ Item {
                                         }
                                     }
 
-                                    Behavior on opacity {
-                                        Anim {
-                                            type: Anim.FastEffects
-                                        }
-                                    }
+                                }
                                 }
                             }
 
-                            Behavior on opacity {
-                                Anim {
-                                    type: Anim.FastEffects
-                                }
-                            }
+                        }
                         }
                     }
                 }
@@ -1263,110 +1443,37 @@ Item {
         }
     }
 
-    // The list at a glance: an arc each for done, overdue and what is left, with the share that
-    // is done in the middle. CircularProgress shows a single value against a track, which cannot
-    // show three parts of a whole, so the arcs are drawn here instead.
-    component TodoRing: Item {
-        id: ring
+    // NOTE(fork): a part of a task that opens under it (its actions, Schedule, Details): it unfolds
+    // to its height as it fades and drops in, and folds away again the same way before what is in
+    // it goes, rather than appearing and vanishing at full size. Its content is kept made while it
+    // folds away, and made again when it next opens
+    component Reveal: Item {
+        id: reveal
 
-        property int doneCount
-        property int overdueCount
-        property int todoCount
-        readonly property int total: ring.doneCount + ring.overdueCount + ring.todoCount
-        readonly property real diameter: Math.min(ring.width, ring.height)
-        readonly property real strokeWidth: Math.max(4, Math.round(ring.diameter * 0.1))
-        readonly property real radius: (ring.diameter - ring.strokeWidth) / 2 - 1
-        // Ends are round, so the gap is sized to hold both caps without them meeting: an arc
-        // length of the stroke width plus a couple of pixels, in degrees
-        readonly property real gapAngle: ring.radius > 0 ? (ring.strokeWidth + 2) / ring.radius * (180 / Math.PI) : 0
-        readonly property real doneAngle: ring.total > 0 ? 360 * ring.doneCount / ring.total : 0
-        readonly property real overdueAngle: ring.total > 0 ? 360 * ring.overdueCount / ring.total : 0
-        readonly property real todoAngle: ring.total > 0 ? 360 * ring.todoCount / ring.total : 0
-        // A gap only where another arc follows, so a part that is the whole list still reads as
-        // one unbroken ring
-        readonly property real doneGap: ring.overdueAngle > 0 || ring.todoAngle > 0 ? ring.gapAngle : 0
-        readonly property real overdueGap: ring.todoAngle > 0 ? ring.gapAngle : 0
-        readonly property real todoGap: ring.doneAngle > 0 ? ring.gapAngle : 0
+        property bool shown
+        // How far open, 0-1
+        property real amount: shown ? 1 : 0
+        readonly property bool loaded: reveal.shown || reveal.amount > 0
+        readonly property real gap: Tokens.spacing.small
 
-        Shape {
-            anchors.fill: parent
-            // The default renderer flattens arcs into short straight edges, which is what made
-            // the ring look like a low resolution image scaled up; the curve renderer keeps them
-            // smooth, and antialiasing keeps the edges from stepping
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
+        Layout.fillWidth: true
+        implicitHeight: ((reveal.children[0]?.implicitHeight ?? 0) + reveal.gap) * reveal.amount
+        visible: reveal.loaded
+        clip: true
 
-            // Empty track, so a list with nothing in it still shows a ring rather than nothing
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: Colours.palette.m3outlineVariant
-                strokeWidth: ring.strokeWidth
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: ring.diameter / 2
-                    centerY: ring.diameter / 2
-                    radiusX: ring.radius
-                    radiusY: ring.radius
-                    startAngle: -90
-                    sweepAngle: 360
-                }
-            }
-
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: ring.doneAngle > 0 ? Colours.palette.m3primary : "transparent"
-                strokeWidth: ring.strokeWidth
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: ring.diameter / 2
-                    centerY: ring.diameter / 2
-                    radiusX: ring.radius
-                    radiusY: ring.radius
-                    startAngle: -90
-                    sweepAngle: Math.max(0.1, ring.doneAngle - Math.min(ring.doneGap, ring.doneAngle / 3))
-                }
-            }
-
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: ring.overdueAngle > 0 ? Colours.palette.m3error : "transparent"
-                strokeWidth: ring.strokeWidth
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: ring.diameter / 2
-                    centerY: ring.diameter / 2
-                    radiusX: ring.radius
-                    radiusY: ring.radius
-                    startAngle: -90 + ring.doneAngle
-                    sweepAngle: Math.max(0.1, ring.overdueAngle - Math.min(ring.overdueGap, ring.overdueAngle / 3))
-                }
-            }
-
-            ShapePath {
-                fillColor: "transparent"
-                strokeColor: ring.todoAngle > 0 ? Colours.palette.m3onSurfaceVariant : "transparent"
-                strokeWidth: ring.strokeWidth
-                capStyle: ShapePath.RoundCap
-
-                PathAngleArc {
-                    centerX: ring.diameter / 2
-                    centerY: ring.diameter / 2
-                    radiusX: ring.radius
-                    radiusY: ring.radius
-                    startAngle: -90 + ring.doneAngle + ring.overdueAngle
-                    sweepAngle: Math.max(0.1, ring.todoAngle - Math.min(ring.todoGap, ring.todoAngle / 3))
-                }
+        Behavior on amount {
+            Anim {
+                type: Anim.DefaultSpatial
             }
         }
 
-        StyledText {
-            anchors.centerIn: parent
-            text: `${ring.total > 0 ? Math.round(100 * ring.doneCount / ring.total) : 0}%`
-            color: Colours.palette.m3onSurface
-            font: Tokens.font.label.medium
+        // The content, below the gap and dropping into place
+        onChildrenChanged: {
+            const c = reveal.children[0];
+            if (c) {
+                c.y = Qt.binding(() => reveal.gap - (1 - reveal.amount) * Tokens.spacing.large);
+                c.opacity = Qt.binding(() => Math.max(0, reveal.amount * 1.6 - 0.6));
+            }
         }
     }
 }
