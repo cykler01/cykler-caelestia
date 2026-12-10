@@ -60,6 +60,10 @@ CustomMouseArea {
     // otherwise a sidebar opened by keybind while the pointer is elsewhere would close itself on
     // the very next mouse move
     property bool sidebarHoverActive
+    // NOTE(fork): a sidebar opened some other way (a touchpad swipe, a keybind) goes away like a
+    // hovered one too, but only once the pointer has been over it: then leaving it closes it. Left
+    // alone, never touched by the pointer, it stays open as before
+    property bool sidebarLeaveArmed
 
     // The panel a point in a corner is set to open, or None if it is in no corner, the shell is
     // showing a fullscreen window, or the panel the corner names is switched off
@@ -365,7 +369,7 @@ CustomMouseArea {
             // A corner or hover trigger that pulled the sidebar out lets it go again the same way,
             // as once the pointer is off the drawer window no further movement reaches this area.
             // One opened some other way (a keybind) stays open regardless of where the pointer is.
-            if (root.sidebarHoverActive || root.sidebarCornerActive)
+            if (root.sidebarHoverActive || root.sidebarCornerActive || root.sidebarLeaveArmed)
                 root.setPanel("sidebar", false);
         }
     }
@@ -479,6 +483,16 @@ CustomMouseArea {
                     if (!inSidebarArea)
                         root.setPanel("sidebar", false);
                 }
+            }
+
+            // NOTE(fork): opened some other way, it is armed once the pointer is over it and closes
+            // as the pointer leaves (see sidebarLeaveArmed)
+            if (screenState.sidebar && !root.sidebarHoverActive && !root.sidebarCornerActive && !pressed) {
+                const inSidebarArea = inRestingSidePanel(panels.sidebar, panels.stackLeft, x, y) || (panels.sessionWithStack && inRestingSidePanel(panels.sessionWrapper, panels.sessionLeft, x, y)) || inRestingSidePanel(panels.utilities, panels.stackLeft, x, y);
+                if (inSidebarArea)
+                    root.sidebarLeaveArmed = true;
+                else if (root.sidebarLeaveArmed)
+                    root.setPanel("sidebar", false);
             }
 
             // Hide sidebar on drag
@@ -704,6 +718,8 @@ CustomMouseArea {
                 root.sidebarCornerActive = false;
                 root.sidebarHoverActive = false;
             }
+            // Opened (or closed) afresh: not armed until the pointer is over it this time
+            root.sidebarLeaveArmed = false;
         }
 
         function onUtilitiesChanged() {
