@@ -22,7 +22,7 @@ VerticalFadeFlickable {
         if (root.query === "")
             return PageRegistry.pages.map((page, idx) => Object.assign({}, page, {
                         pageIdx: idx
-                    }));
+                    })).filter(page => PageRegistry.shown(page));
         return SettingsSearch.queryPages(root.query);
     }
 

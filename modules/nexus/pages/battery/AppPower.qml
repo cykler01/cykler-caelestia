@@ -78,11 +78,20 @@ StyledRect {
             }
         }
 
+        // NOTE(fork): by count, so a new reading of the record keeps the rows (see UsageBars)
         Repeater {
-            model: root.apps.filter(e => e.value / Math.max(1e-9, root.totalWh) >= 0.005).slice(0, 10)
+            id: powerRows
+
+            readonly property var shown: root.apps.filter(e => e.value / Math.max(1e-9, root.totalWh) >= 0.005).slice(0, 10)
+
+            model: powerRows.shown.length
 
             AppRow {
-                required property var modelData
+                required property int index
+                readonly property var modelData: powerRows.shown[index] ?? {
+                    id: "",
+                    value: 0
+                }
 
                 Layout.fillWidth: true
                 appId: modelData.id

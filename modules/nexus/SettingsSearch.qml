@@ -58,10 +58,11 @@ QtObject {
     readonly property list<var> preparedSettings: root.settingEntries.map(entry => Search.prepare(entry))
 
     function queryPages(query: string): var {
-        return Search.search(query, root.preparedPages, root.maxPages).map(result => result.entry);
+        // NOTE(fork): a plugin's page and its settings are not found while it is not installed
+        return Search.search(query, root.preparedPages, root.maxPages).map(result => result.entry).filter(e => PageRegistry.shown(PageRegistry.pages[e.pageIdx]));
     }
 
     function querySettings(query: string): var {
-        return Search.search(query, root.preparedSettings, root.maxSettings).map(result => result.entry);
+        return Search.search(query, root.preparedSettings, root.maxSettings).map(result => result.entry).filter(e => PageRegistry.shown(PageRegistry.pages[e.pageIdx]));
     }
 }

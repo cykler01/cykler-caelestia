@@ -93,12 +93,17 @@ Item {
                 color: Colours.palette.m3surfaceContainerHighest
 
                 StyledRect {
-                    width: parent.width * Math.max(0.02, Math.min(1, root.fraction))
+                    // NOTE(fork): the share is what animates, not the width: a width follows the
+                    // row being laid out too, so a row that was just made used to grow its bar
+                    // from nothing each time the list was read again
+                    property real shown: Math.max(0.02, Math.min(1, root.fraction))
+
+                    width: parent.width * shown
                     height: parent.height
                     radius: 3
                     color: Colours.palette.m3primary
 
-                    Behavior on width {
+                    Behavior on shown {
                         Anim {}
                     }
                 }

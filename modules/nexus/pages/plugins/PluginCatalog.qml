@@ -103,6 +103,17 @@ Singleton {
             features: [Tr.tr("Launcher action"), Tr.tr("Sidebar chat tab"), Tr.tr("Needs an API key or Ollama")]
         },
         {
+            // NOTE(fork): screen time was always on for everyone; most people never look at it
+            id: "screentime",
+            name: Tr.tr("Screen time"),
+            icon: "hourglass",
+            category: "tools",
+            tint: "#ffcc80",
+            summary: Tr.tr("See how long you spend in each app and on each website"),
+            description: Tr.tr("Records the time you spend in each app, and in a Firefox-based browser on each website, and what each app costs the battery. A Screen time page in settings breaks it down by hour, day and week, and by app, website or category."),
+            features: [Tr.tr("Time per app and website"), Tr.tr("Hour, day and week views"), Tr.tr("Battery use per app")]
+        },
+        {
             id: "phone",
             name: Tr.tr("Phone integration"),
             icon: "smartphone",
@@ -170,6 +181,9 @@ Singleton {
             return GlobalConfig.launcher.enableAiSearch || (GlobalConfig.sidebar.aiChat ?? false);
         case "phone":
             return GlobalConfig.utilities.cards.phoneShare;
+        // The same setting the tracker always followed, so turning it on here is recording on
+        case "screentime":
+            return GlobalConfig.general.screenTime.enabled;
         case "music":
             return GlobalConfig.sidebar.music ?? true;
         case "equalizer":
@@ -211,6 +225,9 @@ Singleton {
             break;
         case "phone":
             GlobalConfig.utilities.cards.phoneShare = on;
+            break;
+        case "screentime":
+            GlobalConfig.general.screenTime.enabled = on;
             break;
         case "music":
             GlobalConfig.sidebar.music = on;

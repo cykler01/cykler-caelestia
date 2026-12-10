@@ -11,7 +11,8 @@ import qs.modules.nexus.common
 import qs.modules.nexus.pages.battery
 
 // NOTE(fork): screen time, and which apps the battery went on, on a page of their own (both are
-// recorded by daemons/UsageTracker.qml). An app or website opens its own page (UsageDetailPage)
+// recorded by daemons/UsageTracker.qml). An app or website opens its own page (UsageDetailPage), and
+// an hour of today its own (UsageHourPage)
 PageBase {
     id: root
 
@@ -32,12 +33,15 @@ PageBase {
         spacing: Tokens.spacing.small
 
         ScreenTime {
-            visible: GlobalConfig.general.screenTime.enabled || Object.keys(Usage.days).length > 0
             onOpened: id => root.open(id)
+            onHourOpened: hour => {
+                root.nState.selectedUsageHour = hour;
+                root.nState.openSubPage(2);
+            }
         }
 
         AppPower {
-            visible: UPower.displayDevice.isLaptopBattery && (GlobalConfig.general.screenTime.enabled || Object.keys(Usage.days).length > 0)
+            visible: UPower.displayDevice.isLaptopBattery
             onOpened: id => root.open(id)
         }
 
@@ -45,20 +49,13 @@ PageBase {
             text: Tr.tr("Tracking")
         }
 
-        ToggleRow {
-            // SEARCH: screen time usage tracking record off disable
-            first: true
-            text: Tr.tr("Record screen time")
-            subtext: Tr.tr("Keep track of the time spent in each app, and battery use per app. Off, nothing is recorded")
-            checked: GlobalConfig.general.screenTime.enabled
-            onToggled: GlobalConfig.general.screenTime.enabled = checked
-        }
-
+        // NOTE(fork): recording itself is the Screen time plugin being installed (Nexus -> Plugins);
+        // this page only shows while it is
         ToggleRow {
             // SEARCH: websites sites domains browser firefox history
+            first: true
             text: Tr.tr("Record websites")
             subtext: Tr.tr("Also note which website a Firefox-based browser is on, by domain only (github.com, not the page)")
-            enabled: GlobalConfig.general.screenTime.enabled
             checked: GlobalConfig.general.screenTime.websites
             onToggled: GlobalConfig.general.screenTime.websites = checked
         }

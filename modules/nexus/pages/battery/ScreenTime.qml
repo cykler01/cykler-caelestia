@@ -10,7 +10,8 @@ import qs.services
 
 // NOTE(fork): how long the screen was in use today or this week, when, and on what: by app, by
 // website, or by category, from what daemons/UsageTracker.qml records (Usage.qml reads it back).
-// An app or a site opens its own page (UsageDetailPage.qml)
+// An app or a site opens its own page (UsageDetailPage.qml), and so does an hour of today, by
+// double-clicking its bar (UsageHourPage.qml)
 StyledRect {
     id: root
 
@@ -22,6 +23,8 @@ StyledRect {
 
     // Opens an app's or site's page
     signal opened(id: string)
+    // Opens an hour of today's page
+    signal hourOpened(hour: int)
 
     readonly property var apps: Usage.totals(root.range, "screen")
     readonly property var sites: Usage.totals(root.range, "sites")
@@ -86,10 +89,12 @@ StyledRect {
             }
         }
 
-        // When: each hour of today, or each day of the week
+        // When: each hour of today, or each day of the week. An hour double-clicked opens its page
         UsageBars {
             Layout.fillWidth: true
             bars: Usage.bars(root.range)
+            interactive: root.range === "day"
+            onBarDoubleClicked: i => root.hourOpened(i)
         }
 
         SegmentedButtons {
@@ -122,11 +127,16 @@ StyledRect {
             font: Tokens.font.label.small
         }
 
+        // NOTE(fork): by count, so a new reading of the record keeps the rows (see UsageBars)
         Repeater {
-            model: root.listed.slice(0, root.showAll ? 50 : 8)
+            model: Math.min(root.listed.length, root.showAll ? 50 : 8)
 
             AppRow {
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.listed[index] ?? {
+                    id: "",
+                    value: 0
+                }
 
                 Layout.fillWidth: true
                 appId: root.view === "categories" ? "" : modelData.id
