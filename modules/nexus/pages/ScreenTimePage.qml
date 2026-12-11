@@ -61,6 +61,7 @@ PageBase {
         }
 
         RowButton {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             last: true
             icon: "delete"
             text: root.confirmClear ? Tr.tr("Press again to clear") : Tr.tr("Clear history")

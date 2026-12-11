@@ -85,6 +85,7 @@ PageBase {
         }
 
         ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             text: Tr.tr("Cycle wallpapers")
             subtext: Tr.tr("Switch to another random wallpaper on a timer")
             checked: GlobalConfig.background.wallpaperCycle
@@ -92,6 +93,7 @@ PageBase {
         }
 
         StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             last: true
             enabled: GlobalConfig.background.wallpaperCycle
             label: Tr.tr("Cycle interval")
@@ -120,6 +122,7 @@ PageBase {
         }
 
         StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             last: true
             enabled: PersistentState.wallpaperPlaying
             label: Tr.tr("Playback speed")

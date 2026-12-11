@@ -202,6 +202,7 @@ PageBase {
         // slow side for a panel that opens and closes all day; below 1 the shell moves the same way,
         // just more briskly. 0 would stop the motion being animation at all, so it stops short of it.
         StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             last: true
             label: Tr.tr("Animation speed")
             subtext: Tr.tr("How long the shell's own animations take, as a multiple of the usual; lower is quicker")
@@ -233,6 +234,7 @@ PageBase {
         }
 
         SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             last: true
             icon: "web_asset"
             label: Tr.tr("Window opacity")
