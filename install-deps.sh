@@ -86,6 +86,11 @@ FEDORA_REQ_REPO=(
     qt6-qtshadertools-devel qt6-qtmultimedia-devel qt6-qtimageformats qt6-qtsvg
     libqalculate-devel pipewire-devel aubio-devel taglib-devel lm_sensors-devel
     gettext fish curl fontconfig
+    # what the caelestia cli runs. On Arch its package depends on these; here
+    # it is a bare venv (fedora-build.sh), so they have to be listed.
+    # gpu-screen-recorder is built in fedora-build.sh; dart-sass (only the
+    # Discord theme) is not packaged, and the cli skips that theme without it.
+    swappy fuzzel cliphist wl-clipboard grim slurp libnotify dconf
 )
 
 # quickshell-git from the errornointernet/quickshell COPR: Fedora's own
@@ -229,14 +234,16 @@ if [[ $DISTRO == fedora ]]; then
 
     if [[ "$REPO_ONLY" == true ]]; then
         echo "==> --repo-only set, skipping the source builds. The shell will NOT"
-        echo "    run without m3shapes, libcava, caelestia-cli and the Material Symbols font."
+        echo "    run without m3shapes, libcava, caelestia-cli and the Material Symbols font,"
+        echo "    and cannot record without gpu-screen-recorder."
         exit 0
     fi
 
     echo
     echo "==> Fedora does not package these, so they are built here: m3shapes"
     echo "    (a QML module the shell imports), libcava (the visualiser), the"
-    echo "    caelestia cli and the Material Symbols font. Not optional either."
+    echo "    caelestia cli, the Material Symbols font and gpu-screen-recorder"
+    echo "    (screen recording). Not optional either."
     if confirm "Build and install them now?"; then
         caelestia_fedora_build_all ||
             echo "==> Rerun ./install-deps.sh to retry what failed."
