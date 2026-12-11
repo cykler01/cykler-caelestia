@@ -302,9 +302,6 @@
     "missing-section-separator": 2,
     "section-order": 71
   },
-  "services/Notifs.qml": {
-    "section-order": 2
-  },
   "services/Players.qml": {
     "missing-section-separator": 2,
     "section-order": 10
