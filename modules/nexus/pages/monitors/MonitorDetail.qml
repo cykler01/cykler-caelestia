@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
@@ -30,8 +31,8 @@ PageBase {
 
     readonly property MenuItem extendItem: MenuItem {
         icon: "splitscreen_right"
-        text: qsTr("Extend desktop")
-        activeText: qsTr("Extend")
+        text: Tr.tr("Extend desktop")
+        activeText: Tr.tr("Extend")
         onClicked: {
             if (root.mon)
                 Monitors.setMirror(root.mon.name, "");
@@ -40,7 +41,7 @@ PageBase {
 
     readonly property list<MenuItem> rotationItems: [
         MenuItem {
-            text: qsTr("0°")
+            text: Tr.tr("0°")
         },
         MenuItem {
             text: "90°"
@@ -130,7 +131,7 @@ PageBase {
         return idx >= 0 ? root.scaleItems[idx] : null;
     }
 
-    title: mon?.name ?? qsTr("Monitor")
+    title: mon?.name ?? Tr.tr("Monitor")
     isSubPage: true
 
     onMonChanged: {
@@ -196,8 +197,8 @@ PageBase {
                 required property var modelData
 
                 icon: "content_copy"
-                text: qsTr("Mirror %1").arg(modelData.name)
-                activeText: qsTr("Mirror of %1").arg(modelData.name)
+                text: Tr.tr("Mirror %1").arg(modelData.name)
+                activeText: Tr.tr("Mirror of %1").arg(modelData.name)
                 onClicked: {
                     if (root.mon)
                         Monitors.setMirror(root.mon.name, modelData.name);
@@ -239,10 +240,6 @@ PageBase {
         width: root.cappedWidth
         spacing: Tokens.spacing.extraSmall / 2
 
-        ConfirmBar {
-            Layout.fillWidth: true
-        }
-
         // ── Hero Section ──────────────────────────────────────
         ConnectedRect {
             Layout.fillWidth: true
@@ -267,7 +264,7 @@ PageBase {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Tokens.spacing.small
-                    text: root.mon?.name ?? qsTr("Unknown Monitor")
+                    text: root.mon?.name ?? Tr.tr("Unknown Monitor")
                     font: Tokens.font.headline.builders.small.build()
                 }
 
@@ -278,8 +275,8 @@ PageBase {
                         const h = root.mon?.height ?? 0;
                         const r = root.mon?.refreshRate ?? 0;
                         if (w && h && r)
-                            return qsTr("%1 × %2 @ %3 Hz").arg(w).arg(h).arg(Monitors.formatRate(r));
-                        return qsTr("Unavailable");
+                            return Tr.tr("%1 × %2 @ %3 Hz").arg(w).arg(h).arg(Monitors.formatRate(r));
+                        return Tr.tr("Unavailable");
                     }
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.medium
@@ -289,13 +286,13 @@ PageBase {
 
         // ── Settings ───────────────────────────────────────
         SectionHeader {
-            text: qsTr("Configuration")
+            text: Tr.tr("Configuration")
         }
 
         ToggleRow {
             Layout.fillWidth: true
             first: true
-            text: qsTr("Enabled")
+            text: Tr.tr("Enabled")
             font: Tokens.font.body.medium
             horizontalPadding: Tokens.padding.largeIncreased
             // Turning off the last display would leave nothing to turn it back on with
@@ -313,11 +310,11 @@ PageBase {
         SelectRow {
             Layout.fillWidth: true
             visible: !root.isDisabled
-            label: qsTr("Mode")
-            subtext: qsTr("Give this display its own space, or show a copy of another")
+            label: Tr.tr("Mode")
+            subtext: Tr.tr("Give this display its own space, or show a copy of another")
             menuItems: [root.extendItem].concat(mirrorItemsInstantiator.items)
             active: root.getMirrorItem()
-            fallbackText: root.isMirroring ? qsTr("Mirror of %1").arg(root.mirrorTarget) : qsTr("Extend")
+            fallbackText: root.isMirroring ? Tr.tr("Mirror of %1").arg(root.mirrorTarget) : Tr.tr("Extend")
             fallbackIcon: "splitscreen_right"
         }
 
@@ -325,7 +322,7 @@ PageBase {
             Layout.fillWidth: true
             visible: !root.isDisabled
             icon: (root.brightnessMon?.brightness ?? 0) > 0.5 ? "brightness_high" : "brightness_low"
-            label: qsTr("Brightness")
+            label: Tr.tr("Brightness")
             valueLabel: Math.round((root.brightnessMon?.brightness ?? 0) * 100) + "%"
             value: root.brightnessMon?.brightness ?? 0
             onMoved: v => {
@@ -338,8 +335,8 @@ PageBase {
             Layout.fillWidth: true
             visible: !root.isDisabled
             // SEARCH: orient portrait landscape flip
-            label: qsTr("Rotation")
-            subtext: qsTr("Screen orientation")
+            label: Tr.tr("Rotation")
+            subtext: Tr.tr("Screen orientation")
             menuItems: root.rotationItems
             active: {
                 const t = root.mon?.transform ?? 0;
@@ -356,11 +353,11 @@ PageBase {
             Layout.fillWidth: true
             visible: !root.isDisabled
             // SEARCH: dpi hidpi zoom size scaling
-            label: qsTr("Scale")
-            subtext: qsTr("UI scaling factor")
+            label: Tr.tr("Scale")
+            subtext: Tr.tr("UI scaling factor")
             menuItems: root.scaleItems
             active: root.getScaleItem()
-            fallbackText: qsTr("%1×").arg((root.mon?.scale ?? 1.0).toFixed(2))
+            fallbackText: Tr.tr("%1×").arg((root.mon?.scale ?? 1.0).toFixed(2))
             fallbackIcon: "zoom_in"
             onSelected: item => {
                 const idx = root.scaleItems.indexOf(item);
@@ -373,11 +370,11 @@ PageBase {
             Layout.fillWidth: true
             visible: !root.isDisabled
             // SEARCH: hz hertz frequency vrr
-            label: qsTr("Refresh rate")
-            subtext: qsTr("Rates available at %0").arg(root.currentResolution)
+            label: Tr.tr("Refresh rate")
+            subtext: Tr.tr("Rates available at %1").arg(root.currentResolution)
             menuItems: refreshItemsInstantiator.items
             active: root.getRefreshItem()
-            fallbackText: root.mon?.refreshRate ? qsTr("%0 Hz").arg(Monitors.formatRate(root.mon.refreshRate)) : qsTr("Unknown")
+            fallbackText: root.mon?.refreshRate ? Tr.tr("%1 Hz").arg(Monitors.formatRate(root.mon.refreshRate)) : Tr.tr("Unknown")
             fallbackIcon: "speed"
         }
 
@@ -386,48 +383,48 @@ PageBase {
             visible: !root.isDisabled
             last: true
             // SEARCH: pixels mode 1080p 1440p 4k
-            label: qsTr("Resolution")
-            subtext: qsTr("Display resolution")
+            label: Tr.tr("Resolution")
+            subtext: Tr.tr("Display resolution")
             menuItems: resolutionItemsInstantiator.items
             active: root.getResolutionItem()
-            fallbackText: root.mon ? qsTr("%1×%2").arg(root.mon.width).arg(root.mon.height) : qsTr("Unknown")
+            fallbackText: root.mon ? Tr.tr("%1×%2").arg(root.mon.width).arg(root.mon.height) : Tr.tr("Unknown")
             fallbackIcon: "aspect_ratio"
         }
 
         // ── Display information ───────────────────────────────
         SectionHeader {
-            text: qsTr("Display information")
+            text: Tr.tr("Display information")
         }
 
         InfoRow {
             Layout.fillWidth: true
             first: true
-            label: qsTr("Position")
-            value: root.mon != null ? qsTr("x: %1, y: %2").arg(root.mon.x ?? 0).arg(root.mon.y ?? 0) : qsTr("N/A")
+            label: Tr.tr("Position")
+            value: root.mon != null ? Tr.tr("x: %1, y: %2").arg(root.mon.x ?? 0).arg(root.mon.y ?? 0) : Tr.tr("N/A")
         }
         InfoRow {
             Layout.fillWidth: true
-            label: qsTr("Monitor ID")
+            label: Tr.tr("Monitor ID")
             value: root.mon != null ? String(root.mon.id ?? "—") : "—"
         }
         InfoRow {
             Layout.fillWidth: true
-            label: qsTr("Make / Model")
+            label: Tr.tr("Make / Model")
             value: {
                 const parts = [root.mon?.make, root.mon?.model].filter(v => v && v.length > 0);
-                return parts.length > 0 ? parts.join(" ") : qsTr("Unknown");
+                return parts.length > 0 ? parts.join(" ") : Tr.tr("Unknown");
             }
         }
         InfoRow {
             Layout.fillWidth: true
-            label: qsTr("Serial")
-            value: root.mon?.serial || qsTr("Unknown")
+            label: Tr.tr("Serial")
+            value: root.mon?.serial || Tr.tr("Unknown")
         }
         InfoRow {
             Layout.fillWidth: true
             last: true
-            label: qsTr("Focused")
-            value: (root.mon?.focused ?? false) ? qsTr("Yes") : qsTr("No")
+            label: Tr.tr("Focused")
+            value: (root.mon?.focused ?? false) ? Tr.tr("Yes") : Tr.tr("No")
         }
     }
 }
