@@ -57,9 +57,9 @@ StyledWindow {
 
     property color surfaceColour: Colours.tPalette.m3surface
 
-    // NOTE(fork): the unread dot in the frame's top-right corner (border.notifBadge). Held back while a popup
-    // is up (it would merge into the popup's panel) and while the sidebar is open, where they're being read
-    readonly property bool badgeShown: contentItem.Config.border.notifBadge && Notifs.unreadCount > 0 && Notifs.popups.length === 0 && !screenState.sidebar && !hasFullscreen
+    // NOTE(fork): the dot in the frame's top-right corner (border.notifBadge), shown for as long as anything is
+    // left in the notification centre. Held back while a popup is up, where it would merge into the popup's panel
+    readonly property bool badgeShown: contentItem.Config.border.notifBadge && Notifs.notClosed.length > 0 && Notifs.popups.length === 0 && !hasFullscreen
     property real badgeProg: badgeShown ? 1 : 0
     // Where the dot sits: tucked into the frame's corner, halfway along the diagonal from the screen's corner to
     // the frame's rounded inner edge, where the frame is at its thickest
@@ -133,15 +133,6 @@ StyledWindow {
         Anim {
             type: Anim.FastSpatial
         }
-    }
-
-    // Opening or closing the sidebar counts as having seen what's in it
-    Connections {
-        function onSidebarChanged(): void {
-            Notifs.markSeen();
-        }
-
-        target: root.screenState
     }
 
     Behavior on fsTransitionProg {

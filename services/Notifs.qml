@@ -21,16 +21,6 @@ Singleton {
     // kept. Notifications a source rule discards or silences live only as long as their popup
     readonly property list<NotifData> notClosed: list.filter(n => !n.closed && n.keep)
     readonly property list<NotifData> popups: list.filter(n => n.popup)
-    // NOTE(fork): when the notification centre was last looked at (the sidebar opened or closed). Anything
-    // still in the centre that arrived after it is unread, which the frame's corner dot shows. Not saved, so
-    // whatever is restored at startup counts as unread until the sidebar is opened
-    property real seenAt: 0
-    readonly property int unreadCount: notClosed.filter(n => n.time.getTime() > seenAt).length
-
-    function markSeen(): void {
-        seenAt = Date.now();
-    }
-
     property bool loaded
 
     // NOTE(fork): emitted once a notification has arrived and been wrapped, and again whenever a
