@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/83bc3015-1b8b-4b44-988c-f8a59c1dafeb
 <summary><h2>Features added in this fork</h2></summary>
 
 Our own work on top of upstream, plus upstream work we've pulled in and built on. The main features
-are grouped by area below; the smaller additions are listed after them.
+are grouped by area below.
 
 ### Lock screen & login
 
@@ -60,9 +60,14 @@ are grouped by area below; the smaller additions are listed after them.
 
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
-| **Desktop widgets** | Over 30 widget cards in several styles, arranged by dragging, plus app shortcuts | *Nexus → Panels → Desktop* | [▶](https://cykler.dev/caelestia/demos/desktop) |
+| **Desk editor** | Zoomed-out editing of the desktop: drag widgets in, resize them from any corner, and open a panel's settings from its page | Right-click the desktop, or hold a widget | [▶](https://cykler.dev/caelestia/demos/desk-editor) |
+| **Desktop widgets** | Over 30 widget cards in four surface styles, arranged by dragging, plus app shortcuts | *Nexus → Panels → Desktop* | [▶](https://cykler.dev/caelestia/demos/desktop) |
+| **Desktop lyrics** | Synced lyrics on the wallpaper, the sung word lit and each line scrolling as it plays | *Nexus → Panels → Wallpaper* | [▶](https://cykler.dev/caelestia/demos/desktop-lyrics) |
+| **Drop shelf** | A shelf for files: drag them in from any window and back out where you want them | Notch / desktop widgets | [▶](https://cykler.dev/caelestia/demos/drop-shelf) |
+| **Live wallpapers** | Video wallpapers with play, pause and speed, a matching login frame, and a pause while nothing can see them | *Nexus → Wallpaper & style* | - |
+| **Website builds** | A repository's current build and the step it is on, in the notch and as a desktop widget | *Nexus → Services → Website builds* | [▶](https://cykler.dev/caelestia/demos/website-builds) |
 | **Calendar events** | Your GNOME Calendar events on the dashboard, desktop widgets and lock screen | *Nexus → Panels → Dashboard* | [▶](https://cykler.dev/caelestia/demos/calendar-events) |
-| **Notch** | A dynamic island for the clock, music, timers, notifications and password prompts | *Nexus → Panels → Notch* | [▶](https://cykler.dev/caelestia/demos/notch) |
+| **Notch** | A dynamic island for the clock, music, timers, notifications, dropped files and password prompts, and for mic or camera use | *Nexus → Panels → Notch* | [▶](https://cykler.dev/caelestia/demos/notch) |
 | **Download progress** | Browser and Steam downloads as a filling ring in the bar or notch | Bar / notch | [▶](https://cykler.dev/caelestia/demos/download-progress) |
 
 ### Layout & panels
@@ -70,11 +75,10 @@ are grouped by area below; the smaller additions are listed after them.
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
 | **Layout editor** | Drag every part of the shell (bar, launcher, dashboard, notch, popups) into place | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/layout) |
-| **Taskbar on any edge** | Put the bar on any edge; its middle is cut away on empty workspaces | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/bar) |
-| **Window overview** | Every workspace and window in one grid, to jump to or drag between | 4-finger swipe up / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
+| **Window overview** | Every workspace and window in one grid to jump to, rearrange and drag between; 4-finger swipes open and close it, and it slides in from the left edge | 4-finger swipe / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
 | **Workspace window previews** | Hover a window's icon in the taskbar for a live preview | Taskbar | [▶](https://cykler.dev/caelestia/demos/window-previews) |
-| **Customisable control centre** | Choose, order and resize the utilities cards in a live preview | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
-| **Dashboard grid** | Lay out the dashboard's home page as a grid of resizable cards, quick toggles, sliders and widgets, edited in place | Hold a tile on the dashboard | [▶](https://cykler.dev/caelestia/demos/dashboard-layout) |
+| **Customisable control centre** | Choose, order and resize the utilities cards in a live preview, and drag hidden toggles back out of the tray | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
+| **Dashboard grid** | Lay out the dashboard's home page as a grid of resizable cards, quick toggles, sliders and widgets, edited in place, with tiles that reshape to their content | Hold a tile on the dashboard | [▶](https://cykler.dev/caelestia/demos/dashboard-layout) |
 | **Hot corners** | Give each screen corner its own action | *Nexus → Panels → Hot corners* | [▶](https://cykler.dev/caelestia/demos/hot-corners) |
 
 ### Screenshots
@@ -93,7 +97,7 @@ are grouped by area below; the smaller additions are listed after them.
 | **Per-app volume** | Set each app's volume on its own | *Dashboard → Media*, *Nexus → Audio* | [▶](https://cykler.dev/caelestia/demos/per-app-volume) |
 | **Play on several devices** | Play through several outputs at once, like speakers and a headset | *Nexus → Audio*, bar audio popout | [▶](https://cykler.dev/caelestia/demos/multiple-outputs) |
 | **System-wide equalizer** | A ten-band equalizer with presets for everything you hear | *Nexus → Plugins* | [▶](https://cykler.dev/caelestia/demos/equalizer) |
-| **Floor & ceiling visualiser** | A spectrum along the bottom or top of the screen, with styles, colours and response curves | *Nexus → Panels* | [▶](https://cykler.dev/caelestia/demos/floor-visualiser) |
+| **Desktop visualiser** | A spectrum along the bottom or top of the screen, with styles, colours and response curves | *Nexus → Panels → Wallpaper* | [▶](https://cykler.dev/caelestia/demos/floor-visualiser) |
 
 ### Notifications
 
@@ -106,7 +110,7 @@ are grouped by area below; the smaller additions are listed after them.
 
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
-| **To-do list** | Several lists with deadlines and reminders | *Notif popout → To-do* | [▶](https://cykler.dev/caelestia/demos/launcher-todo) |
+| **To-do list** | Several lists with deadlines, reminders, notes and subtasks, renamed and reordered as you like | *Notif popout → To-do* | [▶](https://cykler.dev/caelestia/demos/launcher-todo) |
 | **Notepad** | Plain-text notes in a folder of your choice, saved as you type | *Notif popout → Notepad* | [▶](https://cykler.dev/caelestia/demos/notepad) |
 | **AI search & chat** | Ask from the launcher or chat in the sidebar, with Gemini, OpenAI, Anthropic, Ollama and more | *Nexus → Plugins*, then launcher `>ai` and *Sidebar* | [▶](https://cykler.dev/caelestia/demos/launcher-ai) |
 | **Timers, stopwatch & alarms** | A countdown, a stopwatch with laps and alarms that ring with the panel shut | *Utilities → Timer* | [▶](https://cykler.dev/caelestia/demos/timer) |
@@ -120,37 +124,53 @@ are grouped by area below; the smaller additions are listed after them.
 | **Wi-Fi & Bluetooth device map** | Nearby networks and devices as a solar system; click one to connect or pair | *Nexus → Network / Connected devices* | [▶](https://cykler.dev/caelestia/demos/nearby-map) |
 | **Phone integration** | Send files, browse storage and mirror the screen of an Android phone over KDE Connect | *Nexus → Plugins*, then *Utilities card* | [▶](https://cykler.dev/caelestia/demos/phone-integration) |
 | **Displays page** | Arrange monitors and set resolution, refresh rate and scale, with automatic revert | *Nexus → Displays* | [▶](https://cykler.dev/caelestia/demos/displays) |
-| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
+| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds, a charge history and idle timeouts on a timeline | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
 | **Input settings** | Mouse and touchpad speed, scrolling and acceleration | *Nexus → Input* | [▶](https://cykler.dev/caelestia/demos/input) |
 
 ### Settings & system
 
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
-| **Updates page** | Update the shell and your system packages, with Snapper restore points | *Nexus → Updates* | [▶](https://cykler.dev/caelestia/demos/updates) |
+| **Updates page** | Update the shell and your system packages on pacman or dnf, with Snapper restore points | *Nexus → Updates* | [▶](https://cykler.dev/caelestia/demos/updates) |
+| **Screen time** | App and site usage by hour, day and week, and what each app costs the battery, on a page of its own | *Nexus → Screen time* (a plugin) | - |
 | **Graphical installer** | Install the shell, its add-ons and the login theme from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
 | **Keybinds page** | Every keybind, grouped and searchable, and editable in place | *Nexus → Keybinds* | [▶](https://cykler.dev/caelestia/demos/keybinds) |
 | **Shell assets page** | Change the logo, gifs, placeholder images and profile picture | *Nexus → Shell assets* | [▶](https://cykler.dev/caelestia/demos/shell-assets) |
 | **Dashboard performance** | One combined resource graph, plus a sortable process list | *Dashboard → Performance* | [▶](https://cykler.dev/caelestia/demos/dashboard) [▶](https://cykler.dev/caelestia/demos/process-list) |
 
+### Plugins
+
+Every plugin ships with the shell and is switched on and off in *Nexus → Plugins*, where each one also has
+its own settings.
+
+| Feature | What it does | Where | Demo |
+|---|---|---|---|
+| **GPU mode switching** | Integrated, hybrid and dedicated graphics through `supergfxctl` | Launcher `>gpu` | [▶](https://cykler.dev/caelestia/demos/launcher-gpu) |
+| **Shell priority fix** | A scheduling rule that stops ananicy treating the shell as a background daemon | Whole session | [▶](https://cykler.dev/caelestia/demos/shell-priority-fix) |
+| **Let it snow** | Snowfall over the wallpaper that settles on the widgets and piles up along the bottom, with wind, speed and amount to pick from | Desktop | - |
+| **Christmas lights** | A string of lights along the top of the screen and around the settings window, twinkling, chasing or steady | Screen and *Nexus* | [▶](https://cykler.dev/caelestia/demos/christmas-lights) |
+| **Drag select** | A selection box you can draw across the bare wallpaper, for fun | Desktop | [▶](https://cykler.dev/caelestia/demos/drag-select) |
+
 ### Smaller additions
 
-- **Desktop text**: rotating lines along the bottom of the screen, with your own list and timing (*Nexus → Shell assets*)
+- **Splash text**: rotating lines along the bottom of the screen, with your own list and timing (*Nexus → Shell assets*)
 - **Keep awake**: off, prevent sleep, or also prevent lock, from the utilities card ([▶](https://cykler.dev/caelestia/demos/idle))
 - **Popups and toasts in any corner** (*Nexus → Layout*, [▶](https://cykler.dev/caelestia/demos/toast-corners))
 - **Toggleable sidebar tabs** (*Nexus → Sidebar*, [▶](https://cykler.dev/caelestia/demos/sidebar-tabs))
-- **Colour schemes and wallpaper rotation** in *Nexus → Wallpaper & style* ([▶](https://cykler.dev/caelestia/demos/settings-app), [▶](https://cykler.dev/caelestia/demos/wallpaper-cycling))
+- **Colours**: schemes, colours taken from the playing album art, a light or dark mode pinned to each wallpaper, and wallpaper rotation (*Nexus → Wallpaper & style*, [▶](https://cykler.dev/caelestia/demos/settings-app), [▶](https://cykler.dev/caelestia/demos/wallpaper-cycling))
 - **Weather location picker**: search for a place or drop a pin ([▶](https://cykler.dev/caelestia/demos/weather-location))
 - **Special workspaces switch**: closes them and moves their windows over ([▶](https://cykler.dev/caelestia/demos/special-workspaces))
 - **Session menu customisation**: pick and order the actions (*Nexus → Panels → Session menu*, [▶](https://cykler.dev/caelestia/demos/session-menu))
-- **GPU modes**: switch `supergfxctl` modes from the launcher (`>gpu`, a plugin, [▶](https://cykler.dev/caelestia/demos/launcher-gpu))
 - **Settings search**: finds individual options, not just pages
 - **Window rounding, window opacity and animation speed** (*Nexus → Wallpaper & style*)
 - **Game mode**: one toggle that turns off animations, blur, gaps and mouse acceleration, and pauses the shell's effects, visualisers, live wallpaper and frequent polling
 - **Bluetooth battery** in the bar's popout and as a widget
-- **Sidebar options**: full height and reveal on hover
-- **Screen recording** and a **VPN toggle** in the utilities card
-- **Scheduling priority**: keeps the shell smooth under ananicy (*Nexus → Plugins*)
+- **Sidebar options**: full height, reveal on hover, swipe back through tabs and close when the pointer leaves
+- **Screen recording** in three clip sizes, and a **VPN toggle** in the utilities card
+- **Dark mode and night light** toggles in the utilities card
+- **Window rescue**: windows that end up entirely off-screen are brought back
+- **Floating mode**: per workspace or for all of them at once
+- **Photos widget**: rotate a photo or pin one as the card
 - **Dino game** in the empty notification dock
 - `>b` opens a new browser tab; sound effects are available but off by default
 
@@ -161,6 +181,9 @@ are grouped by area below; the smaller additions are listed after them.
 
 > **Note:** This installs the shell only. For the full Caelestia dotfiles (themes, Hyprland config,
 > keybinds), see [the main dotfiles repo](https://github.com/caelestia-dots/caelestia).
+
+**Supported systems:** Arch Linux and its derivatives (CachyOS, EndeavourOS and the rest of the Arch
+family) and Fedora 45 or newer, running Hyprland on Wayland, and the flake kept below for Nix is untested.
 
 Optional dependencies:
 
@@ -182,9 +205,6 @@ Optional dependencies:
     slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
     tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle
     says what is missing instead of doing nothing
-
-The phone share card is off by default - turn it on under **Cards** in *Nexus → Panels → Utilities*, which
-loads KDE Connect and starts its daemon with it.
 
 > **Important:** If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR,
 > remove it first - this fork provides the same package and they conflict.

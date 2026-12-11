@@ -13,8 +13,8 @@ import qs.services
 //
 // polkit allows one agent per session, so whichever agent registers first is the one that is
 // asked: polkit-gnome, hyprpolkitagent and the like have to be turned off for this one to take
-// over. Registration is retried for a while after it is refused, since at login this is a race
-// with whatever else the session starts.
+// over. Registration is retried after it is refused - quickly at first, since at login this is a
+// race with whatever else the session starts, then slowly while another agent keeps the session.
 Scope {
     id: root
 
@@ -110,26 +110,26 @@ Scope {
     }
 
     // Another agent holding the session is the usual reason a registration is refused, and it is
-    // normally only a startup race, so keep asking for a minute before giving up. A request in
-    // flight means it did register, so the retry waits rather than pulling the agent out from
-    // under it
+    // normally only a startup race, so ask again every 10s for the first minute. After that it is
+    // somebody else's agent holding the session for as long as it runs, and polkit will not let
+    // this one in until it goes: keep asking, slowly, so the prompt comes back here when it does
+    // rather than the session being left with no agent at all. A request in flight means it did
+    // register, so the retry waits rather than pulling the agent out from under it
     Timer {
         id: retryTimer
 
-        readonly property int maxAttempts: 6
+        readonly property int fastAttempts: 6
 
         property int attempts
 
-        interval: 10000
+        interval: attempts < fastAttempts ? 10000 : 60000
         repeat: true
         running: root.agent !== null && !root.agent.isRegistered && !root.active
 
         onTriggered: {
-            if (++attempts > maxAttempts) {
-                stop();
+            // Says so once, rather than on every attempt for the rest of the session
+            if (++attempts === fastAttempts + 1)
                 console.warn(lc, "Polkit agent could not register - another authentication agent holds this session");
-                return;
-            }
 
             agentLoader.active = false;
             agentLoader.active = true;
