@@ -1025,6 +1025,9 @@ Singleton {
 
     Connections {
         function onConfigReloaded(): void {
+            // A reload puts the monitors back to the config's modes without a monitor event, so the
+            // snapshot still shows the saved layout and the restore would find nothing to undo
+            Hyprctl.update();
             restoreTimer.restart();
         }
 
