@@ -901,6 +901,13 @@ Item {
     readonly property bool simulating: root.running && !windowSource.fullscreen && root.visible && root.width > 0
     // On battery or in power saver the fall steps 30 times a second, and 60 otherwise
     readonly property bool throttled: PowerSaving.onBattery || PowerSaving.powerSaver
+    // NOTE(fork): the Smooth setting, for recording: a step every frame, battery or not
+    readonly property bool smooth: GlobalConfig.plugins.snow.smooth
+
+    FrameAnimation {
+        running: root.simulating && root.smooth
+        onTriggered: root.step(Math.min(0.05, frameTime))
+    }
 
     // NOTE(fork): always a timer, never every frame. A frame-driven animation keeps the whole
     // background surface - wallpaper, blurred cards and all - redrawing at the screen's refresh rate,
@@ -911,7 +918,7 @@ Item {
 
         interval: root.throttled ? 33 : 16
         repeat: true
-        running: root.simulating
+        running: root.simulating && !root.smooth
         onRunningChanged: last = Date.now()
         onTriggered: {
             const now = Date.now();

@@ -67,10 +67,17 @@ ColumnLayout {
     }
 
     ToggleRow {
-        last: true
         text: Tr.tr("Fall in front of windows")
         subtext: Tr.tr("Snow falls over everything rather than only behind your windows")
         checked: GlobalConfig.plugins.snow.inFront
         onToggled: GlobalConfig.plugins.snow.inFront = checked
+    }
+
+    ToggleRow {
+        last: true
+        text: Tr.tr("Smooth")
+        subtext: Tr.tr("Moves at your screen's full refresh rate, for recording. Uses a lot more power")
+        checked: GlobalConfig.plugins.snow.smooth
+        onToggled: GlobalConfig.plugins.snow.smooth = checked
     }
 }

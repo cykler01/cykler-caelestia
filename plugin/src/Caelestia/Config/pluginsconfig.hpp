@@ -39,6 +39,9 @@ class PluginsSnow : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, windows, true)
     // Whether the flakes fall in front of windows rather than behind them
     CONFIG_GLOBAL_PROPERTY(bool, inFront, false)
+    // Step the fall every frame, at the screen's full refresh rate, rather than 60 times a second
+    // (30 on battery). Smoother, for recording, but costs a good deal more CPU
+    CONFIG_GLOBAL_PROPERTY(bool, smooth, false)
 };
 
 // NOTE(fork): strings of Christmas lights, along the top of the screen and around Nexus. See
