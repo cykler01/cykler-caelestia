@@ -92,6 +92,7 @@ Item {
                 calendar: calendarKind,
                 terminal: terminalKind,
                 widgets: widgetsKind,
+                notifs: notifsKind,
                 session: sessionKind,
                 panel: panelKind,
                 divider: dividerKind,
@@ -264,6 +265,12 @@ Item {
         id: widgetsKind
 
         WidgetsElement {}
+    }
+
+    Component {
+        id: notifsKind
+
+        NotifsElement {}
     }
 
     Component {

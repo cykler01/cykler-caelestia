@@ -640,6 +640,27 @@ Singleton {
             ],
             defaults: {}
         },
+        // NOTE(fork): the notification dock on its own, for any layout (NotifsElement.qml)
+        {
+            id: "notifs",
+            name: Tr.tr("Notifications"),
+            icon: "notifications",
+            group: "info",
+            sized: true,
+            box: [0.22, 0.45],
+            at: [0.97, 0.5, "r"],
+            description: Tr.tr("Your notifications, to read and clear without unlocking"),
+            options: [
+                {
+                    key: "card",
+                    label: Tr.tr("Card behind it"),
+                    type: "toggle"
+                }
+            ],
+            defaults: {
+                card: true
+            }
+        },
         {
             id: "equalizer",
             name: Tr.tr("Desktop visualizer"),
