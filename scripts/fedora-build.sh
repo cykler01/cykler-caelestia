@@ -117,7 +117,9 @@ caelestia_fedora_build_cli() {
 }
 
 caelestia_fedora_symbols_installed() {
-    fc-list 2>/dev/null | grep -q "Material Symbols Rounded"
+    # not piped into grep -q: under pipefail fc-list dies of SIGPIPE when grep
+    # stops reading, and the font reads as missing every run
+    [[ -n $(fc-list "Material Symbols Rounded" family 2>/dev/null) ]]
 }
 
 # System-wide rather than ~/.local/share/fonts, so the login screen (which runs
