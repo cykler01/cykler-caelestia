@@ -11,7 +11,9 @@ import qs.components
 import qs.components.containers
 import qs.components.effects
 import qs.services
+import qs.utils
 import qs.modules.festive
+import qs.modules.nexus
 
 Variants {
     model: Screens.screens.filter(s => GlobalConfig.forScreen(s.name).background.enabled)
@@ -685,20 +687,87 @@ Variants {
             id: deskMenu
 
             anchors.fill: parent
-            onChosen: page => {
+            // NOTE(fork): carries out the entry picked, by its id in utils/DeskMenuCatalog.qml
+            onChosen: entryId => {
+                const shell = ShellState.forScreen(win.modelData);
+                const apps = GlobalConfig.general.apps;
+                switch (entryId) {
                 // Wallpapers stay with the launcher's switcher, as a press and hold opens it
-                if (page === "wallpaper") {
-                    const shell = ShellState.forScreen(win.modelData);
+                case "wallpaper":
                     if (!shell)
                         return;
                     shell.launcherSearchRequest = `${GlobalConfig.launcher.actionPrefix}wallpaper `;
                     shell.launcher = true;
                     return;
+                case "randomWallpaper":
+                    Wallpapers.setRandom();
+                    return;
+                case "screenshot":
+                    ShellState.openScreenshot(false);
+                    return;
+                case "ocr":
+                    Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`]);
+                    return;
+                case "lens":
+                    Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/lens.sh`, ...apps.browser]);
+                    return;
+                case "colourPicker":
+                    Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
+                    return;
+                case "terminal":
+                    Quickshell.execDetached({
+                        command: [...apps.terminal],
+                        workingDirectory: Paths.home
+                    });
+                    return;
+                case "files":
+                    Quickshell.execDetached([...apps.explorer, Paths.home]);
+                    return;
+                case "launcher":
+                    if (!shell)
+                        return;
+                    shell.launcherSearchRequest = "";
+                    shell.launcher = true;
+                    return;
+                case "clipboard":
+                    if (!shell || !GlobalConfig.launcher.enableClipboard)
+                        return;
+                    shell.launcherSearchRequest = "";
+                    shell.launcherClipboardMode = true;
+                    shell.launcher = true;
+                    return;
+                case "overview":
+                    if (shell)
+                        shell.overview = true;
+                    return;
+                case "nexus":
+                    WindowFactory.create();
+                    return;
+                case "customiseMenu":
+                    WindowFactory.create(null, {
+                        startPage: "panels",
+                        startSubPages: [26]
+                    });
+                    return;
+                case "lock":
+                    ShellState.lockSession();
+                    return;
+                case "session":
+                    if (shell)
+                        shell.session = true;
+                    return;
                 }
+
+                // The rest open the desktop editor on the page that does the job
+                const pages = {
+                    editDesktop: "",
+                    addWidgets: "widgets",
+                    splashText: "text"
+                };
                 const state = widgetsLoader.screenState;
                 if (!state)
                     return;
-                state.deskEditPage = page;
+                state.deskEditPage = pages[entryId] ?? entryId;
                 state.deskEdit = true;
             }
         }

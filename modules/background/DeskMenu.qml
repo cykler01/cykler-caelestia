@@ -7,21 +7,21 @@ import Caelestia.I18n
 import qs.components
 import qs.components.effects
 import qs.services
+import qs.utils
 
-// NOTE(fork): the desktop's right-click menu. Most of it opens the desktop editor (DeskEditor.qml),
-// on the page that does the job: the desktop and its widgets, or the settings of one of the shell's
-// panels. Changing the wallpaper is the exception and still goes to the launcher's wallpaper
-// switcher, the same one a press and hold on the wallpaper opens. A press anywhere off the menu
-// puts it away
+// NOTE(fork): the desktop's right-click menu. What it shows, and in what order, is the
+// background.deskMenu list, set in Nexus > Panels > Right-click menu; the entries themselves are in
+// utils/DeskMenuCatalog.qml and Background.qml carries out the one picked. By default it is the
+// desktop editor's pages (DeskEditor.qml) and the launcher's wallpaper switcher; screen tools, apps,
+// lock and the session menu can be switched on. A press anywhere off the menu puts it away
 Item {
     id: root
 
     property bool open
     property point at
 
-    // The editor page the choice opens on: "" for the desktop itself, "widgets", one of the panels
-    // ("utilities", "taskbar", "dashboard", "sidebar"), or "wallpaper" for the launcher's switcher
-    signal chosen(page: string)
+    // The id of the entry picked, one of DeskMenuCatalog's. Background.qml carries it out
+    signal chosen(entryId: string)
 
     function popup(x: real, y: real): void {
         root.at = Qt.point(x, y);
@@ -80,78 +80,66 @@ Item {
             anchors.margins: Tokens.padding.extraSmall
             spacing: 0
 
-            Entry {
-                icon: "edit"
-                text: Tr.tr("Edit desktop")
-                page: ""
-            }
+            // Built from background.deskMenu, in its order, through DeskMenuCatalog
+            Repeater {
+                model: DeskMenuCatalog.shown(Config.background.deskMenu.values)
 
-            Entry {
-                icon: "widgets"
-                text: Tr.tr("Add widgets")
-                page: "widgets"
-            }
+                Loader {
+                    id: slot
 
-            Entry {
-                icon: "subtitles"
-                text: Tr.tr("Splash text")
-                page: "text"
-            }
+                    required property string modelData
 
-            Divider {}
+                    Layout.fillWidth: true
+                    sourceComponent: slot.modelData === "divider" ? dividerComp : entryComp
 
-            Entry {
-                icon: "construction"
-                text: Tr.tr("Customise utilities")
-                page: "utilities"
-            }
+                    Component {
+                        id: dividerComp
 
-            Entry {
-                icon: "dock_to_bottom"
-                text: Tr.tr("Customise taskbar")
-                page: "taskbar"
-            }
+                        Divider {}
+                    }
 
-            Entry {
-                icon: "dashboard"
-                text: Tr.tr("Customise dashboard")
-                page: "dashboard"
-            }
+                    Component {
+                        id: entryComp
 
-            Entry {
-                icon: "dock_to_right"
-                text: Tr.tr("Customise sidebar")
-                page: "sidebar"
-            }
-
-            Divider {}
-
-            Entry {
-                icon: "wallpaper"
-                text: Tr.tr("Change wallpaper")
-                page: "wallpaper"
+                        Entry {
+                            entryId: slot.modelData
+                        }
+                    }
+                }
             }
         }
     }
 
-    component Divider: Rectangle {
-        Layout.fillWidth: true
-        Layout.leftMargin: Tokens.padding.medium
-        Layout.rightMargin: Tokens.padding.medium
-        Layout.topMargin: Tokens.padding.extraSmall
-        Layout.bottomMargin: Tokens.padding.extraSmall
-        implicitHeight: 1
-        color: Colours.palette.m3outlineVariant
+    // Screen tools take their picture of the screen as they start, so they wait for the menu to
+    // have faded out of it first
+    Timer {
+        id: deferred
+
+        property string entryId
+
+        interval: 220
+        onTriggered: root.chosen(entryId)
+    }
+
+    component Divider: Item {
+        implicitHeight: 1 + Tokens.padding.extraSmall * 2
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Tokens.padding.medium
+            anchors.rightMargin: Tokens.padding.medium
+            implicitHeight: 1
+            color: Colours.palette.m3outlineVariant
+        }
     }
 
     component Entry: Item {
         id: entry
 
-        required property string icon
-        required property string text
-        required property string page
+        required property string entryId
 
-        Layout.fillWidth: true
         implicitWidth: row.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: row.implicitHeight + Tokens.padding.small * 2
 
@@ -159,7 +147,12 @@ Item {
             radius: Tokens.rounding.medium
             onClicked: {
                 root.open = false;
-                root.chosen(entry.page);
+                if (DeskMenuCatalog.capturesScreen(entry.entryId)) {
+                    deferred.entryId = entry.entryId;
+                    deferred.restart();
+                } else {
+                    root.chosen(entry.entryId);
+                }
             }
         }
 
@@ -174,13 +167,13 @@ Item {
             spacing: Tokens.spacing.medium
 
             MaterialIcon {
-                text: entry.icon
+                text: DeskMenuCatalog.iconFor(entry.entryId)
                 color: Colours.palette.m3onSurfaceVariant
             }
 
             StyledText {
                 Layout.fillWidth: true
-                text: entry.text
+                text: DeskMenuCatalog.labelFor(entry.entryId)
                 font: Tokens.font.body.medium
             }
         }

@@ -302,11 +302,19 @@ PageBase {
         }
 
         NavRow {
-            last: true
             icon: "lyrics"
             text: Tr.tr("Lyrics")
             subtext: Tr.tr("Show synced lyrics on the wallpaper")
             onClicked: root.nState.openSubPage(25)
+        }
+
+        NavRow {
+            last: true
+            icon: "right_click"
+            // SEARCH: desktop right click context menu customise lock session screenshot ocr lens
+            text: Tr.tr("Right-click menu")
+            subtext: Tr.tr("What the desktop's right-click menu offers")
+            onClicked: root.nState.openSubPage(26)
         }
     }
 }

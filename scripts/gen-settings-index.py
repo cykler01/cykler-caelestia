@@ -45,6 +45,7 @@ PAGES: dict[str, list[str]] = {
         "BarClock", "NotchPanel", "OverviewPanel", "DesktopPanel", "LockPanel", "BarLayout",
         "SessionPanel", "_retired", "WidgetsPanel", "AddWidgetPanel", "DashWidgetsPanel",
         "StocksPanel", "ProgressPanel", "SystemPanel", "EqualizerPanel", "LyricsPanel",
+        "DeskMenuPanel",
     ],
     "layout": ["LayoutPage"],
     "apps": ["AppsPage", "AllApps", "AppInfo"],

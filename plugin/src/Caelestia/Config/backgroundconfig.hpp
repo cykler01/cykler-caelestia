@@ -240,6 +240,40 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
     CONFIG_SUBOBJECT(BackgroundFloorEqualizer, floorEqualizer)
     CONFIG_SUBOBJECT(DesktopLyrics, desktopLyrics)
+    // NOTE(fork): what the desktop's right-click menu (modules/background/DeskMenu.qml) offers, top to
+    // bottom. A divider can be listed any number of times; ones that would sit at either end or next
+    // to another are dropped when the menu is built. The entries after the wallpaper one are off by
+    // default, there to be switched on from Nexus > Panels > Right-click menu
+    CONFIG_LIST(EntryList, deskMenu,
+        DEFAULT_ARG({
+            LIST_ENTRY(editDesktop, true),
+            LIST_ENTRY(addWidgets, true),
+            LIST_ENTRY(splashText, true),
+            LIST_ENTRY(divider, true),
+            LIST_ENTRY(utilities, true),
+            LIST_ENTRY(taskbar, true),
+            LIST_ENTRY(dashboard, true),
+            LIST_ENTRY(sidebar, true),
+            LIST_ENTRY(divider, true),
+            LIST_ENTRY(wallpaper, true),
+            LIST_ENTRY(randomWallpaper, false),
+            LIST_ENTRY(divider, false),
+            LIST_ENTRY(screenshot, false),
+            LIST_ENTRY(ocr, false),
+            LIST_ENTRY(lens, false),
+            LIST_ENTRY(colourPicker, false),
+            LIST_ENTRY(divider, false),
+            LIST_ENTRY(terminal, false),
+            LIST_ENTRY(files, false),
+            LIST_ENTRY(launcher, false),
+            LIST_ENTRY(clipboard, false),
+            LIST_ENTRY(overview, false),
+            LIST_ENTRY(nexus, false),
+            LIST_ENTRY(customiseMenu, false),
+            LIST_ENTRY(divider, false),
+            LIST_ENTRY(lock, false),
+            LIST_ENTRY(session, false),
+        }))
 };
 
 } // namespace caelestia::shell::config

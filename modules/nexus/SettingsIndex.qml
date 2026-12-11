@@ -345,6 +345,15 @@ QtObject {
             label: Tr.tr("Lyrics"),
             subtext: Tr.tr("Show synced lyrics on the wallpaper")
         },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Wallpaper"),
+            label: Tr.tr("Right-click menu"),
+            subtext: Tr.tr("What the desktop's right-click menu offers"),
+            keywords: "desktop right click context menu customise lock session screenshot ocr lens"
+        },
 
         {
             page: "panels",
@@ -1714,6 +1723,16 @@ QtObject {
         },
 
         {
+            page: "panels",
+            path: [26],
+            title: Tr.tr("Right-click menu"),
+            section: Tr.tr("Reset"),
+            label: Tr.tr("Restore the default menu"),
+            subtext: Tr.tr("Put every entry back where it started, with the extra ones switched off"),
+            keywords: "desktop right click context menu reset default"
+        },
+
+        {
             page: "layout",
             path: [],
             title: Tr.tr("Layout"),
@@ -2895,13 +2914,6 @@ QtObject {
             title: Tr.tr("Updates"),
             section: Tr.tr("Update dates"),
             label: Tr.tr("Most recent update")
-        },
-        {
-            page: "updates",
-            path: [],
-            title: Tr.tr("Updates"),
-            section: Tr.tr("System & Ecosystem"),
-            label: Tr.tr("CachyOS & AUR Packages")
         },
         {
             page: "updates",

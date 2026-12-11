@@ -171,6 +171,11 @@ QtObject {
                 Component {
                     LyricsPanel {}
                 }
+
+                // NOTE(fork): desktop right-click menu entries sub-page
+                Component {
+                    DeskMenuPanel {}
+                }
             }
         },
         Component {
