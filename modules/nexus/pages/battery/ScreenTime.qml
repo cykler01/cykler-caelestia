@@ -29,7 +29,41 @@ StyledRect {
     readonly property var apps: Usage.totals(root.range, "screen")
     readonly property var sites: Usage.totals(root.range, "sites")
     readonly property var categories: Usage.categoryTotals(root.range)
-    readonly property var listed: root.view === "sites" ? root.sites : root.view === "categories" ? root.categories : root.apps
+    // NOTE(fork): the websites under the category each is in, the categories largest first: a
+    // header for each ({ header: true, id: category, value }) and its sites after it
+    readonly property real siteSecs: root.sites.reduce((a, e) => a + e.value, 0)
+    readonly property var siteRows: {
+        const groups = {};
+        for (const e of root.sites) {
+            const cat = Usage.categoryOf(e.id);
+            (groups[cat] = groups[cat] ?? {
+                    id: cat,
+                    value: 0,
+                    sites: []
+                }).sites.push(e);
+            groups[cat].value += e.value;
+        }
+        const out = [];
+        for (const g of Object.values(groups).sort((a, b) => b.value - a.value)) {
+            out.push({
+                header: true,
+                id: g.id,
+                value: g.value
+            });
+            for (const e of g.sites)
+                out.push(e);
+        }
+        return out;
+    }
+    readonly property var listed: root.view === "sites" ? root.siteRows : root.view === "categories" ? root.categories : root.apps
+    // How many rows show before "Show all", never ending on a category's header with none of its
+    // websites under it
+    readonly property int shownCount: {
+        let n = Math.min(root.listed.length, root.view === "sites" ? 14 : 8);
+        while (n > 0 && root.listed[n - 1]?.header)
+            n--;
+        return n;
+    }
     readonly property real totalSecs: root.apps.reduce((a, e) => a + e.value, 0)
 
     Layout.fillWidth: true
@@ -129,29 +163,69 @@ StyledRect {
 
         // NOTE(fork): by count, so a new reading of the record keeps the rows (see UsageBars)
         Repeater {
-            model: Math.min(root.listed.length, root.showAll ? 50 : 8)
+            model: Math.min(root.listed.length, root.showAll ? 80 : root.shownCount)
 
-            AppRow {
+            ColumnLayout {
+                id: entry
+
                 required property int index
                 readonly property var modelData: root.listed[index] ?? {
                     id: "",
                     value: 0
                 }
+                readonly property bool header: modelData.header ?? false
 
                 Layout.fillWidth: true
-                appId: root.view === "categories" ? "" : modelData.id
-                label: root.view === "categories" ? Usage.categoryName(modelData.id) : Usage.nameOf(modelData.id)
-                symbol: root.view === "categories" ? Usage.categoryIcon(modelData.id) : Usage.symbolOf(modelData.id)
-                fraction: modelData.value / Math.max(1, root.listed[0]?.value ?? 1)
-                detail: root.view === "categories" ? `${Usage.duration(modelData.value)} · ${Math.round(modelData.value / Math.max(1, root.totalSecs) * 100)}%` : Usage.duration(modelData.value)
-                clickable: root.view !== "categories" && !modelData.id.startsWith("__")
-                onActivated: root.opened(modelData.id)
+                spacing: 0
+
+                // A category's name over its websites, with its colour, its total and its share
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: entry.index > 0 ? Tokens.spacing.medium : 0
+                    visible: entry.header
+                    spacing: Tokens.spacing.small
+
+                    StyledRect {
+                        implicitWidth: 10
+                        implicitHeight: 10
+                        radius: 5
+                        color: Usage.categoryColour(entry.modelData.id)
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Usage.categoryName(entry.modelData.id)
+                        elide: Text.ElideRight
+                        font: Tokens.font.label.large
+                        color: Colours.palette.m3onSurfaceVariant
+                    }
+
+                    StyledText {
+                        text: `${Usage.duration(entry.modelData.value)} · ${Math.round(entry.modelData.value / Math.max(1, root.siteSecs) * 100)}%`
+                        color: Colours.palette.m3outline
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                AppRow {
+                    Layout.fillWidth: true
+                    visible: !entry.header
+                    appId: root.view === "categories" || entry.header ? "" : entry.modelData.id
+                    label: root.view === "categories" || entry.header ? Usage.categoryName(entry.modelData.id) : Usage.nameOf(entry.modelData.id)
+                    symbol: root.view === "categories" || entry.header ? Usage.categoryIcon(entry.modelData.id) : Usage.symbolOf(entry.modelData.id)
+                    // Websites against the largest website, not against their category's header
+                    fraction: entry.modelData.value / Math.max(1, root.view === "sites" ? (root.sites[0]?.value ?? 1) : (root.listed[0]?.value ?? 1))
+                    detail: root.view === "categories" ? `${Usage.duration(entry.modelData.value)} · ${Math.round(entry.modelData.value / Math.max(1, root.totalSecs) * 100)}%` : Usage.duration(entry.modelData.value)
+                    subtext: root.view === "sites" && !entry.header ? Usage.whenText(entry.modelData.id, root.range) : ""
+                    clickable: root.view !== "categories" && !entry.header && !entry.modelData.id.startsWith("__")
+                    onActivated: root.opened(entry.modelData.id)
+                }
             }
         }
 
         TextButton {
             Layout.alignment: Qt.AlignHCenter
-            visible: root.listed.length > 8
+            visible: root.listed.length > root.shownCount
             type: TextButton.Text
             text: root.showAll ? Tr.tr("Show less") : Tr.tr("Show all %1").arg(root.listed.length)
             onClicked: root.showAll = !root.showAll

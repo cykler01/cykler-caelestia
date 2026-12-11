@@ -87,7 +87,22 @@ Singleton {
             "office.com": "work",
             "notion.so": "work",
             "figma.com": "creative",
-            "canva.com": "creative"
+            "canva.com": "creative",
+            "sharepoint.com": "work",
+            "teams.microsoft.com": "work",
+            "fireflycloud.net": "learning",
+            "classroom.google.com": "learning",
+            "quizlet.com": "learning",
+            "arduino.cc": "dev",
+            "cloudflare.com": "dev",
+            "vercel.com": "dev",
+            "netlify.com": "dev",
+            "codepen.io": "dev",
+            "music.youtube.com": "media",
+            "soundcloud.com": "media",
+            "steampowered.com": "games",
+            "itch.io": "games",
+            "roblox.com": "games"
         })
 
     signal clearRequested
@@ -216,6 +231,178 @@ Singleton {
                 })).sort((a, b) => b.value - a.value);
     }
 
+    // NOTE(fork): when things were used. A day's sessions (see the tracker) as
+    // [{ start, end, app, site, id }] in order, seconds since midnight; id is the site's
+    // "site:<domain>" in a browser that was on one, otherwise the app. Stretches of the same thing
+    // with a gap of no more than `join` seconds between are taken as one
+    function sessionsOn(key: string, join: real): var {
+        const raw = root.days[key]?.sessions;
+        if (!Array.isArray(raw))
+            return [];
+        const out = [];
+        for (const r of raw) {
+            if (!Array.isArray(r) || r.length < 3)
+                continue;
+            const site = r[3] ?? "";
+            const id = site ? "site:" + site : r[2];
+            const last = out[out.length - 1];
+            if (last && last.id === id && r[0] - last.end <= join)
+                last.end = Math.max(last.end, r[1]);
+            else
+                out.push({
+                    start: r[0],
+                    end: r[1],
+                    app: r[2],
+                    site: site,
+                    id: id
+                });
+        }
+        return out;
+    }
+
+    // Whether today has any sessions at all: they are only kept from when the tracker began
+    // keeping them, so before that the page says so rather than showing an empty hour
+    readonly property bool hasSessions: (root.days[root.dayKey(0)]?.sessions?.length ?? 0) > 0
+
+    // One hour of today's sessions, each cut to the hour. An hour from before sessions were kept
+    // is rebuilt from its minutes instead, where those were kept (see minuteSessions)
+    function sessionsInHour(hour: int): var {
+        const from = hour * 3600;
+        const to = from + 3600;
+        const real = root.sessionsOn(root.dayKey(0), 30).filter(s => s.end > from && s.start < to).map(s => Object.assign({}, s, {
+                        start: Math.max(from, s.start),
+                        end: Math.min(to, s.end)
+                    }));
+        return real.length > 0 ? real : root.minuteSessions(hour);
+    }
+
+    // "sessions" when the hour has its stretches to the second, "minutes" when they are rebuilt
+    // from what each minute went on, "none" when only the hour's total was kept
+    function hourDetail(hour: int): string {
+        const from = hour * 3600;
+        if (root.sessionsOn(root.dayKey(0), 30).some(s => s.end > from && s.start < from + 3600))
+            return "sessions";
+        return root.hasMinutes(hour) ? "minutes" : "none";
+    }
+
+    // Where in an hour the record of when things were used begins: its first second when all of
+    // it is covered, later when the tracker only started keeping minutes partway through it
+    function detailFrom(hour: int): real {
+        const day = root.days[root.dayKey(0)] ?? {};
+        let first = Infinity;
+        for (const m in day.minutes ?? {})
+            first = Math.min(first, Number(m) * 60);
+        const s = day.sessions?.[0];
+        if (Array.isArray(s))
+            first = Math.min(first, s[0]);
+        return Math.max(hour * 3600, Math.min(first, hour * 3600 + 3600));
+    }
+
+    // Stretches rebuilt from the minutes: each minute goes to the app it mostly went on, and
+    // minutes in a row on the same app are one stretch. Accurate to the minute, and with no
+    // websites (minutes only kept the app)
+    function minuteSessions(hour: int): var {
+        const mins = root.days[root.dayKey(0)]?.minutes ?? {};
+        const out = [];
+        for (let m = 0; m < 60; m++) {
+            const apps = mins[hour * 60 + m];
+            if (!apps)
+                continue;
+            let top = "";
+            let secs = 0;
+            let used = 0;
+            for (const a in apps) {
+                used += apps[a];
+                if (apps[a] > secs) {
+                    secs = apps[a];
+                    top = a;
+                }
+            }
+            const start = (hour * 60 + m) * 60;
+            const end = start + Math.min(60, Math.max(10, used));
+            const last = out[out.length - 1];
+            if (last && last.id === top && start - last.end <= 60)
+                last.end = end;
+            else
+                out.push({
+                    start: start,
+                    end: end,
+                    app: top,
+                    site: "",
+                    id: top
+                });
+        }
+        return out;
+    }
+
+    // A site's visits: each stretch on it, with up to two minutes away in between still the same
+    // visit. Today's, or the last week's with each tagged with the day it was on (0 = today)
+    function visitsTo(id: string, range: string): var {
+        const out = [];
+        const keys = root.keysFor(range);
+        for (let i = 0; i < keys.length; i++)
+            for (const s of root.sessionsOn(keys[i], 120))
+                if (s.id === id)
+                    out.push(Object.assign({}, s, {
+                        back: keys.length - 1 - i
+                    }));
+        return out;
+    }
+
+    // What to say under a site in the lists: when it was used, not just how long
+    function whenText(id: string, range: string): string {
+        const visits = root.visitsTo(id, range);
+        if (range === "week") {
+            const days = root.daysFor(id).filter(v => v > 0).length;
+            const peak = root.peakHour(root.hoursFor(id, "week"));
+            const on = days === 1 ? Tr.tr("1 day") : Tr.tr("%1 days").arg(days);
+            return peak >= 0 ? Tr.tr("On %1 · mostly around %2").arg(on).arg(root.clock(peak * 3600)) : on;
+        }
+        if (visits.length === 0) {
+            const peak = root.peakHour(root.hoursFor(id, "day"));
+            return peak >= 0 ? Tr.tr("Mostly around %1").arg(root.clock(peak * 3600)) : "";
+        }
+        const last = visits[visits.length - 1];
+        const count = visits.length === 1 ? Tr.tr("1 visit") : Tr.tr("%1 visits").arg(visits.length);
+        return Tr.tr("%1 · last at %2").arg(count).arg(root.clock(last.start));
+    }
+
+    // The screen time this hour of the day usually gets: the average over the days before today
+    // that have a record (an hour not used on one of them counts as nothing), or -1 with none
+    function usualFor(hour: int): real {
+        // Fewer than three days to go on is not a habit yet
+        const keys = root.keysFor("week").slice(0, -1).filter(k => root.days[k]);
+        if (keys.length < 3)
+            return -1;
+        return keys.reduce((a, k) => a + (root.days[k].hours?.[hour] ?? 0), 0) / keys.length;
+    }
+
+    function clock(secs: real): string {
+        const d = new Date(2000, 0, 1, 0, 0, 0);
+        d.setSeconds(Math.floor(secs));
+        return Qt.formatTime(d, "hh:mm");
+    }
+
+    // A colour for each category, for the timeline: soft enough to sit on the shell's surfaces,
+    // far enough apart in hue to tell apart
+    function categoryColour(cat: string): color {
+        const hues = {
+            dev: 0.58,
+            web: 0.5,
+            social: 0.75,
+            media: 0.97,
+            games: 0.33,
+            work: 0.12,
+            creative: 0.88,
+            learning: 0.2,
+            system: 0.0,
+            other: 0.0
+        };
+        if (cat === "system" || cat === "other")
+            return Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.55);
+        return Qt.hsla(hues[cat] ?? 0.6, Colours.light ? 0.55 : 0.6, Colours.light ? 0.5 : 0.72, 1);
+    }
+
     // One app's or site's hours of the day (in seconds), for today or summed over the last week
     function hoursFor(id: string, range: string): var {
         const out = new Array(24).fill(0);
@@ -298,10 +485,18 @@ Singleton {
 
     function categoryOf(id: string): string {
         if (root.isSite(id)) {
+            // The most specific match wins, so docs.google.com is work even though google.com is
+            // a search engine
             const dom = root.domainOf(id);
+            let best = "";
             for (const site in root.siteCategories)
-                if (dom === site || dom.endsWith("." + site))
-                    return root.siteCategories[site];
+                if ((dom === site || dom.endsWith("." + site)) && site.length > best.length)
+                    best = site;
+            if (best)
+                return root.siteCategories[best];
+            // Schools and universities go by their domain or their name
+            if (/\.(edu|ac\.[a-z]+|sch\.[a-z]+)$/.test(dom) || /school|college|academy|universit|learn/.test(dom))
+                return "learning";
             return "web";
         }
         if (id === "__desktop__" || id === "__system__" || id === "__idle__")

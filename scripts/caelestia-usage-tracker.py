@@ -31,10 +31,13 @@ The record is a JSON file in the state directory, kept for 30 days:
                              "sites": {domain: seconds}, "siteHours": {domain: [seconds x 24]},
                              "power": {app: watt hours}, "powerSecs": {app: seconds},
                              "batterySecs": seconds,
-                             "minutes": {"<minute of the day, 0-1439>": {app: seconds}}}}}
+                             "minutes": {"<minute of the day, 0-1439>": {app: seconds}},
+                             "sessions": [[start, end, app, domain or ""], ...]}}}
 
 Minutes are only written for minutes the screen was in use, so a day costs nothing for the time
-away from it; they are what the hour page draws its bar per minute from.
+away from it. Sessions are the stretches of use in order, start and end in seconds since midnight:
+one runs on for as long as the same app (and, in a browser, the same site) stays on screen, and a
+new one starts at every switch. They are what says when something was used, not just how long.
 """
 
 import glob
@@ -90,10 +93,24 @@ def today(data):
     for key in ("screen", "power", "appHours", "sites", "siteHours", "powerSecs", "minutes"):
         day.setdefault(key, {})
     day.setdefault("batterySecs", 0)
+    if not isinstance(day.get("sessions"), list):
+        day["sessions"] = []
     hours = day.setdefault("hours", [0] * 24)
     if len(hours) != 24:
         day["hours"] = [0] * 24
     return day
+
+
+def add_session(day, now_secs, app, site):
+    """Count the last tick towards the stretch on screen now: the same one as the tick before if
+    nothing changed in between (and no tick was missed), otherwise a new one."""
+    sessions = day["sessions"]
+    site = site or ""
+    last = sessions[-1] if sessions else None
+    if last and last[2] == app and last[3] == site and 0 <= now_secs - last[1] <= TICK * 2.5:
+        last[1] = now_secs
+    else:
+        sessions.append([max(0, now_secs - TICK), now_secs, app, site])
 
 
 def add_hour(table, key, hour, secs):
@@ -537,6 +554,7 @@ def main():
                 add_hour(day["appHours"], app, hour, TICK)
                 minute = day["minutes"].setdefault(str(hour * 60 + clock.minute), {})
                 minute[app] = minute.get(app, 0) + TICK
+                site = None
                 if track_sites and focus.lower() in BROWSERS:
                     try:
                         site = sites.current(title)
@@ -549,6 +567,7 @@ def main():
                             favicons.ensure(data, site, sites.profile)
                         except Exception:  # an icon is a nicety; never worth stopping the count for
                             pass
+                add_session(day, hour * 3600 + clock.minute * 60 + clock.second, app, site)
         if now >= next_power:
             next_power = now + POWER_EVERY
             try:

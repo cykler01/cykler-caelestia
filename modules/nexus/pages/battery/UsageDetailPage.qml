@@ -33,6 +33,8 @@ PageBase {
     readonly property real allEnergy: Usage.total(root.range, "power")
     readonly property bool isBrowser: !root.site && Usage.categoryOf(root.usageId) === "web"
     readonly property var browserSites: root.isBrowser ? Usage.totals(root.range, "sites") : []
+    // NOTE(fork): a website's visits, latest first, for the range picked above
+    readonly property var visits: root.site ? Usage.visitsTo(root.usageId, root.range).reverse() : []
 
     title: Usage.nameOf(root.usageId)
     isSubPage: true
@@ -165,6 +167,74 @@ PageBase {
                 Layout.fillWidth: true
                 bars: root.hours
                 accent: root.peak
+            }
+        }
+
+        // A website's visits, each with when it was and how long
+        Card {
+            visible: root.site
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                StyledText {
+                    text: Tr.tr("Visits")
+                    font: Tokens.font.body.medium
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: root.visits.length === 0 ? Tr.tr("When each visit was is kept from now on") : root.visits.length === 1 ? Tr.tr("1 visit") : Tr.tr("%1 visits, about %2 each").arg(root.visits.length).arg(Usage.duration(root.visits.reduce((a, v) => a + v.end - v.start, 0) / root.visits.length))
+                    color: Colours.palette.m3outline
+                    font: Tokens.font.label.small
+                }
+            }
+
+            Repeater {
+                model: Math.min(root.visits.length, 30)
+
+                RowLayout {
+                    required property int index
+                    readonly property var visit: root.visits[index] ?? {
+                        start: 0,
+                        end: 0,
+                        back: 0,
+                        app: ""
+                    }
+
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.medium
+
+                    StyledText {
+                        Layout.preferredWidth: root.range === "week" ? 160 : 104
+                        text: {
+                            const times = `${Usage.clock(parent.visit.start)} – ${Usage.clock(parent.visit.end)}`;
+                            if (root.range !== "week")
+                                return times;
+                            const d = new Date();
+                            d.setDate(d.getDate() - parent.visit.back);
+                            const day = parent.visit.back === 0 ? Tr.tr("Today") : parent.visit.back === 1 ? Tr.tr("Yesterday") : Qt.formatDate(d, "ddd");
+                            return `${day}  ${times}`;
+                        }
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: Usage.nameOf(parent.visit.app)
+                        elide: Text.ElideRight
+                        color: Colours.palette.m3outline
+                        font: Tokens.font.label.small
+                    }
+
+                    StyledText {
+                        text: Usage.duration(parent.visit.end - parent.visit.start)
+                        font: Tokens.font.label.medium
+                    }
+                }
             }
         }
 

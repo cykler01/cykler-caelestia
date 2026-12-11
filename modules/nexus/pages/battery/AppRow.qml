@@ -19,6 +19,8 @@ Item {
     // 0..1 of the bar
     required property real fraction
     required property string detail
+    // NOTE(fork): a second line under the name, for when it was used ("3 visits · last at 14:32")
+    property string subtext
     property bool clickable
 
     signal activated
@@ -84,6 +86,16 @@ Item {
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                Layout.topMargin: -Tokens.spacing.extraSmall
+                visible: root.subtext !== ""
+                text: root.subtext
+                elide: Text.ElideRight
+                color: Colours.palette.m3outline
+                font: Tokens.font.label.small
             }
 
             StyledRect {
