@@ -13,6 +13,7 @@ import qs.components
 import qs.components.containers
 import qs.services
 import qs.modules.bar
+import qs.modules.festive
 
 StyledWindow {
     id: root
@@ -232,6 +233,22 @@ StyledWindow {
         anchors.fill: parent
         visible: authBg.hosting
         color: Qt.alpha(Colours.palette.m3scrim, 0.45 * NotchIsland.authProg)
+    }
+
+    // NOTE(fork): the lights plugin's string along the top of the screen. Drawn here, under the frame,
+    // rather than in the festive layer: that window is only mapped once the lights are switched on,
+    // which put it over this one and the lights over the notch. Here the frame hides the wire's
+    // ends and the notch and every panel hang in front of the bulbs
+    Loader {
+        x: bar.insetLeft
+        y: bar.insetTop - 2
+        width: root.width - bar.insetLeft - bar.insetRight
+        active: GlobalConfig.plugins.lights.enabled && GlobalConfig.plugins.lights.screen && !root.hasFullscreen
+
+        sourceComponent: LightString {
+            sag: 12
+            animate: PowerSaving.animations
+        }
     }
 
     Item {

@@ -9,8 +9,9 @@ import qs.components.containers
 import qs.services
 
 // NOTE(fork): a click-through layer above windows, under the shell's own panels, that the festive
-// plugins draw into: the snow resting on windows, the lights along the top of the screen, and the
-// whole snowfall when it is set to fall in front of windows. Only mapped while one of those is on.
+// plugins draw into: the snow resting on windows and the
+// whole snowfall when it is set to fall in front of windows. Only mapped while that is on (the
+// lights along the top of the screen are drawn under the frame in modules/drawers/ContentWindow.qml).
 //
 // It sits on the top layer and is created before the drawers (see shell.qml), so the bar, the
 // border and every panel stay over it. Nothing in it takes input.
@@ -23,9 +24,7 @@ Variants {
         required property ShellScreen modelData
 
         readonly property var snowCfg: GlobalConfig.plugins.snow
-        readonly property var lightsCfg: GlobalConfig.plugins.lights
         readonly property bool snowInFront: snowCfg.enabled && snowCfg.inFront
-        readonly property bool lightsOnScreen: lightsCfg.enabled && lightsCfg.screen
 
         // Where the snow on windows is drawn; Background.qml's snow finds it through ShellState
         readonly property Item capLayer: caps
@@ -33,7 +32,7 @@ Variants {
 
         screen: modelData
         name: "festive"
-        visible: snowInFront || lightsOnScreen
+        visible: snowInFront
         mask: Region {}
         surfaceFormat.opaque: false
 
@@ -77,29 +76,6 @@ Variants {
             id: caps
 
             anchors.fill: parent
-        }
-
-        Item {
-            id: insets
-
-            // Space the bar takes on each edge (border thickness on edges without the bar)
-            readonly property var barRef: ShellState.componentsFor(win.modelData)?.bar
-            readonly property real barLeft: (barRef?.onLeft ? barRef.contentThickness : Config.border.thickness)
-            readonly property real barRight: (barRef?.onRight ? barRef.contentThickness : Config.border.thickness)
-            readonly property real barTop: (barRef?.onTop ? barRef.contentThickness : Config.border.thickness)
-        }
-
-        // Lights strung along the top edge, hanging off the border
-        Loader {
-            x: insets.barLeft
-            y: insets.barTop - 2
-            width: parent.width - insets.barLeft - insets.barRight
-            active: win.lightsOnScreen
-
-            sourceComponent: LightString {
-                sag: 12
-                animate: PowerSaving.animations
-            }
         }
     }
 }
