@@ -1,8 +1,4 @@
 {
-  "components/ScreenState.qml": {
-    "missing-section-separator": 1,
-    "section-order": 5
-  },
   "components/controls/ButtonBase.qml": {
     "missing-section-separator": 5,
     "section-order": 6
@@ -41,15 +37,11 @@
     "section-order": 1
   },
   "modules/background/DeskEditor.qml": {
-    "missing-section-separator": 23,
-    "section-order": 55
+    "missing-section-separator": 1,
+    "section-order": 3
   },
   "modules/background/DeskPanel.qml": {
     "section-order": 5
-  },
-  "modules/background/DesktopLyrics.qml": {
-    "missing-section-separator": 1,
-    "section-order": 3
   },
   "modules/background/DesktopWidgets.qml": {
     "missing-section-separator": 18,
@@ -85,9 +77,6 @@
   "modules/background/widgets/NetworkCard.qml": {
     "section-order": 1
   },
-  "modules/background/widgets/PhotoCard.qml": {
-    "section-order": 1
-  },
   "modules/background/widgets/PhotoFramed.qml": {
     "missing-section-separator": 4,
     "section-order": 5
@@ -115,24 +104,8 @@
   "modules/bar/popouts/ClipWrapper.qml": {
     "section-order": 7
   },
-  "modules/dashboard/DashGrid.qml": {
-    "missing-section-separator": 9,
-    "section-order": 15
-  },
   "modules/dashboard/Media.qml": {
     "section-order": 3
-  },
-  "modules/dashboard/dash/Media.qml": {
-    "missing-section-separator": 7,
-    "section-order": 8
-  },
-  "modules/dashboard/dash/Resources.qml": {
-    "missing-section-separator": 6,
-    "section-order": 7
-  },
-  "modules/dashboard/dash/SmallWeather.qml": {
-    "missing-section-separator": 1,
-    "section-order": 2
   },
   "modules/dashboard/media/CoverVisualiser.qml": {
     "section-order": 5
@@ -146,10 +119,6 @@
   "modules/dashboard/media/LyricGlide.qml": {
     "section-order": 1
   },
-  "modules/dashboard/media/LyricLine.qml": {
-    "missing-section-separator": 6,
-    "section-order": 10
-  },
   "modules/dashboard/media/LyricSyllable.qml": {
     "missing-section-separator": 1,
     "section-order": 4
@@ -158,23 +127,14 @@
     "section-order": 5
   },
   "modules/drawers/ContentWindow.qml": {
-    "blank-after-open-brace": 1,
-    "missing-section-separator": 6,
-    "section-order": 26
-  },
-  "modules/drawers/Interactions.qml": {
-    "missing-section-separator": 5,
-    "section-order": 12
+    "missing-section-separator": 1,
+    "section-order": 1
   },
   "modules/drawers/Panels.qml": {
     "section-order": 1
   },
   "modules/festive/LightString.qml": {
     "section-order": 1
-  },
-  "modules/festive/Snow.qml": {
-    "missing-section-separator": 1,
-    "section-order": 4
   },
   "modules/launcher/services/Supergfxctl.qml": {
     "section-order": 1
@@ -197,9 +157,6 @@
   },
   "modules/nexus/NavPane.qml": {
     "blank-before-close-brace": 1
-  },
-  "modules/nexus/PageCompRegistry.qml": {
-    "import-order": 1
   },
   "modules/nexus/PageRegistry.qml": {
     "section-order": 1
@@ -248,30 +205,18 @@
     "missing-section-separator": 5,
     "section-order": 22
   },
-  "modules/notch/Wrapper.qml": {
-    "section-order": 19
-  },
   "modules/notifpopout/Content.qml": {
     "section-order": 2
   },
-  "modules/overview/Content.qml": {
-    "section-order": 7
-  },
   "modules/overview/OverviewWindow.qml": {
     "section-order": 1
-  },
-  "modules/overview/WindowCard.qml": {
-    "section-order": 13
-  },
-  "modules/overview/WorkspaceCard.qml": {
-    "section-order": 16
   },
   "modules/sidebar/Notif.qml": {
     "section-order": 1
   },
   "modules/todopopout/Content.qml": {
-    "missing-section-separator": 15,
-    "section-order": 29
+    "missing-section-separator": 5,
+    "section-order": 10
   },
   "modules/utilities/Content.qml": {
     "missing-section-separator": 1,
@@ -346,9 +291,6 @@
   "services/Equalizer.qml": {
     "section-order": 2
   },
-  "services/Hypr.qml": {
-    "section-order": 1
-  },
   "services/InputSettings.qml": {
     "missing-section-separator": 1,
     "section-order": 2
@@ -367,15 +309,8 @@
     "missing-section-separator": 2,
     "section-order": 10
   },
-  "services/Recorder.qml": {
-    "section-order": 5
-  },
   "services/Sensors.qml": {
     "section-order": 1
-  },
-  "services/WidgetData.qml": {
-    "missing-section-separator": 10,
-    "section-order": 41
   },
   "utils/Demo.qml": {
     "missing-section-separator": 5,
