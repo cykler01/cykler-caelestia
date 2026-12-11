@@ -20,6 +20,8 @@ WidgetCard {
     readonly property var latest: Builds.latest
 
     readonly property string note: {
+        if (Builds.error === "missing")
+            return Tr.tr("Install the GitHub CLI (`gh`) to see builds");
         if (Builds.error === "auth")
             return Tr.tr("Sign in with `gh auth login` to see builds");
         if (Builds.error === "repo")

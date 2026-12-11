@@ -175,6 +175,9 @@ Optional dependencies:
 -   [`scrcpy`](https://github.com/Genymobile/scrcpy) 4.0 or newer - for screen mirroring in the phone share card
 -   [`qrencode`](https://fukuchi.org/works/qrencode/) - for the QR code shown when pairing a phone for
     wireless mirroring. Without it the pairing code is shown as text instead
+-   [`gh`](https://cli.github.com/) (`github-cli` on Arch) - for the build watcher, which follows a GitHub
+    repository's deploys in the notch and on the builds card. Sign in once with `gh auth login`. Without
+    it the card and *Nexus → Services* say it is missing instead of waiting on builds that never come
 -   [`hyprsunset`](https://github.com/hyprwm/hyprsunset) - for the night light toggle and its temperature
     slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
     tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle

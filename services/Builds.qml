@@ -31,7 +31,7 @@ Singleton {
     readonly property bool running: root.isRunning(root.latest)
     readonly property bool loaded: root.fetchedAt > 0
     property real fetchedAt: 0
-    // "", or why there is nothing fresh: "auth", "repo", "network"
+    // "", or why there is nothing fresh: "missing" (no `gh` installed), "auth", "repo", "network"
     property string error
     // NOTE(fork): where the runs came from: "actions", or "checks" for a host reporting on commits
     property string source: "actions"
@@ -77,15 +77,33 @@ Singleton {
     // ticks in while somebody has asked it to
     property bool holdsSeconds
 
-    function isRunning(run: var): bool {
-        return !!run && run.status !== "completed";
-    }
-
     // NOTE(fork): a refresh asked for while one is still out (the saved repository loading while
     // the default one is being read, a repository or source changed in settings) used to be dropped,
     // leaving the answer for the old one on show. It now waits for that to finish and goes again,
     // and an answer for a repository or source no longer watched is thrown away
     property bool refreshPending
+
+    function isRunning(run: var): bool {
+        return !!run && run.status !== "completed";
+    }
+
+    // NOTE(fork): `gh` with the given arguments, run through sh so that a machine without it says so.
+    // Started directly, a missing program fails to launch with nothing on stderr, which left the
+    // card and the notch waiting on builds that would never come, with no error anywhere
+    function gh(args: list<string>): list<string> {
+        return ["sh", "-c", 'command -v gh >/dev/null 2>&1 || { echo "caelestia: gh not installed" >&2; exit 127; }; exec gh "$@"', "gh", ...args];
+    }
+
+    // What went wrong, from what `gh` (or the wrapper above) said on stderr
+    function errorFor(err: string): string {
+        if (err.includes("caelestia: gh not installed"))
+            return "missing";
+        if (err.includes("auth login") || err.includes("authentication"))
+            return "auth";
+        if (err.includes("Could not resolve to a Repository") || err.includes("HTTP 404") || err.includes("NOT_FOUND"))
+            return "repo";
+        return "network";
+    }
 
     function refresh(): void {
         if (listProc.running || checksProc.running) {
@@ -97,7 +115,7 @@ Singleton {
             return;
         }
         listProc.forKey = `${root.repo} ${root.mode}`;
-        listProc.command = ["gh", "run", "list", "-R", root.repo, "-L", "8", "--json", "databaseId,number,status,conclusion,displayTitle,headBranch,event,workflowName,createdAt,startedAt,updatedAt,url"];
+        listProc.command = root.gh(["run", "list", "-R", root.repo, "-L", "8", "--json", "databaseId,number,status,conclusion,displayTitle,headBranch,event,workflowName,createdAt,startedAt,updatedAt,url"]);
         listProc.running = true;
     }
 
@@ -123,7 +141,7 @@ Singleton {
             return;
         checksProc.forKey = `${root.repo} ${root.mode}`;
         const [owner, name] = root.repo.split("/");
-        checksProc.command = ["gh", "api", "graphql", "-F", `owner=${owner}`, "-F", `name=${name}`, "-f", "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){defaultBranchRef{name target{... on Commit{history(first:8){nodes{oid messageHeadline committedDate checkSuites(first:5){nodes{app{slug} checkRuns(first:3){nodes{databaseId name status conclusion startedAt completedAt detailsUrl}}}}}}}}}}}"];
+        checksProc.command = root.gh(["api", "graphql", "-F", `owner=${owner}`, "-F", `name=${name}`, "-f", "query=query($owner:String!,$name:String!){repository(owner:$owner,name:$name){defaultBranchRef{name target{... on Commit{history(first:8){nodes{oid messageHeadline committedDate checkSuites(first:5){nodes{app{slug} checkRuns(first:3){nodes{databaseId name status conclusion startedAt completedAt detailsUrl}}}}}}}}}}}"]);
         checksProc.running = true;
     }
 
@@ -308,7 +326,7 @@ Singleton {
             }
             // A host's check has no jobs or steps to read
             if (root.source === "actions" && !jobsProc.running) {
-                jobsProc.command = ["gh", "run", "view", String(next.id), "-R", root.repo, "--json", "jobs"];
+                jobsProc.command = root.gh(["run", "view", String(next.id), "-R", root.repo, "--json", "jobs"]);
                 jobsProc.running = true;
             }
         } else if (root.seenRunningId === next.id) {
@@ -392,12 +410,7 @@ Singleton {
                 const err = text;
                 if (!err.trim() || !listProc.current)
                     return;
-                if (err.includes("auth login") || err.includes("authentication"))
-                    root.error = "auth";
-                else if (err.includes("Could not resolve to a Repository") || err.includes("HTTP 404"))
-                    root.error = "repo";
-                else
-                    root.error = "network";
+                root.error = root.errorFor(err);
             }
         }
     }
@@ -432,12 +445,7 @@ Singleton {
                 const err = text;
                 if (!err.trim() || !checksProc.current)
                     return;
-                if (err.includes("auth login") || err.includes("authentication"))
-                    root.error = "auth";
-                else if (err.includes("Could not resolve to a Repository") || err.includes("NOT_FOUND"))
-                    root.error = "repo";
-                else
-                    root.error = "network";
+                root.error = root.errorFor(err);
             }
         }
     }

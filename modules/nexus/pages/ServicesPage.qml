@@ -305,6 +305,8 @@ PageBase {
             label: Tr.tr("Repository")
             subtext: {
                 switch (Builds.error) {
+                case "missing":
+                    return Tr.tr("Install the GitHub CLI (`gh`) to follow builds");
                 case "repo":
                     return Tr.tr("Can't find %1, or your GitHub account can't see it").arg(Builds.repo);
                 case "auth":

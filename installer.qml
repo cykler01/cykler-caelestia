@@ -81,7 +81,8 @@ ShellRoot {
             "web": "cloud",
             "desktop": "open_in_new",
             "shells": "terminal",
-            "fonts": "font_download"
+            "fonts": "font_download",
+            "builds": "rocket_launch"
         })
 
     // what install.sh was given besides --gui
