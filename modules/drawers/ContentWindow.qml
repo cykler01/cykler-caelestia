@@ -30,7 +30,10 @@ StyledWindow {
 
     // On an empty workspace the bar's middle stretch can be dropped so the wallpaper shows through
     // (config bar.hideMiddleOnDesktop). Floating windows don't count as covering the desktop.
-    readonly property bool desktopEmpty: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating) ?? true
+    // NOTE(fork): a window only counts once Hyprland has said it is tiled. A new one has no details
+    // until the refresh that follows its opening comes back, and reading that as tiled filled the
+    // bar in for a moment under every floating window that opened on an empty desktop (Nexus, say)
+    readonly property bool desktopEmpty: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating !== false) ?? true
     readonly property bool middleHidden: contentItem.Config.bar.hideMiddleOnDesktop && desktopEmpty && bar.hasMiddle && !hasFullscreen
     property real middleProg: middleHidden ? 1 : 0
     // Vertical offset for a panel hanging from the top or bottom edge: while the bar's middle is cut away the
