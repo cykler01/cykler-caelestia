@@ -616,6 +616,12 @@ Item {
                 }
             }
             DelegateChoice {
+                roleValue: "christmas"
+                delegate: ChristmasCard {
+                    gridHost: root
+                }
+            }
+            DelegateChoice {
                 roleValue: "palette"
                 delegate: PaletteCard {
                     gridHost: root

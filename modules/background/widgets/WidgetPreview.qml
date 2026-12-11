@@ -118,6 +118,8 @@ Item {
                 return glanceCard;
             case "search":
                 return searchCard;
+            case "christmas":
+                return christmasCard;
             case "sun":
                 return sunCard;
             case "palette":
@@ -405,6 +407,16 @@ Item {
         id: searchCard
 
         SearchCard {
+            variant: root.variant
+            widgetId: root.kind
+            entryIndex: -1
+        }
+    }
+
+    Component {
+        id: christmasCard
+
+        ChristmasCard {
             variant: root.variant
             widgetId: root.kind
             entryIndex: -1
