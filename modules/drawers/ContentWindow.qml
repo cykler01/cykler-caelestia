@@ -36,20 +36,6 @@ StyledWindow {
     readonly property bool desktopEmpty: monitor?.activeWorkspace?.toplevels?.values.every(t => t.lastIpcObject?.floating !== false) ?? true
     readonly property bool middleHidden: contentItem.Config.bar.hideMiddleOnDesktop && desktopEmpty && bar.hasMiddle && !hasFullscreen
     property real middleProg: middleHidden ? 1 : 0
-    // Vertical offset for a panel hanging from the top or bottom edge: while the bar's middle is cut away the
-    // frame is thinner there, so a panel sitting in that stretch moves back towards the screen edge to stay
-    // attached to it. A panel over one of the bar's ends (or overlapping them) stays where it is.
-
-    function shiftFor(panel: Item, atTop: bool): real {
-        if (!(atTop ? bar.onTop : bar.onBottom))
-            return 0;
-
-        const left = panel.x + bar.insetLeft;
-        if (left < bar.middleStart || left + panel.width > bar.middleEnd)
-            return 0;
-
-        return (atTop ? -1 : 1) * bar.cutDepth * middleProg;
-    }
 
     readonly property real dashboardShift: shiftFor(panels.dashboard, panels.dashboard.atTop)
 
@@ -80,21 +66,6 @@ StyledWindow {
     readonly property real badgeCx: width - (bar.insetRight + borderRounding * (1 - Math.SQRT1_2)) / 2
     readonly property real badgeCy: (bar.insetTop + borderRounding * (1 - Math.SQRT1_2)) / 2
 
-    Behavior on badgeProg {
-        Anim {
-            type: Anim.FastSpatial
-        }
-    }
-
-    // Opening or closing the sidebar counts as having seen what's in it
-    Connections {
-        target: root.screenState
-
-        function onSidebarChanged(): void {
-            Notifs.markSeen();
-        }
-    }
-
     readonly property int dragMaskPadding: {
         if (focusGrab.active || panels.popouts.isDetached)
             return 0;
@@ -113,6 +84,25 @@ StyledWindow {
             if (contentItem.Config[panel].enabled)
                 thresholds.push(contentItem.Config[panel].dragThreshold);
         return Math.max(...thresholds);
+    }
+
+    // The same move for the notch going into / out of the bar. It uses the same animation as middleProg and starts
+    // in the same instant, so the frame, the notch and its content stay in step.
+    property real notchMorph: desktopEmpty ? 1 : 0
+
+    // Vertical offset for a panel hanging from the top or bottom edge: while the bar's middle is cut away the
+    // frame is thinner there, so a panel sitting in that stretch moves back towards the screen edge to stay
+    // attached to it. A panel over one of the bar's ends (or overlapping them) stays where it is.
+
+    function shiftFor(panel: Item, atTop: bool): real {
+        if (!(atTop ? bar.onTop : bar.onBottom))
+            return 0;
+
+        const left = panel.x + bar.insetLeft;
+        if (left < bar.middleStart || left + panel.width > bar.middleEnd)
+            return 0;
+
+        return (atTop ? -1 : 1) * bar.cutDepth * middleProg;
     }
 
     onHasFullscreenChanged: {
@@ -139,6 +129,21 @@ StyledWindow {
     anchors.left: true
     anchors.right: true
 
+    Behavior on badgeProg {
+        Anim {
+            type: Anim.FastSpatial
+        }
+    }
+
+    // Opening or closing the sidebar counts as having seen what's in it
+    Connections {
+        function onSidebarChanged(): void {
+            Notifs.markSeen();
+        }
+
+        target: root.screenState
+    }
+
     Behavior on fsTransitionProg {
         Anim {}
     }
@@ -150,10 +155,6 @@ StyledWindow {
             type: Anim.DefaultEffects
         }
     }
-
-    // The same move for the notch going into / out of the bar. It uses the same animation as middleProg and starts
-    // in the same instant, so the frame, the notch and its content stay in step.
-    property real notchMorph: desktopEmpty ? 1 : 0
 
     Behavior on notchMorph {
         Anim {
@@ -336,8 +337,6 @@ StyledWindow {
         PanelBg {
             id: notchBg
 
-            panel: panels.notch
-            deformAmount: 0.1
             // NOTE(fork): stretched sideways over the side bubbles (a countdown, a stopwatch, a download,
             // a recording) rather than each bubble having a shape of its own. Separate shapes blended
             // together bulge wherever they meet or overlap, which ran a ripple along the bottom of the
@@ -351,6 +350,9 @@ StyledWindow {
                 const n = panels.notch;
                 return Math.max(0, ...[n.timerBubble, n.stopwatchBubble, n.buildBubble].map(b => b.visible ? (b.x + b.width - n.width) * b.prog : 0));
             }
+
+            panel: panels.notch
+            deformAmount: 0.1
 
             x: panels.notch.x + bar.insetLeft - leftExt
             y: panels.notch.bgY + bar.insetTop + root.notchShift
@@ -484,7 +486,6 @@ StyledWindow {
             ]
             notch.morph: root.notchMorph
             notch.transform: Translate {
-
                 y: root.notchShift
             }
             session.transform: Matrix4x4 {
@@ -596,14 +597,14 @@ StyledWindow {
     component PanelBg: BlobRect {
         required property Item panel
         property real deformAmount: 0.15
-
-        group: blobGroup
-        x: panel.x + bar.insetLeft
-        y: panel.y + bar.insetTop
         // A closed panel has no shape at all: it is parked just past the screen edge, which with a thin frame is
         // invisible but with a tall bar puts it inside the bar, where it shows up as a faint box the size of the panel
 
         readonly property bool closed: (panel.offsetScale ?? 0) >= 0.999
+
+        group: blobGroup
+        x: panel.x + bar.insetLeft
+        y: panel.y + bar.insetTop
         implicitWidth: closed ? 0 : panel.width
         implicitHeight: closed ? 0 : panel.height
         radius: Tokens.rounding.extraLarge

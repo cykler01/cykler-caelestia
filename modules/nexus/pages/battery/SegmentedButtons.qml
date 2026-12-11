@@ -23,8 +23,6 @@ Item {
     property string value
     property bool fillWidth
 
-    signal picked(value: string)
-
     readonly property int selectedIndex: {
         for (let i = 0; i < root.options.length; i++)
             if (root.options[i].value === root.value)
@@ -35,6 +33,8 @@ Item {
     readonly property Item selectedItem: repeater.count > 0 && root.selectedIndex >= 0 ? repeater.itemAt(root.selectedIndex) : null
 
     readonly property real inset: Tokens.padding.extraSmall / 2
+
+    signal picked(value: string)
 
     implicitWidth: row.implicitWidth + root.inset * 2
     implicitHeight: row.implicitHeight + root.inset * 2

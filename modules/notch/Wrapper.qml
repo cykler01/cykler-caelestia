@@ -86,29 +86,6 @@ Item {
     property real coverL
     property real coverR
     property real coverShift
-    // Only taken while it is fully out at its resting size: mid-animation, grown into a
-    // notification, or opened out under the pointer to show the track, the size is not the spot
-    // it hangs in. Hovered, the wider pill overlapped a window beside it and hid from under the
-    // pointer; it settles back to its resting width (and is measured again) once the pointer leaves
-    function captureCover(): void {
-        if (width <= 0 || height <= 0 || inBarProg >= 0.001 || offsetScale > 0.001 || activityShown || pillHovered)
-            return;
-        // A bubble opened out under the pointer is no more its resting size than the pill is
-        if (downloadBubble.expanded || recordingBubble.expanded || shelfBubble.expanded || timerBubble.expanded || stopwatchBubble.expanded || buildBubble.expanded)
-            return;
-        coverW = width;
-        coverH = height;
-        coverL = leftExtTarget;
-        coverR = rightExtTarget;
-        coverShift = Config.notch.align === PanelAlign.Start || Config.notch.align === PanelAlign.End ? 0 : (leftExtTarget - rightExtTarget) / 2;
-    }
-
-    onLeftExtTargetChanged: captureCover()
-    onRightExtTargetChanged: captureCover()
-
-    onWidthChanged: captureCover()
-    onHeightChanged: captureCover()
-    onOffsetScaleChanged: captureCover()
 
     // Where the notch hangs when it is out, from the size it was last shown at (the same rule as
     // hangX, which follows the live size and so moves while it is hidden)
@@ -156,108 +133,12 @@ Item {
     property string clientsSig
     property string clientsBuf
 
-    onPollClientsChanged: if (!pollClients) {
-        clients = [];
-        clientsKnown = false;
-        hyprMon = null;
-    }
-
-    Socket {
-        id: hyprSock
-
-        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
-        parser: SplitParser {
-            splitMarker: ""
-            onRead: data => {
-                root.clientsBuf += data;
-                let list;
-                // The answer can come in more than one piece; it is whole once it parses
-                try {
-                    list = JSON.parse(root.clientsBuf);
-                } catch (e) {
-                    return;
-                }
-                // Closed from this end once the answer is in, before Hyprland closes it, which
-                // would otherwise log a warning on every poll
-                hyprSock.connected = false;
-                root.clientsBuf = "";
-                if (!Array.isArray(list))
-                    return;
-                // One request per connection: the monitors first, then straight on to the windows
-                if (root.fetchingMonitors) {
-                    root.hyprMon = list.find(m => m.name === root.screen?.name) ?? null;
-                    root.fetchingMonitors = false;
-                    Qt.callLater(() => hyprSock.connected = true);
-                    return;
-                }
-                root.fetchingMonitors = true;
-                const sig = list.map(c => `${c.address}${c.at}${c.size}${c.workspace?.id}${c.hidden}${c.floating}${c.mapped}`).join();
-                const moved = sig !== root.clientsSig;
-                if (moved) {
-                    root.clientsSig = sig;
-                    root.clients = list;
-                }
-                root.clientsKnown = true;
-                const wsId = root.hyprMon?.activeWorkspace?.id;
-                const busy = list.some(c => c.workspace?.id === wsId && c.mapped && !c.hidden);
-                clientPoll.interval = moved ? 40 : busy && root.emptyWorkspace ? 250 : 1000;
-                if (root.refreshPending) {
-                    root.refreshPending = false;
-                    Qt.callLater(() => root.refreshNow());
-                }
-            }
-        }
-        onConnectedChanged: {
-            if (!connected)
-                return;
-            root.clientsBuf = "";
-            write(root.fetchingMonitors ? "j/monitors" : "j/clients");
-            flush();
-        }
-    }
-
     // NOTE(fork): checked again the moment anything that changes the answer happens, rather than
     // waiting for the next poll: switching workspace, a window opening, closing, moving to another
     // workspace or floating. The poll is slow (a second) while there is nothing on the desk to cover
     // the notch, which left it that long to come out on an empty workspace or to get out of the
     // way on a busy one. Only the event's name is used, which Hyprland still sends right on 0.57
     property bool refreshPending
-
-    function refreshNow(): void {
-        if (!root.pollClients)
-            return;
-        if (hyprSock.connected) {
-            // Mid-request: go again as soon as this one is in, so it reads the new state
-            root.refreshPending = true;
-            return;
-        }
-        root.fetchingMonitors = true;
-        hyprSock.connected = true;
-        clientPoll.restart();
-    }
-
-    Connections {
-        function onRawEvent(event: HyprlandEvent): void {
-            const n = event.name;
-            if (["workspace", "workspacev2", "focusedmon", "focusedmonv2", "openwindow", "closewindow", "movewindow", "movewindowv2", "changefloatingmode", "activespecial", "activespecialv2", "fullscreen"].includes(n))
-                root.refreshNow();
-        }
-
-        target: Hyprland
-    }
-
-    Timer {
-        id: clientPoll
-
-        running: root.pollClients
-        interval: 250
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!hyprSock.connected)
-                hyprSock.connected = true;
-        }
-    }
 
     // The bar's own active-window title sits in the same top-centre spot the notch does, so
     // having both up at once on a workspace with windows would just overlap - this only ever
@@ -384,14 +265,6 @@ Item {
     // in its place rather than sliding sideways as it lands
     property real groupShift: Config.notch.align === PanelAlign.Start || Config.notch.align === PanelAlign.End ? 0 : (leftExtTarget - rightExtTarget) / 2
 
-    Behavior on groupShift {
-        enabled: root.offsetScale < 0.001
-
-        Anim {
-            type: Anim.DefaultSpatial
-        }
-    }
-
     readonly property real hangY: (-height - 5) * offsetScale
     // Centre of the bar band on a vertical bar: across its thickness, and halfway along the screen
 
@@ -402,6 +275,49 @@ Item {
     // The background blob's own y: on a vertical bar it retreats up out of sight instead of following the (rotated)
     // content into the band
     readonly property real bgY: onVerticalBar ? (-height - 5) * (1 - (1 - offsetScale) * (1 - inBarProg)) : y
+
+    // Only taken while it is fully out at its resting size: mid-animation, grown into a
+    // notification, or opened out under the pointer to show the track, the size is not the spot
+    // it hangs in. Hovered, the wider pill overlapped a window beside it and hid from under the
+    // pointer; it settles back to its resting width (and is measured again) once the pointer leaves
+    function captureCover(): void {
+        if (width <= 0 || height <= 0 || inBarProg >= 0.001 || offsetScale > 0.001 || activityShown || pillHovered)
+            return;
+        // A bubble opened out under the pointer is no more its resting size than the pill is
+        if (downloadBubble.expanded || recordingBubble.expanded || shelfBubble.expanded || timerBubble.expanded || stopwatchBubble.expanded || buildBubble.expanded)
+            return;
+        coverW = width;
+        coverH = height;
+        coverL = leftExtTarget;
+        coverR = rightExtTarget;
+        coverShift = Config.notch.align === PanelAlign.Start || Config.notch.align === PanelAlign.End ? 0 : (leftExtTarget - rightExtTarget) / 2;
+    }
+
+    function refreshNow(): void {
+        if (!root.pollClients)
+            return;
+        if (hyprSock.connected) {
+            // Mid-request: go again as soon as this one is in, so it reads the new state
+            root.refreshPending = true;
+            return;
+        }
+        root.fetchingMonitors = true;
+        hyprSock.connected = true;
+        clientPoll.restart();
+    }
+
+    onLeftExtTargetChanged: captureCover()
+    onRightExtTargetChanged: captureCover()
+
+    onWidthChanged: captureCover()
+    onHeightChanged: captureCover()
+    onOffsetScaleChanged: captureCover()
+
+    onPollClientsChanged: if (!pollClients) {
+        clients = [];
+        clientsKnown = false;
+        hyprMon = null;
+    }
 
     visible: offsetScale < 1
     // Plain bindings rather than anchors, so the position can change live
@@ -420,6 +336,91 @@ Item {
     implicitHeight: content.implicitHeight
 
     opacity: 1 - offsetScale
+
+    Socket {
+        id: hyprSock
+
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/.socket.sock`
+        parser: SplitParser {
+            splitMarker: ""
+            onRead: data => {
+                root.clientsBuf += data;
+                let list;
+                // The answer can come in more than one piece; it is whole once it parses
+                try {
+                    list = JSON.parse(root.clientsBuf);
+                } catch (e) {
+                    return;
+                }
+                // Closed from this end once the answer is in, before Hyprland closes it, which
+                // would otherwise log a warning on every poll
+                hyprSock.connected = false;
+                root.clientsBuf = "";
+                if (!Array.isArray(list))
+                    return;
+                // One request per connection: the monitors first, then straight on to the windows
+                if (root.fetchingMonitors) {
+                    root.hyprMon = list.find(m => m.name === root.screen?.name) ?? null;
+                    root.fetchingMonitors = false;
+                    Qt.callLater(() => hyprSock.connected = true);
+                    return;
+                }
+                root.fetchingMonitors = true;
+                const sig = list.map(c => `${c.address}${c.at}${c.size}${c.workspace?.id}${c.hidden}${c.floating}${c.mapped}`).join();
+                const moved = sig !== root.clientsSig;
+                if (moved) {
+                    root.clientsSig = sig;
+                    root.clients = list;
+                }
+                root.clientsKnown = true;
+                const wsId = root.hyprMon?.activeWorkspace?.id;
+                const busy = list.some(c => c.workspace?.id === wsId && c.mapped && !c.hidden);
+                clientPoll.interval = moved ? 40 : busy && root.emptyWorkspace ? 250 : 1000;
+                if (root.refreshPending) {
+                    root.refreshPending = false;
+                    Qt.callLater(() => root.refreshNow());
+                }
+            }
+        }
+        onConnectedChanged: {
+            if (!connected)
+                return;
+            root.clientsBuf = "";
+            write(root.fetchingMonitors ? "j/monitors" : "j/clients");
+            flush();
+        }
+    }
+
+    Connections {
+        function onRawEvent(event: HyprlandEvent): void {
+            const n = event.name;
+            if (["workspace", "workspacev2", "focusedmon", "focusedmonv2", "openwindow", "closewindow", "movewindow", "movewindowv2", "changefloatingmode", "activespecial", "activespecialv2", "fullscreen"].includes(n))
+                root.refreshNow();
+        }
+
+        target: Hyprland
+    }
+
+    Timer {
+        id: clientPoll
+
+        running: root.pollClients
+        interval: 250
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!hyprSock.connected)
+                hyprSock.connected = true;
+        }
+    }
+
+    Behavior on groupShift {
+        enabled: root.offsetScale < 0.001
+
+        Anim {
+            type: Anim.DefaultSpatial
+        }
+    }
 
     // Hyprland sends nothing while a floating window is dragged or resized, so its position is
     // only known again on the next window event - polled lightly while it could matter

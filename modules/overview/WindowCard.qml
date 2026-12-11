@@ -44,9 +44,6 @@ ClippingRectangle {
     // those happen to be evaluated in
     property bool settled
 
-    // Pressed, so the overview can start dragging this window if the pointer then moves
-    signal grabbed(real grabX, real grabY)
-
     readonly property var ipc: root.client?.lastIpcObject
 
     readonly property bool hovered: stateLayer.containsMouse
@@ -77,6 +74,9 @@ ClippingRectangle {
 
     readonly property string appIcon: root.appIconName !== "" && Quickshell.hasThemeIcon(root.appIconName) ? Quickshell.iconPath(root.appIconName) : ""
 
+    // Pressed, so the overview can start dragging this window if the pointer then moves
+    signal grabbed(real grabX, real grabY)
+
     x: root.edgeLeft
     y: root.edgeTop
     width: Math.max(2, root.edgeRight - root.edgeLeft)
@@ -95,6 +95,21 @@ ClippingRectangle {
     opacity: root.ghosted ? 0.35 : 1
     scale: root.dropHighlight ? 1.06 : root.hovered && !root.ghosted ? 1.02 : 1
     visible: root.placed
+
+    // Pops in where it belongs, on the same curve the drag ghost uses
+    onPlacedChanged: {
+        if (!root.placed)
+            return;
+        popIn.start();
+        Qt.callLater(() => root.settled = true);
+    }
+
+    Component.onCompleted: recapture.restart()
+
+    onWidthChanged: if (root.settled)
+        recapture.restart()
+    onHeightChanged: if (root.settled)
+        recapture.restart()
 
     // Windows glide to their new places when the layout changes, after a swap say. Not when the
     // card is first put in place, which is an arrival rather than a move.
@@ -136,14 +151,6 @@ ClippingRectangle {
         }
     }
 
-    // Pops in where it belongs, on the same curve the drag ghost uses
-    onPlacedChanged: {
-        if (!root.placed)
-            return;
-        popIn.start();
-        Qt.callLater(() => root.settled = true);
-    }
-
     Anim {
         id: popIn
 
@@ -173,20 +180,6 @@ ClippingRectangle {
     ScreencopyView {
         id: view
 
-        onHasContentChanged: if (hasContent)
-            snapshot.restart()
-
-        captureSource: root.captureSource
-        // constraintSize is a bounding box for a letterboxed fit, not a stretch target -
-        // confirmed live by logging view.width/height, they come out equal to
-        // min(constraintSize.width, constraintSize.height), preserving the capture's own
-        // aspect ratio rather than independently matching each axis. A window's real aspect
-        // ratio generally doesn't match the (possibly differently-shaped) half, third etc. of
-        // a split workspace it needs to fill here, so that letterboxing is exactly the padding
-        // that kept showing up. The transform below stretches the result to fill the tile.
-        constraintSize.width: root.width
-        constraintSize.height: root.height
-
         // Before a capture has actually loaded, width/height pass through wild transient
         // values while bindings settle (observed live: negative, near-zero fractions, zero) -
         // scaling against those produced an absurd, tiled-looking stretch. Only stretching
@@ -207,18 +200,6 @@ ClippingRectangle {
             return [0, (h - w / aspect) / 2, w, w / aspect];
         }
 
-        x: view.ready ? view.rect[0] : 0
-        y: view.ready ? view.rect[1] : 0
-
-        transform: Scale {
-            xScale: view.ready ? view.rect[2] / view.width : 1
-            yScale: view.ready ? view.rect[3] / view.height : 1
-        }
-
-        // A still frame per window: a live stream of every window on screen would
-        // capture at full resolution on every frame
-        live: false
-
         // NOTE(fork): a still frame is of the window as it was. After the window changes size (a
         // drop, a swap, a window joining or leaving its workspace) the old picture was stretched
         // to the new shape, and a window on a workspace out of sight may not have drawn its new
@@ -227,10 +208,6 @@ ClippingRectangle {
         // has settled
         readonly property real sourceAspect: aspectOf(view.sourceSize)
         readonly property bool fits: !view.ready || root.height <= 0 || Math.abs(view.sourceAspect / (root.width / root.height) - 1) < 0.1
-
-        function aspectOf(size: size): real {
-            return size.height > 0 ? size.width / size.height : 0;
-        }
 
         // Resized since it was last on screen, so what it has to show is its old frame squashed
         // into the new size (see Hypr.drawnSizes). Drawn back at the old frame's proportions,
@@ -244,6 +221,36 @@ ClippingRectangle {
             const parts = view.drawn.split(",").map(Number);
             return parts.length === 2 && parts[1] > 0 ? parts[0] / parts[1] : 0;
         }
+
+        function aspectOf(size: size): real {
+            return size.height > 0 ? size.width / size.height : 0;
+        }
+
+        onHasContentChanged: if (hasContent)
+            snapshot.restart()
+
+        captureSource: root.captureSource
+        // constraintSize is a bounding box for a letterboxed fit, not a stretch target -
+        // confirmed live by logging view.width/height, they come out equal to
+        // min(constraintSize.width, constraintSize.height), preserving the capture's own
+        // aspect ratio rather than independently matching each axis. A window's real aspect
+        // ratio generally doesn't match the (possibly differently-shaped) half, third etc. of
+        // a split workspace it needs to fill here, so that letterboxing is exactly the padding
+        // that kept showing up. The transform below stretches the result to fill the tile.
+        constraintSize.width: root.width
+        constraintSize.height: root.height
+
+        x: view.ready ? view.rect[0] : 0
+        y: view.ready ? view.rect[1] : 0
+
+        transform: Scale {
+            xScale: view.ready ? view.rect[2] / view.width : 1
+            yScale: view.ready ? view.rect[3] / view.height : 1
+        }
+
+        // A still frame per window: a live stream of every window on screen would
+        // capture at full resolution on every frame
+        live: false
         onFitsChanged: if (!fits)
             recapture.restart()
         // Back in view at its new size: a fresh frame of it as it now is
@@ -300,13 +307,6 @@ ClippingRectangle {
                 view.grabToImage(result => Hypr.storeSnapshot(address, result));
         }
     }
-
-    Component.onCompleted: recapture.restart()
-
-    onWidthChanged: if (root.settled)
-        recapture.restart()
-    onHeightChanged: if (root.settled)
-        recapture.restart()
 
     // The app's own icon over the middle of its window, so a glance at a tile says which
     // app is where. It also stands in for a window whose capture is not available.

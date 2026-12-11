@@ -72,27 +72,10 @@ Singleton {
         }
     ]
 
-    function metricInfo(id: string): var {
-        return root.systemMetrics.find(m => m.id === id) ?? root.systemMetrics[0];
-    }
-
-    // Whether a reading is in degrees rather than a percentage, so it is written out with the sensor unit
-    function isTemperature(id: string): bool {
-        return id === "temp" || id === "gputemp";
-    }
-
     // The readings each card style is set to show, falling back to the old fixed sets for an empty list
     readonly property var ringMetrics: root.metricList(root.widgetConfig.systemRingMetrics, ["cpu", "ram", "temp"])
     readonly property var barMetrics: root.metricList(root.widgetConfig.systemBarMetrics, ["cpu", "ram", "disk"])
     readonly property var lineMetrics: root.metricList(root.widgetConfig.systemLineMetrics, ["cpu", "ram", "disk"])
-
-    function metricList(list: var, fallback: var): var {
-        const known = root.systemMetrics.map(m => m.id);
-        const out = (list ?? []).filter(id => known.includes(id)).slice(0, 3);
-        for (let i = out.length; i < 3; i++)
-            out.push(fallback[i]);
-        return out;
-    }
 
     // The GPU is polled only when a card is actually set to show it, since on NVIDIA that means running
     // nvidia-smi every tick
@@ -105,6 +88,56 @@ Singleton {
     // Raw temperatures in Celsius, so the card can format them with the configured unit
     property real temperature
     property real gpuTemperature
+
+    // --- Network speeds ---
+    readonly property bool wantsNetwork: root.widgetConfig.enabled && root.entries.some(e => e.enabled && e.id === "network")
+
+    property real down
+    property real up
+    property var downHistory: []
+    property var upHistory: []
+
+    // --- GitHub contributions ---
+    // How long a fetched calendar is good for. A card that comes back after this re-asks while still showing
+    // the days it has, rather than blanking first and filling in when the reply lands
+    readonly property int githubTtl: 900000
+
+    // user -> { days, fetched }, and the last failure per user, so an empty card can say why
+    property var github: ({})
+    property var githubErrors: ({})
+
+    // The variants that show stars and followers ask for the profile as well as the calendar
+    readonly property bool wantsGithubStats: root.widgetConfig.enabled && root.entries.some(e => e.enabled && e.id === "github" && (e.type ?? "").endsWith("-stats"))
+
+    // --- GitHub profile ---
+    // Stars earned and followers, for the variants that show them. Both come back from one run, so they are
+    // stored together and a card never shows one name's stars beside another's followers
+    property var githubStats: ({})
+    property var githubStatsErrors: ({})
+
+    // --- Package count ---
+    // -1 until counted. The count only changes when something is installed, so one answer per session is
+    // enough and the fetch card doesn't pay for the package manager again every time it is rebuilt
+    property int packageCount: -1
+    // whose count it is, for the label: pacman on Arch, rpm on Fedora
+    property string packageManager: ""
+
+    function metricInfo(id: string): var {
+        return root.systemMetrics.find(m => m.id === id) ?? root.systemMetrics[0];
+    }
+
+    // Whether a reading is in degrees rather than a percentage, so it is written out with the sensor unit
+    function isTemperature(id: string): bool {
+        return id === "temp" || id === "gputemp";
+    }
+
+    function metricList(list: var, fallback: var): var {
+        const known = root.systemMetrics.map(m => m.id);
+        const out = (list ?? []).filter(id => known.includes(id)).slice(0, 3);
+        for (let i = out.length; i < 3; i++)
+            out.push(fallback[i]);
+        return out;
+    }
 
     function valueFor(id: string): real {
         return root.readings[id] ?? 0;
@@ -157,48 +190,6 @@ Singleton {
         root.histories = {};
     }
 
-    // The readings live in the services, which stop polling as soon as nothing references them. Holding a
-    // reference here keeps them live while the desktop is hidden, so a card that comes back shows the current
-    // value rather than waiting for its first tick
-    ServiceRef {
-        service: root.wantsSystem ? Cpu : null
-    }
-
-    ServiceRef {
-        service: root.wantsSystem ? Memory : null
-    }
-
-    ServiceRef {
-        service: root.wantsSystem ? Storage : null
-    }
-
-    ServiceRef {
-        service: root.wantsGpu ? Gpu : null
-    }
-
-    Timer {
-        interval: root.sampleInterval
-        running: root.wantsSystem
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.sample()
-    }
-
-    // Nothing reads the histories while no system widget is placed, and keeping a month of old samples for
-    // the next card to inherit would draw a graph of a time nobody was looking
-    onWantsSystemChanged: {
-        if (!root.wantsSystem)
-            root.clearSystem();
-    }
-
-    // --- Network speeds ---
-    readonly property bool wantsNetwork: root.widgetConfig.enabled && root.entries.some(e => e.enabled && e.id === "network")
-
-    property real down
-    property real up
-    property var downHistory: []
-    property var upHistory: []
-
     // Speeds are not percentages, so these histories keep the raw bytes a second and the card scales them
     // against its own busiest reading
     function pushSpeed(history: var, value: real): var {
@@ -213,34 +204,6 @@ Singleton {
         root.upHistory = root.pushSpeed(root.upHistory, root.up);
     }
 
-    ServiceRef {
-        service: root.wantsNetwork ? NetworkUsage : null
-    }
-
-    Timer {
-        interval: root.sampleInterval
-        running: root.wantsNetwork
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.sampleNetwork()
-    }
-
-    onWantsNetworkChanged: {
-        if (!root.wantsNetwork) {
-            root.downHistory = [];
-            root.upHistory = [];
-        }
-    }
-
-    // --- GitHub contributions ---
-    // How long a fetched calendar is good for. A card that comes back after this re-asks while still showing
-    // the days it has, rather than blanking first and filling in when the reply lands
-    readonly property int githubTtl: 900000
-
-    // user -> { days, fetched }, and the last failure per user, so an empty card can say why
-    property var github: ({})
-    property var githubErrors: ({})
-
     function validGithubUser(name: string): bool {
         // Letters, digits and hyphens only: the name is part of a URL, so nothing else gets through
         return /^[A-Za-z0-9-]+$/.test(name);
@@ -254,9 +217,6 @@ Singleton {
         return root.githubErrors[name] ?? "";
     }
 
-    // The variants that show stars and followers ask for the profile as well as the calendar
-    readonly property bool wantsGithubStats: root.widgetConfig.enabled && root.entries.some(e => e.enabled && e.id === "github" && (e.type ?? "").endsWith("-stats"))
-
     // Called by the background as the shell starts, which is what brings this cache into existence: the
     // readings then tick and the calendar is fetched while the desktop is still under windows, so the first
     // bare workspace shows filled-in cards instead of waiting for them to load
@@ -268,11 +228,6 @@ Singleton {
         if (root.wantsGithubStats)
             root.requestGithubStats(user, false);
     }
-
-    // A card added to the layout fetches on its own, but the layout can reach the cache before the config has
-    // been read, so the first moment there is something to fetch for is taken here as well
-    onWantsGithubChanged: root.prime()
-    onWantsGithubStatsChanged: root.prime()
 
     // Asks for a name's calendar unless a recent one is already here. `force` re-asks regardless, for the
     // day turning over or a name being retyped
@@ -361,36 +316,6 @@ Singleton {
                 })));
     }
 
-    Process {
-        id: ghFetch
-
-        // The name this run is for, so a reply is filed under the right user even if the name changed while
-        // the request was out
-        property string user
-
-        running: false
-        command: []
-
-        stdout: StdioCollector {
-            onStreamFinished: root.parseGithub(ghFetch.user, text)
-        }
-
-        // curl's own complaint, so a failed fetch says why on the card instead of going quiet
-        stderr: StdioCollector {
-            onStreamFinished: {
-                const complaint = text.trim();
-                if (complaint !== "")
-                    root.failGithub(ghFetch.user, complaint);
-            }
-        }
-    }
-
-    // --- GitHub profile ---
-    // Stars earned and followers, for the variants that show them. Both come back from one run, so they are
-    // stored together and a card never shows one name's stars beside another's followers
-    property var githubStats: ({})
-    property var githubStatsErrors: ({})
-
     function statsFor(name: string): var {
         return root.githubStats[name] ?? null;
     }
@@ -465,6 +390,95 @@ Singleton {
         root.githubStatsErrors = errors;
     }
 
+    function ensurePackages(): void {
+        if (root.packageCount >= 0 || packages.running)
+            return;
+
+        packages.running = true;
+    }
+
+    // Nothing reads the histories while no system widget is placed, and keeping a month of old samples for
+    // the next card to inherit would draw a graph of a time nobody was looking
+    onWantsSystemChanged: {
+        if (!root.wantsSystem)
+            root.clearSystem();
+    }
+
+    onWantsNetworkChanged: {
+        if (!root.wantsNetwork) {
+            root.downHistory = [];
+            root.upHistory = [];
+        }
+    }
+
+    // A card added to the layout fetches on its own, but the layout can reach the cache before the config has
+    // been read, so the first moment there is something to fetch for is taken here as well
+    onWantsGithubChanged: root.prime()
+    onWantsGithubStatsChanged: root.prime()
+
+    // The readings live in the services, which stop polling as soon as nothing references them. Holding a
+    // reference here keeps them live while the desktop is hidden, so a card that comes back shows the current
+    // value rather than waiting for its first tick
+    ServiceRef {
+        service: root.wantsSystem ? Cpu : null
+    }
+
+    ServiceRef {
+        service: root.wantsSystem ? Memory : null
+    }
+
+    ServiceRef {
+        service: root.wantsSystem ? Storage : null
+    }
+
+    ServiceRef {
+        service: root.wantsGpu ? Gpu : null
+    }
+
+    Timer {
+        interval: root.sampleInterval
+        running: root.wantsSystem
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.sample()
+    }
+
+    ServiceRef {
+        service: root.wantsNetwork ? NetworkUsage : null
+    }
+
+    Timer {
+        interval: root.sampleInterval
+        running: root.wantsNetwork
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.sampleNetwork()
+    }
+
+    Process {
+        id: ghFetch
+
+        // The name this run is for, so a reply is filed under the right user even if the name changed while
+        // the request was out
+        property string user
+
+        running: false
+        command: []
+
+        stdout: StdioCollector {
+            onStreamFinished: root.parseGithub(ghFetch.user, text)
+        }
+
+        // curl's own complaint, so a failed fetch says why on the card instead of going quiet
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const complaint = text.trim();
+                if (complaint !== "")
+                    root.failGithub(ghFetch.user, complaint);
+            }
+        }
+    }
+
     Process {
         id: ghStats
 
@@ -484,20 +498,6 @@ Singleton {
                     root.failGithubStats(ghStats.user, complaint);
             }
         }
-    }
-
-    // --- Package count ---
-    // -1 until counted. The count only changes when something is installed, so one answer per session is
-    // enough and the fetch card doesn't pay for the package manager again every time it is rebuilt
-    property int packageCount: -1
-    // whose count it is, for the label: pacman on Arch, rpm on Fedora
-    property string packageManager: ""
-
-    function ensurePackages(): void {
-        if (root.packageCount >= 0 || packages.running)
-            return;
-
-        packages.running = true;
     }
 
     Process {

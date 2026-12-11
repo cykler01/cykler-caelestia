@@ -31,6 +31,9 @@ Item {
     // Extra lines for a bar's hover tip, by index (the apps used in a minute, say); "" for none
     property var detailFor: null
 
+    property int shapeLength: -1
+    property bool ready
+
     signal barClicked(index: int)
     signal barDoubleClicked(index: int)
     // NOTE(fork): the chart has changed what it shows (hours to days or back): every bar grows up
@@ -39,8 +42,11 @@ Item {
     // of the chart and came back down to where they belonged
     signal regrow
 
-    property int shapeLength: -1
-    property bool ready
+    function labelFor(i: int): string {
+        if (root.byMinute)
+            return Qt.formatTime(new Date(2000, 0, 1, root.hour, i), "hh:mm");
+        return Qt.formatTime(new Date(2000, 0, 1, i), "hh:00");
+    }
 
     onBarsChanged: {
         if (root.ready && root.bars.length !== root.shapeLength)
@@ -50,12 +56,6 @@ Item {
     Component.onCompleted: {
         root.shapeLength = root.bars.length;
         root.ready = true;
-    }
-
-    function labelFor(i: int): string {
-        if (root.byMinute)
-            return Qt.formatTime(new Date(2000, 0, 1, root.hour, i), "hh:mm");
-        return Qt.formatTime(new Date(2000, 0, 1, i), "hh:00");
     }
 
     implicitHeight: root.chartHeight + 24
@@ -98,6 +98,9 @@ Item {
                         bar.startGrow();
                 }
 
+                width: (barRow.width - barRow.gap * (root.bars.length - 1)) / root.bars.length
+                height: barRow.height
+
                 Connections {
                     function onRegrow(): void {
                         bar.startGrow();
@@ -116,9 +119,6 @@ Item {
                     type: Anim.DefaultSpatial
                     onFinished: bar.regrowing = false
                 }
-
-                width: (barRow.width - barRow.gap * (root.bars.length - 1)) / root.bars.length
-                height: barRow.height
 
                 Behavior on shown {
                     Anim {}

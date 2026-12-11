@@ -21,11 +21,6 @@ StyledRect {
     property string view: "apps"
     property bool showAll
 
-    // Opens an app's or site's page
-    signal opened(id: string)
-    // Opens an hour of today's page
-    signal hourOpened(hour: int)
-
     readonly property var apps: Usage.totals(root.range, "screen")
     readonly property var sites: Usage.totals(root.range, "sites")
     readonly property var categories: Usage.categoryTotals(root.range)
@@ -65,6 +60,11 @@ StyledRect {
         return n;
     }
     readonly property real totalSecs: root.apps.reduce((a, e) => a + e.value, 0)
+
+    // Opens an app's or site's page
+    signal opened(id: string)
+    // Opens an hour of today's page
+    signal hourOpened(hour: int)
 
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2

@@ -113,6 +113,12 @@ Item {
 
     readonly property real floorY: height - floorInset
 
+    readonly property bool simulating: root.running && !windowSource.fullscreen && root.visible && root.width > 0
+    // On battery or in power saver the fall steps 30 times a second, and 60 otherwise
+    readonly property bool throttled: PowerSaving.onBattery || PowerSaving.powerSaver
+    // NOTE(fork): the Smooth setting, for recording: a step every frame, battery or not
+    readonly property bool smooth: GlobalConfig.plugins.snow.smooth
+
     // ---------- Piles ----------
 
     function makeMap(x: real, y: real, w: real, maxH: real, inset: real, taper: real): var {
@@ -898,12 +904,6 @@ Item {
         onSampled: root.updateWindows()
     }
 
-    readonly property bool simulating: root.running && !windowSource.fullscreen && root.visible && root.width > 0
-    // On battery or in power saver the fall steps 30 times a second, and 60 otherwise
-    readonly property bool throttled: PowerSaving.onBattery || PowerSaving.powerSaver
-    // NOTE(fork): the Smooth setting, for recording: a step every frame, battery or not
-    readonly property bool smooth: GlobalConfig.plugins.snow.smooth
-
     FrameAnimation {
         running: root.simulating && root.smooth
         onTriggered: root.step(Math.min(0.05, frameTime))
@@ -978,33 +978,6 @@ Item {
         }
     }
 
-    component Pile: Canvas {
-        id: pile
-
-        required property string modelData
-        property var map: null
-
-        height: root.capMax + 4 + root.lip + 2
-
-        Component.onCompleted: {
-            map = root.caps[modelData] ?? null;
-            if (map) {
-                map.canvas = pile;
-                root.syncCanvas(map);
-                requestPaint();
-            }
-        }
-        Component.onDestruction: {
-            if (map?.canvas === pile)
-                map.canvas = null;
-        }
-
-        onPaint: {
-            if (map)
-                root.paintPile(getContext("2d"), map, root.capMax + 4, map.lx, root.lip, height);
-        }
-    }
-
     // The snow resting on the cards, drawn over them
     Item {
         property real shown: root.ledgesHidden || !root.settle ? 0 : 1
@@ -1055,6 +1028,33 @@ Item {
                 border.width: 0.5
                 border.color: "#d7e1ee"
             }
+        }
+    }
+
+    component Pile: Canvas {
+        id: pile
+
+        required property string modelData
+        property var map: null
+
+        height: root.capMax + 4 + root.lip + 2
+
+        Component.onCompleted: {
+            map = root.caps[modelData] ?? null;
+            if (map) {
+                map.canvas = pile;
+                root.syncCanvas(map);
+                requestPaint();
+            }
+        }
+        Component.onDestruction: {
+            if (map?.canvas === pile)
+                map.canvas = null;
+        }
+
+        onPaint: {
+            if (map)
+                root.paintPile(getContext("2d"), map, root.capMax + 4, map.lx, root.lip, height);
         }
     }
 }

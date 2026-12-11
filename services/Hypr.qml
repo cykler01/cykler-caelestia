@@ -51,6 +51,23 @@ Singleton {
     readonly property bool untrackedScreen: Quickshell.screens.some(s => !Hyprland.monitors.values.some(m => m.name === s.name))
     property int resyncAttempts
 
+    // NOTE(fork): the size each window was last seen at on the workspace in view, by address, as
+    // "w,h". A window can only draw itself at a new size while it is on screen: one resized on a
+    // workspace out of sight still has the frame it drew at its old size, and Hyprland squashes that
+    // into the new one when it is captured. The overview leaves such a window as its icon until it
+    // has been in view at that size (see modules/overview/WindowCard.qml)
+    property var drawnSizes: ({})
+
+    // NOTE(fork): the last good picture of each window, by address, as an ItemGrabResult. A window on
+    // a workspace out of sight that is waiting to draw itself (just moved or resized, or busy) gets
+    // no chance to while it is hidden, and Hyprland holds a capture of it until it does - so a card
+    // made for it then would have nothing to show. It shows this instead (see WindowCard)
+    property var snapshots: ({})
+
+    // A reload drops the gestures, and reloadDynamicConfs can run more than once around
+    // one (Hyprland then complains the repeat is shadowed), so register them once per load
+    property bool gesturesRegistered
+
     signal configReloaded
 
     function dispatch(request: string): void {
@@ -149,19 +166,6 @@ Singleton {
 
         dispatch(`hl.dsp.window.move({ x = ${x}, y = ${y}, window = "address:0x${address}" })`);
     }
-
-    // NOTE(fork): the size each window was last seen at on the workspace in view, by address, as
-    // "w,h". A window can only draw itself at a new size while it is on screen: one resized on a
-    // workspace out of sight still has the frame it drew at its old size, and Hyprland squashes that
-    // into the new one when it is captured. The overview leaves such a window as its icon until it
-    // has been in view at that size (see modules/overview/WindowCard.qml)
-    property var drawnSizes: ({})
-
-    // NOTE(fork): the last good picture of each window, by address, as an ItemGrabResult. A window on
-    // a workspace out of sight that is waiting to draw itself (just moved or resized, or busy) gets
-    // no chance to while it is hidden, and Hyprland holds a capture of it until it does - so a card
-    // made for it then would have nothing to show. It shows this instead (see WindowCard)
-    property var snapshots: ({})
 
     function storeSnapshot(address: string, result: var): void {
         if (!address || !result)
@@ -395,10 +399,6 @@ Singleton {
         return `eval hl.gesture({ fingers = ${fingers}, direction = "${direction}", action = function() hl.dispatch(hl.dsp.global("caelestia:${shortcut}")) end })`;
     }
 
-    // A reload drops the gestures, and reloadDynamicConfs can run more than once around
-    // one (Hyprland then complains the repeat is shadowed), so register them once per load
-    property bool gesturesRegistered
-
     function reloadDynamicConfs(): void {
         // hl.bind adds rather than replaces, and this runs on every reload, so unbind first
         // or each run stacks another copy of the same bind.
@@ -431,7 +431,6 @@ Singleton {
     }
     onUntrackedScreenChanged: resyncAttempts = 0
     Component.onCompleted: reloadDynamicConfs()
-
 
     Timer {
         interval: 800

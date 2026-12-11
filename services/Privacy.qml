@@ -23,11 +23,6 @@ Singleton {
     property list<string> micApps: []
     property list<string> cameraApps: []
 
-    signal micStarted(app: string)
-    signal micStopped(app: string)
-    signal cameraStarted(app: string)
-    signal cameraStopped(app: string)
-
     // Whatever is already recording when the shell starts is the state of things, not news
     property bool ready
 
@@ -57,10 +52,10 @@ Singleton {
         return apps;
     }
 
-    // Binds the streams so their properties (which app, which binary) can be read
-    PwObjectTracker {
-        objects: Pipewire.nodes.values.filter(n => n.isStream)
-    }
+    signal micStarted(app: string)
+    signal micStopped(app: string)
+    signal cameraStarted(app: string)
+    signal cameraStopped(app: string)
 
     // Calls started for each app that was not using it last time, and stopped for each that no
     // longer is
@@ -83,6 +78,11 @@ Singleton {
 
     // Streams come and go in quick pairs while an app sets up, so the list is let settle first
     onMicNowChanged: micSettle.restart()
+
+    // Binds the streams so their properties (which app, which binary) can be read
+    PwObjectTracker {
+        objects: Pipewire.nodes.values.filter(n => n.isStream)
+    }
 
     Timer {
         id: micSettle

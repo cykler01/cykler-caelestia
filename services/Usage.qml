@@ -105,6 +105,10 @@ Singleton {
             "roblox.com": "games"
         })
 
+    // Whether today has any sessions at all: they are only kept from when the tracker began
+    // keeping them, so before that the page says so rather than showing an empty hour
+    readonly property bool hasSessions: (root.days[root.dayKey(0)]?.sessions?.length ?? 0) > 0
+
     signal clearRequested
 
     function clear(): void {
@@ -259,10 +263,6 @@ Singleton {
         }
         return out;
     }
-
-    // Whether today has any sessions at all: they are only kept from when the tracker began
-    // keeping them, so before that the page says so rather than showing an empty hour
-    readonly property bool hasSessions: (root.days[root.dayKey(0)]?.sessions?.length ?? 0) > 0
 
     // One hour of today's sessions, each cut to the hour. An hour from before sessions were kept
     // is rebuilt from its minutes instead, where those were kept (see minuteSessions)
