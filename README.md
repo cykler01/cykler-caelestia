@@ -75,7 +75,6 @@ are grouped by area below.
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
 | **Layout editor** | Drag every part of the shell (bar, launcher, dashboard, notch, popups) into place | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/layout) |
-| **Taskbar on any edge** | Put the bar on any edge; its middle is cut away on empty workspaces | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/bar) |
 | **Window overview** | Every workspace and window in one grid to jump to, rearrange and drag between; 4-finger swipes open and close it, and it slides in from the left edge | 4-finger swipe / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
 | **Workspace window previews** | Hover a window's icon in the taskbar for a live preview | Taskbar | [▶](https://cykler.dev/caelestia/demos/window-previews) |
 | **Customisable control centre** | Choose, order and resize the utilities cards in a live preview, and drag hidden toggles back out of the tray | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
@@ -184,8 +183,7 @@ its own settings.
 > keybinds), see [the main dotfiles repo](https://github.com/caelestia-dots/caelestia).
 
 **Supported systems:** Arch Linux and its derivatives (CachyOS, EndeavourOS and the rest of the Arch
-family) and Fedora 45 or newer, running Hyprland on Wayland. The installer stops on anything else
-rather than guess, and the flake kept below for Nix is untested.
+family) and Fedora 45 or newer, running Hyprland on Wayland, and the flake kept below for Nix is untested.
 
 Optional dependencies:
 

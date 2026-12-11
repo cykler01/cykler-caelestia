@@ -356,10 +356,14 @@ check_polkit_agent() {
         [[ -f $f ]] || continue
         grep -qE "$AGENT_NAMES" "$f" && hits+=("$f")
     done
-    # Only lines that actually launch one: a window rule naming the same binary is not a culprit
+    # Only lines that actually launch one: a window rule naming the same binary is not a culprit.
+    # -R rather than -r, since a ~/.config/hypr that is a symlink into a dotfiles repo is common
+    # and -r does not descend into symlinked directories, so the line that starts the agent is
+    # never seen exactly where the warning is most needed. hypr-user.lua is where the shell's own
+    # config lets another one be started too.
     while IFS= read -r line; do
         [[ -n $line ]] && hits+=("$line")
-    done < <(grep -rnE "exec.*($AGENT_NAMES)" "$HOME/.config/hypr" 2>/dev/null | cut -d: -f1,2 || true)
+    done < <(grep -RnE "exec.*($AGENT_NAMES)" "$HOME/.config/hypr" "$HOME/.config/caelestia" 2>/dev/null | cut -d: -f1,2 || true)
 
     [[ -z $running && ${#hits[@]} -eq 0 ]] && return 0
 
