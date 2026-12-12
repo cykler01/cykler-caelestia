@@ -407,6 +407,12 @@ Singleton {
         // request in two and the bind half arrived as a bare (invalid) command. The lock-key binds
         // were never made, so the shell never heard Caps Lock or Num Lock change
         const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}") hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        // NOTE(fork): Alt+Tab opens the shell's own window switcher (modules/switcher), with a live
+        // picture of each window, rather than Hyprland's bare cycle. Bound here instead of in
+        // variables.lua so it works whatever the user's config says: the old bind is taken off
+        // first, since hl.bind only ever adds another one
+        confs.push(`eval pcall(hl.unbind, "ALT + Tab") hl.bind("ALT + Tab", hl.dsp.global("caelestia:windowSwitcher"))`);
+        confs.push(`eval pcall(hl.unbind, "ALT + SHIFT + Tab") hl.bind("ALT + SHIFT + Tab", hl.dsp.global("caelestia:windowSwitcherPrev"))`);
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 

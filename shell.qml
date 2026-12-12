@@ -11,6 +11,7 @@ import "modules/bottomtext"
 import "modules/areapicker"
 import "modules/notifpopout"
 import "modules/overview"
+import "modules/switcher"
 import "modules/polkit"
 import "modules/todopopout"
 import "modules/notepadpopout"
@@ -97,6 +98,8 @@ ShellRoot {
     MirrorBar {}
     NotifPopout {}
     Overview {}
+    // NOTE(fork): Alt+Tab, a row of live window pictures; see modules/switcher
+    Switcher {}
     TodoPopout {}
     NotepadPopout {}
     Lock {}
