@@ -83,6 +83,17 @@ class PluginsQrScan : public settings::ObjectNode {
     CONFIG_GLOBAL_ENUM_PROPERTY(QrScanAction, action, QrScanAction::Copy)
 };
 
+// NOTE(fork): a live picture from the webcam in a small window over the desktop. Off unless it is
+// switched on; the launcher action, right-click menu entry and utilities button all follow that
+// switch; see modules/webcam/WebcamWindow.qml
+class PluginsWebcam : public settings::ObjectNode {
+    CONFIG_NODE(PluginsWebcam, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
+    // Whether the picture is flipped horizontally, the way a mirror shows it
+    CONFIG_GLOBAL_PROPERTY(bool, mirror, true)
+};
+
 class PluginsConfig : public settings::ObjectNode {
     CONFIG_NODE(PluginsConfig, settings::ObjectNode)
 
@@ -91,6 +102,7 @@ class PluginsConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(PluginsLights, lights)
     CONFIG_GLOBAL_SUBOBJECT(PluginsDragSelect, dragSelect)
     CONFIG_GLOBAL_SUBOBJECT(PluginsQrScan, qrScan)
+    CONFIG_GLOBAL_SUBOBJECT(PluginsWebcam, webcam)
 };
 
 } // namespace caelestia::shell::config

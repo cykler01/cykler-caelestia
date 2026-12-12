@@ -719,6 +719,9 @@ Variants {
                     Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
                     return;
                 }
+                case "webcam":
+                    Webcam.openOn(win.modelData.name);
+                    return;
                 case "terminal":
                     Quickshell.execDetached({
                         command: [...apps.terminal],

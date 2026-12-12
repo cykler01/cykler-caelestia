@@ -37,6 +37,9 @@ PageBase {
     readonly property Component qrComp: Component {
         QrSettings {}
     }
+    readonly property Component webcamComp: Component {
+        WebcamSettings {}
+    }
 
     // What to say before it is installed, for the plugins with nothing to set
     readonly property var hints: ({
@@ -44,7 +47,8 @@ PageBase {
             phone: Tr.tr("Once installed, the phone card shows in the utilities panel. Pair your phone with KDE Connect first."),
             music: Tr.tr("Once installed, the music tab shows in the sidebar, playing what is in your music folder."),
             screentime: Tr.tr("Once installed, recording starts and a Screen time page shows in settings under Devices. Removing it stops recording; what was recorded is kept."),
-            qrscan: Tr.tr("Once installed, use it from the launcher, the right-click menu, a hot corner or Super + Shift + Q. It needs zbar, which provides zbarimg.")
+            qrscan: Tr.tr("Once installed, use it from the launcher, the right-click menu, a hot corner or Super + Shift + Q. It needs zbar, which provides zbarimg."),
+            webcam: Tr.tr("Once installed, open it from the launcher, the right-click menu or the utilities panel. It uses the default camera and only turns it on while the mirror is open.")
         })
 
     title: plugin.name
@@ -206,6 +210,8 @@ PageBase {
                     return root.equalizerComp;
                 case "qrscan":
                     return root.qrComp;
+                case "webcam":
+                    return root.webcamComp;
                 }
                 return null;
             }

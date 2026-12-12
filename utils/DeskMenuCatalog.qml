@@ -83,6 +83,11 @@ Singleton {
                 label: Tr.tr("Scan QR code or barcode"),
                 group: Tr.tr("Screen tools")
             },
+            webcam: {
+                icon: "videocam",
+                label: Tr.tr("Webcam mirror"),
+                group: Tr.tr("Screen tools")
+            },
             terminal: {
                 icon: "terminal",
                 label: Tr.tr("Open terminal"),
@@ -135,10 +140,15 @@ Singleton {
             }
         })
 
-    // Whether the entry is offered at all: the scanner is a plugin, so it is only there while the
-    // plugin is switched on (the same switch also adds the launcher action and the hot corner)
+    // Whether the entry is offered at all: the scanner and the webcam mirror are plugins, so they
+    // are only there while their plugin is switched on (the same switch adds the launcher action
+    // and, for the webcam, the utilities button)
     function available(id: string): bool {
-        return id !== "qrscan" || GlobalConfig.plugins.qrScan.enabled;
+        if (id === "qrscan")
+            return GlobalConfig.plugins.qrScan.enabled;
+        if (id === "webcam")
+            return GlobalConfig.plugins.webcam.enabled;
+        return true;
     }
 
     function labelFor(id: string): string {

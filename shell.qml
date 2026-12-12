@@ -30,6 +30,7 @@ import qs.modules.festive
 import qs.modules.forcequit
 import qs.modules.lock
 import qs.modules.mirrorbar
+import qs.modules.webcam
 import qs.daemons
 
 ShellRoot {
@@ -96,6 +97,8 @@ ShellRoot {
     ForceQuit {}
     // NOTE(fork): the strip over a mirrored phone's window; see modules/mirrorbar
     MirrorBar {}
+    // NOTE(fork): the webcam mirror's window; see modules/webcam
+    WebcamMirror {}
     NotifPopout {}
     Overview {}
     // NOTE(fork): Alt+Tab, a row of live window pictures; see modules/switcher

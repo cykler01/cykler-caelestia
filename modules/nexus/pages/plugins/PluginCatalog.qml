@@ -124,6 +124,16 @@ Singleton {
             features: [Tr.tr("Launcher action"), Tr.tr("Right-click menu and hot corner"), Tr.tr("Needs zbar")]
         },
         {
+            id: "webcam",
+            name: Tr.tr("Webcam mirror"),
+            icon: "videocam",
+            category: "tools",
+            tint: "#90caf9",
+            summary: Tr.tr("See yourself while you talk or record"),
+            description: Tr.tr("Shows a live picture from the camera in a small window over the desktop. Open it from the launcher, the right-click menu or the utilities panel, and close it with the cross; the camera turns off when it closes."),
+            features: [Tr.tr("Launcher action"), Tr.tr("Right-click menu"), Tr.tr("Utilities button")]
+        },
+        {
             id: "phone",
             name: Tr.tr("Phone integration"),
             icon: "smartphone",
@@ -200,6 +210,8 @@ Singleton {
             return GlobalConfig.services.equalizer;
         case "qrscan":
             return GlobalConfig.plugins.qrScan.enabled;
+        case "webcam":
+            return GlobalConfig.plugins.webcam.enabled;
         }
         return false;
     }
@@ -250,6 +262,43 @@ Singleton {
         case "qrscan":
             GlobalConfig.plugins.qrScan.enabled = on;
             break;
+        case "webcam": {
+            GlobalConfig.plugins.webcam.enabled = on;
+
+            // The utilities button and the right-click menu entry follow the plugin, so they are
+            // there the first time it is installed without a trip to rearrange either list
+            const toggles = GlobalConfig.utilities.quickToggles;
+            let listed = false;
+            for (let i = 0; i < toggles.count; i++) {
+                if (toggles.at(i).id === "webcam") {
+                    toggles.at(i).enabled = on;
+                    listed = true;
+                }
+            }
+            if (on && !listed)
+                toggles.insert({
+                    id: "webcam",
+                    enabled: true
+                });
+
+            const menu = GlobalConfig.background.deskMenu;
+            listed = false;
+            for (let i = 0; i < menu.count; i++) {
+                if (menu.at(i).id === "webcam") {
+                    menu.at(i).enabled = on;
+                    listed = true;
+                }
+            }
+            if (on && !listed)
+                menu.insert({
+                    id: "webcam",
+                    enabled: true
+                });
+
+            if (!on)
+                Webcam.close();
+            break;
+        }
         }
     }
 }
