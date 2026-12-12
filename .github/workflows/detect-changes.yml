@@ -65,7 +65,6 @@ jobs:
               - "**"
               - "!**/*.md"
               - "!.github/**"
-              - "!scripts/qml-lint-conventions.py"
               - "!.vscode/**"
               - "!assets/**"
               - "!.gitignore"
@@ -92,7 +91,6 @@ jobs:
             source-qml:
               - "**/*.qml"
               - "**/.qmlformat.ini"
-              - "scripts/qml-lint-conventions.py"
             source-cpp:
               - "{plugin,extras}/**/*.{cpp,hpp}"
               - "**/[_.]clang-format"
