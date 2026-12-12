@@ -43,7 +43,7 @@ PageBase {
                 source: String(modelData?.path ?? "")
                 text: modelData?.name ?? ""
                 onClicked: {
-                    Wallpapers.setWallpaper(modelData.path);
+                    Wallpapers.setWallpaper(modelData.path, root.nState.screen?.name ?? "");
                     root.nState.closeSubPage();
                     root.nState.closeSubPage();
                 }

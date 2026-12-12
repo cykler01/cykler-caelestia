@@ -173,8 +173,29 @@ Scope {
             if (!data)
                 continue;
 
+            // NOTE(fork): the profile gives one rate for every screen, and a 144 Hz panel asked
+            // for 240 has no such mode; Hyprland took it anyway and the monitor kept dropping its
+            // signal while the others stayed on. Take the nearest mode the monitor actually lists
+            // at the resolution it is showing
+            const prefix = `${data.width}x${data.height}@`;
+            let shownRate = Number(targetRate);
+            let bestDiff = Infinity;
+            for (const mode of data?.availableModes ?? []) {
+                if (!mode.startsWith(prefix))
+                    continue;
+                const match = mode.match(/@(\d+(?:\.\d+)?)Hz/);
+                if (!match)
+                    continue;
+                const rate = parseFloat(match[1]);
+                const diff = Math.abs(rate - Number(targetRate));
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    shownRate = rate;
+                }
+            }
+
             // Already there: a mode change makes the screen flash, so leave it alone
-            if (Math.abs((data.refreshRate ?? 0) - Number(targetRate)) < 0.5)
+            if (Math.abs((data.refreshRate ?? 0) - shownRate) < 0.5)
                 continue;
 
             // NOTE(fork): lua Hyprland removed "keyword monitor"; use hl.monitor() there. Position
@@ -182,7 +203,7 @@ Scope {
             // not data.x/data.y/data.scale here - those are Quickshell's own cached IPC snapshot,
             // which can go stale (e.g. report 520,1440 as 0,0) and silently corrupt the monitor's
             // position/scale, or stop the mode change applying at all, if trusted directly
-            Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${targetRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
+            Hypr.extras.message(`eval local m = hl.get_monitor("${data.name}"); if m then hl.monitor({ output = "${data.name}", mode = "${data.width}x${data.height}@${shownRate}", position = m.x .. "x" .. m.y, scale = m.scale }); end`);
         }
     }
 

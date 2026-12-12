@@ -700,7 +700,7 @@ Variants {
                     shell.launcher = true;
                     return;
                 case "randomWallpaper":
-                    Wallpapers.setRandom();
+                    Wallpapers.setRandom(win.modelData.name);
                     return;
                 case "screenshot":
                     ShellState.openScreenshot(false);

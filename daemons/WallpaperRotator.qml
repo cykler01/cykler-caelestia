@@ -15,7 +15,9 @@ Scope {
         if (!GlobalConfig.background.wallpaperEnabled)
             return;
 
-        Wallpapers.setRandom();
+        // NOTE(fork): with per-screen wallpapers on, a rotation is for the screen in view, so the
+        // other screens keep what they have
+        Wallpapers.setRandom(Hypr.focusedMonitor?.name ?? "");
     }
 
     Component.onCompleted: {
