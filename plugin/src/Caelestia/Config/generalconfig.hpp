@@ -124,6 +124,16 @@ class GeneralPowerManagement : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(GeneralProfileBehaviors, profileBehaviors)
 };
 
+// NOTE(fork): charge limit. Laptops that support it stop charging at a level written into a sysfs
+// file; the shell hides the setting where the firmware has no such file
+class GeneralChargeLimit : public settings::ObjectNode {
+    CONFIG_NODE(GeneralChargeLimit, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
+    // Percentage the battery stops charging at (100 is a full charge)
+    CONFIG_GLOBAL_PROPERTY(int, limit, 80)
+};
+
 class GeneralBattery : public settings::ObjectNode {
     CONFIG_NODE(GeneralBattery, settings::ObjectNode)
 
@@ -151,6 +161,7 @@ class GeneralBattery : public settings::ObjectNode {
         }))
     CONFIG_GLOBAL_PROPERTY(int, criticalLevel, 3)
 
+    CONFIG_GLOBAL_SUBOBJECT(GeneralChargeLimit, chargeLimit)
     CONFIG_GLOBAL_SUBOBJECT(GeneralPowerManagement, powerManagement)
 };
 

@@ -57,6 +57,8 @@ ShellRoot {
         // NOTE(fork): the website's builds are watched from the start, so a run is caught whether
         // or not its card is on the desktop
         Builds;
+        // NOTE(fork): puts a saved charge limit back at startup, before the card is ever opened
+        ChargeLimit;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

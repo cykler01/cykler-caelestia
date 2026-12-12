@@ -124,7 +124,7 @@ are grouped by area below.
 | **Wi-Fi & Bluetooth device map** | Nearby networks and devices as a solar system; click one to connect or pair | *Nexus → Network / Connected devices* | [▶](https://cykler.dev/caelestia/demos/nearby-map) |
 | **Phone integration** | Send files, browse storage and mirror the screen of an Android phone over KDE Connect | *Nexus → Plugins*, then *Utilities card* | [▶](https://cykler.dev/caelestia/demos/phone-integration) |
 | **Displays page** | Arrange monitors and set resolution, refresh rate and scale, with automatic revert | *Nexus → Displays* | [▶](https://cykler.dev/caelestia/demos/displays) |
-| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds, a charge history and idle timeouts on a timeline | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
+| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds, a charge history, idle timeouts on a timeline and a charge limit where the laptop's firmware allows one | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
 | **Input settings** | Mouse and touchpad speed, scrolling and acceleration | *Nexus → Input* | [▶](https://cykler.dev/caelestia/demos/input) |
 
 ### Settings & system

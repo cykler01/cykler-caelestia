@@ -87,6 +87,39 @@ PageBase {
             visible: root.hasBattery
         }
 
+        // NOTE(fork): charge limit. Only laptops whose firmware exposes a threshold file get this
+        // section; nothing else can stop the charge (services/ChargeLimit.qml)
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.hasBattery && ChargeLimit.supported
+            spacing: Tokens.spacing.extraSmall / 2
+
+            SectionHeader {
+                text: Tr.tr("Charging")
+            }
+
+            ToggleRow {
+                first: true
+                text: Tr.tr("Limit the charge level")
+                subtext: Tr.tr("Stop charging at the level below, to keep the battery healthy. The laptop's firmware must allow it")
+                checked: ChargeLimit.enabled
+                onToggled: ChargeLimit.setEnabled(checked)
+            }
+
+            StepperRow {
+                last: true
+                label: Tr.tr("Charge limit")
+                // TRANSLATORS: % is the percent unit, leave it untranslated
+                subtext: Tr.tr("Charging stops at this percentage (%)")
+                value: ChargeLimit.limit
+                from: 50
+                to: 100
+                stepSize: 5
+                enabled: ChargeLimit.enabled
+                onMoved: v => ChargeLimit.setLimit(Math.round(v))
+            }
+        }
+
         // General
         SectionHeader {
             text: Tr.tr("Power management")
