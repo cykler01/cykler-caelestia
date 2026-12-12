@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 
+# NOTE(fork): Google Lens for a screen region. The capture goes straight to Google's own image
+# upload, which answers with a Lens session link, so no third-party image host is involved. The old
+# uguu.se host stopped resolving, which is what made it say the upload failed; catbox and the other
+# hosts were tried too, but Lens would not open an image from them (uploadbyurl answers 404).
+#
+# The consent cookie skips the consent page Google otherwise answers with for this upload.
+#
 # Any arguments are the browser command to open the result in (Nexus → Apps → Web browser); with
 # none, the desktop's default browser opens it through xdg-open.
 
@@ -14,33 +21,26 @@ if ! grim -g "$region" "$image"; then
     exit 1
 fi
 
-upload_args=(
-    --silent
-    --show-error
-    --fail
-    --retry 2
-    --connect-timeout 15
-    --user-agent "caelestia-shell"
-    --form "files[]=@$image"
-    https://uguu.se/upload.php
-)
+lens_url=$(curl \
+    --silent --show-error --fail \
+    --max-time 30 \
+    --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" \
+    --cookie "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQzIaAmVuIAEaBgiA_LyaBg" \
+    --output /dev/null \
+    --write-out '%{redirect_url}' \
+    --form "encoded_image=@$image" \
+    --form "image_content=" \
+    "https://www.google.com/searchbyimage/upload?hl=en&gl=us" 2>/dev/null)
 
-if ! response=$(curl "${upload_args[@]}" 2>/dev/null); then
-    # Uguu occasionally serves an incomplete certificate chain. Retry without
-    # verification only after the normal secure request fails.
-    response=$(curl --insecure "${upload_args[@]}" 2>/dev/null) || {
-        notify-send -a caelestia-shell -u low "Google Lens" "Image upload failed"
-        exit 1
-    }
-fi
+case "$lens_url" in
+    *consent.google.com*) lens_url="" ;;
+esac
 
-url=$(printf '%s' "$response" | jq --raw-output '.files[0].url // empty')
-if [ -z "$url" ]; then
-    notify-send -a caelestia-shell -u low "Google Lens" "Upload returned no image URL"
+if [ -z "$lens_url" ]; then
+    notify-send -a caelestia-shell -u low "Google Lens" "Image upload failed"
     exit 1
 fi
 
-lens_url="https://lens.google.com/uploadbyurl?url=${url}"
 if [ $# -gt 0 ]; then
     setsid -f "$@" "$lens_url" >/dev/null 2>&1
 else
