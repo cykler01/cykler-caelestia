@@ -83,6 +83,9 @@ CustomMouseArea {
             return HotCornerAction.None;
         if (action === HotCornerAction.Sidebar && !Config.sidebar.enabled)
             return HotCornerAction.None;
+        // NOTE(fork): the scanner is a plugin, so its corner only acts while the plugin is on
+        if (action === HotCornerAction.Qr && !GlobalConfig.plugins.qrScan.enabled)
+            return HotCornerAction.None;
 
         return action;
     }
@@ -575,6 +578,11 @@ CustomMouseArea {
             case HotCornerAction.ColourPicker:
                 Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
                 break;
+            case HotCornerAction.Qr: {
+                const open = GlobalConfig.plugins.qrScan.action === QrScanAction.Open;
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
+                break;
+            }
             }
         }
     }

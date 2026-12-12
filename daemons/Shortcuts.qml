@@ -283,6 +283,21 @@ Scope {
         onPressed: Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`])
     }
 
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        // NOTE(fork): the QR & barcode scanner plugin's keybind. The bind itself is only made
+        // while the plugin is on (see services/Hypr.qml), and this refuses a stale one as well
+        name: "qrscan"
+        description: "Scan a QR code or barcode"
+        onPressed: {
+            if (!GlobalConfig.plugins.qrScan.enabled)
+                return;
+            const open = GlobalConfig.plugins.qrScan.action === QrScanAction.Open;
+            Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
+        }
+    }
+
     IpcHandler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {

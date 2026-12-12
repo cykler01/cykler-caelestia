@@ -21,7 +21,7 @@ Searcher {
     Variants {
         id: variants
 
-        model: GlobalConfig.launcher.actions.filter(a => (a.enabled ?? true) && (GlobalConfig.launcher.enableDangerousActions || !(a.dangerous ?? false)) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "gpu" || GlobalConfig.plugins.supergfxctl.enabled) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "ai" || GlobalConfig.launcher.enableAiSearch) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "clip" || GlobalConfig.launcher.enableClipboard))
+        model: GlobalConfig.launcher.actions.filter(a => (a.enabled ?? true) && (GlobalConfig.launcher.enableDangerousActions || !(a.dangerous ?? false)) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "gpu" || GlobalConfig.plugins.supergfxctl.enabled) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "ai" || GlobalConfig.launcher.enableAiSearch) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "clip" || GlobalConfig.launcher.enableClipboard) && (a.command?.[0] !== "qrscan" || GlobalConfig.plugins.qrScan.enabled))
 
         Action {}
     }
@@ -47,11 +47,16 @@ Searcher {
                 list.screenState.launcher = false;
                 list.screenState.deskEditPage = "widgets";
                 list.screenState.deskEdit = true;
-            } else if (["ocr", "lens", "colourpicker"].includes(command[0])) {
+            } else if (["ocr", "lens", "colourpicker", "qrscan"].includes(command[0])) {
                 list.screenState.launcher = false;
                 // Lens ends in a browser, so it is handed the one picked in Nexus → Apps (nothing,
-                // when none is, leaves it to xdg-open)
-                const extra = command[0] === "lens" ? GlobalConfig.general.apps.browser : [];
+                // when none is, leaves it to xdg-open). The scanner is told to open the code when
+                // that is its setting; otherwise it copies it
+                let extra = [];
+                if (command[0] === "lens")
+                    extra = GlobalConfig.general.apps.browser;
+                else if (command[0] === "qrscan" && GlobalConfig.plugins.qrScan.action === QrScanAction.Open)
+                    extra = ["open"];
                 Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/${command[0]}.sh`, ...extra]);
             } else {
                 list.screenState.launcher = false;

@@ -262,6 +262,7 @@ class BackgroundConfig : public settings::ObjectNode {
             LIST_ENTRY(ocr, false),
             LIST_ENTRY(lens, false),
             LIST_ENTRY(colourPicker, false),
+            LIST_ENTRY(qrscan, false),
             LIST_ENTRY(divider, false),
             LIST_ENTRY(terminal, false),
             LIST_ENTRY(files, false),

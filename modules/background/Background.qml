@@ -714,6 +714,11 @@ Variants {
                 case "colourPicker":
                     Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
                     return;
+                case "qrscan": {
+                    const open = GlobalConfig.plugins.qrScan.action === QrScanAction.Open;
+                    Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
+                    return;
+                }
                 case "terminal":
                     Quickshell.execDetached({
                         command: [...apps.terminal],

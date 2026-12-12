@@ -89,6 +89,7 @@ are grouped by area below.
 | **Image editor** | Replaces `swappy`: draw, add text, shapes and arrows, blur, crop, and paste and cut out images | After a screenshot | [▶](https://cykler.dev/caelestia/demos/image-editor) |
 | **Screenshot preview** | Captures go to the clipboard with a thumbnail you can click to edit or save | After a screenshot | [▶](https://cykler.dev/caelestia/demos/screenshot) |
 | **OCR & Google Lens** | Copy the text from a screen region, or look it up in Google Lens | Launcher `>ocr` / `>lens` | [▶](https://cykler.dev/caelestia/demos/launcher-ocr-lens) |
+| **QR & barcode scanner** | Copy or open the QR code or barcode in a screen region | Launcher `>qrscan`, right-click menu, hot corner, `Super + Shift + Q` (a plugin) | - |
 
 ### Audio & media
 
@@ -151,6 +152,7 @@ its own settings.
 | **Let it snow** | Snowfall over the wallpaper that settles on the widgets and piles up along the bottom, with wind, speed and amount to pick from | Desktop | - |
 | **Christmas lights** | A string of lights along the top of the screen and around the settings window, twinkling, chasing or steady | Screen and *Nexus* | [▶](https://cykler.dev/caelestia/demos/christmas-lights) |
 | **Drag select** | A selection box you can draw across the bare wallpaper, for fun | Desktop | [▶](https://cykler.dev/caelestia/demos/drag-select) |
+| **QR & barcode scanner** | Reads a QR code or barcode out of a screen region, copying it or opening it, from the launcher, the right-click menu, a hot corner or `Super + Shift + Q` | Launcher, desktop menu, hot corners and keybind | - |
 
 ### Smaller additions
 
@@ -202,6 +204,8 @@ Optional dependencies:
 -   [`gh`](https://cli.github.com/) (`github-cli` on Arch) - for the build watcher, which follows a GitHub
     repository's deploys in the notch and on the builds card. Sign in once with `gh auth login`. Without
     it the card and *Nexus → Services* say it is missing instead of waiting on builds that never come
+-   [`zbar`](https://github.com/mchehab/zbar) - for the QR & barcode scanner plugin, which reads codes
+    with `zbarimg`. Without it the plugin's actions say what is missing instead of doing nothing
 -   [`hyprsunset`](https://github.com/hyprwm/hyprsunset) - for the night light toggle and its temperature
     slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
     tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle

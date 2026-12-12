@@ -72,6 +72,17 @@ class PluginsDragSelect : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
 };
 
+// NOTE(fork): reads a QR code or barcode out of a part of the screen. Off unless it is switched on,
+// since it needs zbarimg (the zbar package) and the launcher action, right-click menu entry, hot
+// corner and keybind are all offered by this switch; see assets/qrscan.sh
+class PluginsQrScan : public settings::ObjectNode {
+    CONFIG_NODE(PluginsQrScan, settings::ObjectNode)
+
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
+    // What a code it reads is for: copied to the clipboard, or opened with the desktop's handler
+    CONFIG_GLOBAL_ENUM_PROPERTY(QrScanAction, action, QrScanAction::Copy)
+};
+
 class PluginsConfig : public settings::ObjectNode {
     CONFIG_NODE(PluginsConfig, settings::ObjectNode)
 
@@ -79,6 +90,7 @@ class PluginsConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(PluginsSnow, snow)
     CONFIG_GLOBAL_SUBOBJECT(PluginsLights, lights)
     CONFIG_GLOBAL_SUBOBJECT(PluginsDragSelect, dragSelect)
+    CONFIG_GLOBAL_SUBOBJECT(PluginsQrScan, qrScan)
 };
 
 } // namespace caelestia::shell::config

@@ -34,13 +34,17 @@ PageBase {
     readonly property Component equalizerComp: Component {
         EqualizerSettings {}
     }
+    readonly property Component qrComp: Component {
+        QrSettings {}
+    }
 
     // What to say before it is installed, for the plugins with nothing to set
     readonly property var hints: ({
             supergfxctl: Tr.tr("Once installed, type the launcher's action prefix followed by gpu to switch modes."),
             phone: Tr.tr("Once installed, the phone card shows in the utilities panel. Pair your phone with KDE Connect first."),
             music: Tr.tr("Once installed, the music tab shows in the sidebar, playing what is in your music folder."),
-            screentime: Tr.tr("Once installed, recording starts and a Screen time page shows in settings under Devices. Removing it stops recording; what was recorded is kept.")
+            screentime: Tr.tr("Once installed, recording starts and a Screen time page shows in settings under Devices. Removing it stops recording; what was recorded is kept."),
+            qrscan: Tr.tr("Once installed, use it from the launcher, the right-click menu, a hot corner or Super + Shift + Q. It needs zbar, which provides zbarimg.")
         })
 
     title: plugin.name
@@ -200,6 +204,8 @@ PageBase {
                     return root.aiComp;
                 case "equalizer":
                     return root.equalizerComp;
+                case "qrscan":
+                    return root.qrComp;
                 }
                 return null;
             }

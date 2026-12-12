@@ -413,6 +413,11 @@ Singleton {
         // first, since hl.bind only ever adds another one
         confs.push(`eval pcall(hl.unbind, "ALT + Tab") hl.bind("ALT + Tab", hl.dsp.global("caelestia:windowSwitcher"))`);
         confs.push(`eval pcall(hl.unbind, "ALT + SHIFT + Tab") hl.bind("ALT + SHIFT + Tab", hl.dsp.global("caelestia:windowSwitcherPrev"))`);
+        // NOTE(fork): the QR & barcode scanner plugin's keybind. Only made while the plugin is on,
+        // and taken off again when it is switched off (see the Connections below), so the
+        // combination is not held by a plugin nobody uses. The old bind goes first, as above
+        if (GlobalConfig.plugins.qrScan.enabled)
+            confs.push(`eval pcall(hl.unbind, "SUPER + SHIFT + Q") hl.bind("SUPER + SHIFT + Q", hl.dsp.global("caelestia:qrscan"))`);
         if (!gesturesRegistered) {
             gesturesRegistered = true;
 
@@ -437,6 +442,19 @@ Singleton {
     }
     onUntrackedScreenChanged: resyncAttempts = 0
     Component.onCompleted: reloadDynamicConfs()
+
+    // NOTE(fork): the scanner's keybind follows its plugin switch, so installing or removing the
+    // plugin takes or gives the combination back without a Hyprland reload
+    Connections {
+        function onEnabledChanged(): void {
+            if (GlobalConfig.plugins.qrScan.enabled)
+                root.reloadDynamicConfs();
+            else
+                root.extras.batchMessage([`eval pcall(hl.unbind, "SUPER + SHIFT + Q")`]);
+        }
+
+        target: GlobalConfig.plugins.qrScan
+    }
 
     Timer {
         interval: 800

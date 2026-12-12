@@ -114,6 +114,16 @@ Singleton {
             features: [Tr.tr("Time per app and website"), Tr.tr("Hour, day and week views"), Tr.tr("Battery use per app")]
         },
         {
+            id: "qrscan",
+            name: Tr.tr("QR & barcode scanner"),
+            icon: "qr_code_scanner",
+            category: "tools",
+            tint: "#ffd54f",
+            summary: Tr.tr("Read a QR code or barcode from a part of the screen"),
+            description: Tr.tr("Adds a scanner action to the launcher, an entry to the desktop's right-click menu and a choice to every hot corner, and binds it to Super + Shift + Q. Pick a region of the screen and the code in it is copied to the clipboard or opened, as set on its page. Needs zbar, which provides zbarimg."),
+            features: [Tr.tr("Launcher action"), Tr.tr("Right-click menu and hot corner"), Tr.tr("Needs zbar")]
+        },
+        {
             id: "phone",
             name: Tr.tr("Phone integration"),
             icon: "smartphone",
@@ -188,6 +198,8 @@ Singleton {
             return GlobalConfig.sidebar.music ?? true;
         case "equalizer":
             return GlobalConfig.services.equalizer;
+        case "qrscan":
+            return GlobalConfig.plugins.qrScan.enabled;
         }
         return false;
     }
@@ -234,6 +246,9 @@ Singleton {
             break;
         case "equalizer":
             GlobalConfig.services.equalizer = on;
+            break;
+        case "qrscan":
+            GlobalConfig.plugins.qrScan.enabled = on;
             break;
         }
     }

@@ -111,6 +111,7 @@ FEDORA_HYPR_COPR=sdegler/hyprland
 FEATURES=(
     "screenshots|Screenshots|The area picker, the screenshot editor and copying shots|grim slurp wl-clipboard||grim slurp wl-clipboard"
     "ocr|Screen OCR|Reads the text out of any part of the screen|tesseract||tesseract"
+    "qr|QR & barcode scanner|Reads QR codes and barcodes from a part of the screen|zbar||zbar"
     "picker|Colour picker|Picks a colour from anywhere on screen|hyprpicker||copr:hyprpicker"
     "brightness|Brightness|The backlight, and external monitors over DDC|brightnessctl ddcutil||brightnessctl ddcutil"
     "nightlight|Night light|Warms the screen's colour temperature in the evening|hyprsunset||copr:hyprsunset"
