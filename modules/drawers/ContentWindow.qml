@@ -48,9 +48,8 @@ StyledWindow {
     readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
 
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
-
-    readonly property real borderRounding: (GameMode.enabled && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)
-
+    readonly property real roundingScale: (GameMode.enabled && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : 1) * (1 - fsTransitionProg)
+    readonly property real borderRounding: contentItem.Config.border.rounding * root.roundingScale
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
 
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
@@ -527,6 +526,17 @@ StyledWindow {
         visible: root.badgeProg > 0.01
         scale: root.badgeProg
         color: Colours.palette.m3primary
+    }
+
+    // Screen rounding: black inverted corners drawn over the frame's edges
+    Loader {
+        anchors.fill: parent
+        asynchronous: true
+        active: Config.border.screenRounding * root.roundingScale > 0
+
+        sourceComponent: ScreenCorners {
+            radius: Config.border.screenRounding * root.roundingScale
+        }
     }
 
     ShellState.ComponentRef {
