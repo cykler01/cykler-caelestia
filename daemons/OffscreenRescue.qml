@@ -73,6 +73,8 @@ Scope {
         }
     }
 
+    Component.onCompleted: settle.restart()
+
     Process {
         id: probe
 
@@ -106,6 +108,4 @@ Scope {
 
         target: Hyprland
     }
-
-    Component.onCompleted: settle.restart()
 }

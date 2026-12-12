@@ -17,12 +17,12 @@ StyledRect {
     // "day" or "week"
     property string range: "day"
 
-    // Opens an app's page
-    signal opened(id: string)
-
     readonly property var apps: Usage.totals(root.range, "power")
     readonly property real totalWh: root.apps.reduce((a, e) => a + e.value, 0)
     readonly property real avgWatts: Usage.averageWatts(root.range)
+
+    // Opens an app's page
+    signal opened(id: string)
 
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2

@@ -27,7 +27,10 @@ ENUM(PanelSide, Left, Right)
 // What resting the pointer in a screen corner does. A corner can only ever do one thing, so this is
 // per corner rather than a set of flags. The capture actions run the same scripts as their launcher
 // actions. Appended so the existing values keep their numbers in the config file
-ENUM(HotCornerAction, None, Overview, Sidebar, Screenshot, Ocr, Lens, ColourPicker)
+ENUM(HotCornerAction, None, Overview, Sidebar, Screenshot, Ocr, Lens, ColourPicker, Qr)
+// What the QR & barcode scanner plugin does with a code it reads: copy it to the clipboard, or
+// open it with the desktop's handler. Appended so the existing values keep their numbers
+ENUM(QrScanAction, Copy, Open)
 ENUM(BarWorkspaceDisplay, Shapes, Text, Icons)
 ENUM(BarWorkspaceCapitalisation, Preserve, Upper, Lower)
 // SpicyLyrics is where word timings come from; it is not offered as a preferred backend, since the

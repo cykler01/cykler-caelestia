@@ -113,6 +113,18 @@ class LauncherConfig : public settings::ObjectNode {
                 { u"command"_s, QStringList{ u"colourpicker"_s } },
             }),
             vmap({
+                { u"name"_s, markCtx(u"QR & barcode scanner"_s, u"launcher action"_s) },
+                { u"icon"_s, u"qr_code_scanner"_s },
+                { u"description"_s, mark(u"Capture a region and copy the QR code or barcode in it"_s) },
+                { u"command"_s, QStringList{ u"qrscan"_s } },
+            }),
+            vmap({
+                { u"name"_s, markCtx(u"Webcam mirror"_s, u"launcher action"_s) },
+                { u"icon"_s, u"videocam"_s },
+                { u"description"_s, mark(u"Show a live picture from the webcam"_s) },
+                { u"command"_s, QStringList{ u"webcam"_s } },
+            }),
+            vmap({
                 { u"name"_s, markCtx(u"Wallpaper"_s, u"launcher action"_s) },
                 { u"icon"_s, u"image"_s },
                 { u"description"_s, mark(u"Change the current wallpaper"_s) },

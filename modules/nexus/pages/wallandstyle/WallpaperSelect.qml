@@ -49,7 +49,7 @@ PageBase {
                     filterLabel: Tr.tr("Images & videos")
                     filters: Images.validImageExtensions.concat(WallpaperModes.videoExtensions)
                     onAccepted: path => {
-                        Wallpapers.setWallpaper(path);
+                        Wallpapers.setWallpaper(path, root.nState.screen?.name ?? "");
                         root.nState.closeSubPage();
                     }
                 }
@@ -65,7 +65,7 @@ PageBase {
                 verticalPadding: Tokens.padding.medium
                 type: IconTextButton.Tonal
                 onClicked: {
-                    Wallpapers.setRandom();
+                    Wallpapers.setRandom(root.nState.screen?.name ?? "");
                     root.nState.closeSubPage();
                 }
             }
@@ -106,6 +106,30 @@ PageBase {
             onMoved: v => GlobalConfig.background.wallpaperCycleInterval = Math.round(v * 60000)
         }
 
+        // Screens
+        SectionHeader {
+            text: Tr.tr("Screens")
+        }
+
+        ToggleRow {
+            first: true
+            last: true
+            // SEARCH: per monitor screen wallpaper different each display
+            text: Tr.tr("A wallpaper for each screen")
+            subtext: Tr.tr("Pick one on the screen you are using; screens without one follow the wallpaper set for everyone")
+            checked: GlobalConfig.background.perScreenWallpapers
+            onToggled: GlobalConfig.background.perScreenWallpapers = checked
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            visible: GlobalConfig.background.perScreenWallpapers
+            text: Tr.tr("Picking a wallpaper on this page sets it on %1.").arg(root.nState.screen?.name ?? "")
+            color: Colours.palette.m3outline
+            font: Tokens.font.label.small
+            wrapMode: Text.WordWrap
+        }
+
         // Live wallpaper
         SectionHeader {
             text: Tr.tr("Live wallpaper")
@@ -143,7 +167,7 @@ PageBase {
             text: Tr.tr("Featured wallpaper")
             fillLabel: false
             onClicked: {
-                Wallpapers.setWallpaper(Quickshell.shellPath("assets/wallpaper.webp"));
+                Wallpapers.setWallpaper(Quickshell.shellPath("assets/wallpaper.webp"), root.nState.screen?.name ?? "");
                 root.nState.closeSubPage();
             }
         }
@@ -209,7 +233,7 @@ PageBase {
                             root.nState.selectedWallpaperCategory = Wallpapers.getCategoryFor(modelData);
                             root.nState.openSubPage(2); // Category page
                         } else {
-                            Wallpapers.setWallpaper(modelData.path);
+                            Wallpapers.setWallpaper(modelData.path, root.nState.screen?.name ?? "");
                             root.nState.closeSubPage();
                         }
                     }

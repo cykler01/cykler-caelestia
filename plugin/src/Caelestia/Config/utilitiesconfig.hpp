@@ -162,6 +162,7 @@ class UtilitiesConfig : public settings::ObjectNode {
             LIST_ENTRY(nightLight, false),
             LIST_ENTRY(darkMode, true),
             LIST_ENTRY(vpn, false),
+            LIST_ENTRY(webcam, true),
         }))
 };
 

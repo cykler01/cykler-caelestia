@@ -17,6 +17,7 @@ class BorderConfig : public settings::ObjectNode {
     // NOTE(fork): a little dot in the frame's top-right corner while there are notifications you
     // haven't opened the sidebar to see, like a watch face's unread dot
     CONFIG_PROPERTY(bool, notifBadge, false)
+    CONFIG_PROPERTY(int, screenRounding, 0)
 
     Q_PROPERTY(int minThickness READ minThickness CONSTANT)
     Q_PROPERTY(int clampedThickness READ clampedThickness NOTIFY thicknessChanged)

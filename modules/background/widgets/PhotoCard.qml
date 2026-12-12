@@ -41,6 +41,8 @@ WidgetCard {
     // go without the header
     readonly property string style: ["framed", "shaped"].includes(photo.variant) ? photo.variant : ""
 
+    readonly property list<int> intervals: [0, 1, 5, 15, 60]
+
     function pick(): void {
         if (photo.files.length === 0) {
             photo.current = "";
@@ -88,8 +90,6 @@ WidgetCard {
         }
     }
 
-    readonly property list<int> intervals: [0, 1, 5, 15, 60]
-
     function cycleInterval(): void {
         if (!photo.entryCfg)
             return;
@@ -122,14 +122,14 @@ WidgetCard {
     Item {
         id: frame
 
+        // How much the picture has to shrink to fit the area, so the rounded frame can be cut to
+        // the picture rather than to the area
+        readonly property real fit: pic.sourceSize.width > 0 && pic.sourceSize.height > 0 ? Math.min(width / pic.sourceSize.width, height / pic.sourceSize.height) : 0
+
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 100
         visible: photo.style === ""
-
-        // How much the picture has to shrink to fit the area, so the rounded frame can be cut to
-        // the picture rather than to the area
-        readonly property real fit: pic.sourceSize.width > 0 && pic.sourceSize.height > 0 ? Math.min(width / pic.sourceSize.width, height / pic.sourceSize.height) : 0
 
         ClipRect {
             anchors.centerIn: parent
@@ -242,12 +242,12 @@ WidgetCard {
         z: 10
         visible: !photo.preview && !(photo.gridHost?.editMode ?? false)
 
+        onVisibleChanged: if (!visible)
+            open = false
+
         HoverHandler {
             id: cardHover
         }
-
-        onVisibleChanged: if (!visible)
-            open = false
 
         IconButton {
             anchors.top: parent.top

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Caelestia
+import Caelestia.I18n
 import qs.services
 import qs.utils
 
@@ -443,9 +444,9 @@ Singleton {
         if (!rects || rects.length === 0)
             return "";
         if (root.hasOverlaps(rects))
-            return qsTr("Displays must not overlap");
+            return Tr.tr("Displays must not overlap");
         if (!root.isContiguous(rects))
-            return qsTr("Every display must touch another");
+            return Tr.tr("Every display must touch another");
         return "";
     }
 
@@ -1025,6 +1026,9 @@ Singleton {
 
     Connections {
         function onConfigReloaded(): void {
+            // A reload puts the monitors back to the config's modes without a monitor event, so the
+            // snapshot still shows the saved layout and the restore would find nothing to undo
+            Hyprctl.update();
             restoreTimer.restart();
         }
 

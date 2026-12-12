@@ -65,9 +65,10 @@ StyledRect {
             // only be switched on from Nexus
             nightLight: ["bedtime", Tr.tr("Night light")],
             darkMode: ["dark_mode", Tr.tr("Dark mode")],
-            vpn: ["vpn_key", Tr.tr("VPN")]
+            vpn: ["vpn_key", Tr.tr("VPN")],
+            webcam: ["videocam", Tr.tr("Webcam mirror")]
         })
-    readonly property var hiddenIds: Object.keys(toggleInfo).filter(id => !configToggles.some(t => t.id === id) && (id !== "vpn" || GlobalConfig.utilities.vpn.selectedProvider.length > 0))
+    readonly property var hiddenIds: Object.keys(toggleInfo).filter(id => (id !== "webcam" || GlobalConfig.plugins.webcam.enabled) && !configToggles.some(t => t.id === id) && (id !== "vpn" || GlobalConfig.utilities.vpn.selectedProvider.length > 0))
 
     function showToggle(id: string): void {
         const list = GlobalConfig.utilities.quickToggles;
@@ -112,6 +113,9 @@ StyledRect {
 
             if (item.id === "vpn")
                 return GlobalConfig.utilities.vpn.selectedProvider.length > 0;
+
+            if (item.id === "webcam" && !GlobalConfig.plugins.webcam.enabled)
+                return false;
 
             seenIds.add(item.id);
             return true;
@@ -525,6 +529,8 @@ StyledRect {
                         return nightLightComp;
                     case "darkMode":
                         return darkModeComp;
+                    case "webcam":
+                        return webcamComp;
                     case "vpn":
                         return vpnComp;
                         }
@@ -909,6 +915,17 @@ StyledRect {
             icon: Colours.currentLight ? "light_mode" : "dark_mode"
             checked: !Colours.currentLight
             onClicked: Colours.setMode(Colours.currentLight ? "dark" : "light")
+        }
+    }
+
+    Component {
+        id: webcamComp
+
+        Toggle {
+            icon: "videocam"
+            checked: Webcam.open
+            inactiveOnColour: Colours.palette.m3onSurfaceVariant
+            onClicked: Webcam.toggle()
         }
     }
 

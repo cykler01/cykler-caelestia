@@ -38,12 +38,6 @@ CustomMouseArea {
     // editor would put it straight back, and the two would fight over it (and over the dashboard's
     // edit mode, which closing it ends)
     readonly property string deskHeld: screenState.deskEdit ? screenState.deskEditPanel : ""
-
-    function setPanel(name: string, value: bool): void {
-        if (!value && root.deskHeld === (name === "bar" ? "taskbar" : name))
-            return;
-        root.screenState[name] = value;
-    }
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
 
@@ -65,6 +59,12 @@ CustomMouseArea {
     // alone, never touched by the pointer, it stays open as before
     property bool sidebarLeaveArmed
 
+    function setPanel(name: string, value: bool): void {
+        if (!value && root.deskHeld === (name === "bar" ? "taskbar" : name))
+            return;
+        root.screenState[name] = value;
+    }
+
     // The panel a point in a corner is set to open, or None if it is in no corner, the shell is
     // showing a fullscreen window, or the panel the corner names is switched off
     function cornerAction(x: real, y: real): int {
@@ -82,6 +82,9 @@ CustomMouseArea {
         if (action === HotCornerAction.Overview && !Config.overview.enabled)
             return HotCornerAction.None;
         if (action === HotCornerAction.Sidebar && !Config.sidebar.enabled)
+            return HotCornerAction.None;
+        // NOTE(fork): the scanner is a plugin, so its corner only acts while the plugin is on
+        if (action === HotCornerAction.Qr && !GlobalConfig.plugins.qrScan.enabled)
             return HotCornerAction.None;
 
         return action;
@@ -299,37 +302,6 @@ CustomMouseArea {
             return;
         if (bar.isOver(event.x, event.y, width, height)) {
             bar.handleWheel(bar.vertical ? event.y : event.x, event.angleDelta);
-        }
-    }
-
-    // Short dwell, so brushing past a corner doesn't open anything. Stopped again as soon as the
-    // pointer leaves, which is what `armedAction` being reset to None stands for
-    Timer {
-        id: hotCornerTimer
-
-        interval: 150
-        onTriggered: {
-            switch (root.armedAction) {
-            case HotCornerAction.Overview:
-                root.screenState.overview = true;
-                break;
-            case HotCornerAction.Sidebar:
-                root.sidebarCornerActive = true;
-                root.setPanel("sidebar", true);
-                break;
-            case HotCornerAction.Screenshot:
-                ShellState.openScreenshot(false);
-                break;
-            case HotCornerAction.Ocr:
-                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`]);
-                break;
-            case HotCornerAction.Lens:
-                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/lens.sh`, ...GlobalConfig.general.apps.browser]);
-                break;
-            case HotCornerAction.ColourPicker:
-                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
-                break;
-            }
         }
     }
 
@@ -577,6 +549,42 @@ CustomMouseArea {
         }
 
         root.popoutLast = Qt.point(x, y);
+    }
+
+    // Short dwell, so brushing past a corner doesn't open anything. Stopped again as soon as the
+    // pointer leaves, which is what `armedAction` being reset to None stands for
+    Timer {
+        id: hotCornerTimer
+
+        interval: 150
+        onTriggered: {
+            switch (root.armedAction) {
+            case HotCornerAction.Overview:
+                root.screenState.overview = true;
+                break;
+            case HotCornerAction.Sidebar:
+                root.sidebarCornerActive = true;
+                root.setPanel("sidebar", true);
+                break;
+            case HotCornerAction.Screenshot:
+                ShellState.openScreenshot(false);
+                break;
+            case HotCornerAction.Ocr:
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`]);
+                break;
+            case HotCornerAction.Lens:
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/lens.sh`, ...GlobalConfig.general.apps.browser]);
+                break;
+            case HotCornerAction.ColourPicker:
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
+                break;
+            case HotCornerAction.Qr: {
+                const open = GlobalConfig.plugins.qrScan.action === QrScanAction.Open;
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
+                break;
+            }
+            }
+        }
     }
 
     // Open utilities while files are dragged over it, so they can be dropped on the phone share card.

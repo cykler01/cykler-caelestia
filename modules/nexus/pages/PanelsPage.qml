@@ -11,8 +11,8 @@ PageBase {
     id: root
 
     // What a hot corner can be set to do, ordered to match config::HotCornerAction (None, Overview,
-    // Sidebar, Screenshot, Ocr, Lens, ColourPicker). A corner does one thing at most, so this is a
-    // choice rather than a set of toggles
+    // Sidebar, Screenshot, Ocr, Lens, ColourPicker, Qr). A corner does one thing at most, so this is
+    // a choice rather than a set of toggles
     readonly property list<MenuItem> cornerItems: [
         MenuItem {
             text: Tr.trCtx("Nothing", "hot corner action")
@@ -41,6 +41,10 @@ PageBase {
         MenuItem {
             text: Tr.trCtx("Colour picker", "hot corner action")
             icon: "colorize"
+        },
+        MenuItem {
+            text: Tr.trCtx("QR & barcode scanner", "hot corner action")
+            icon: "qr_code_scanner"
         }
     ]
 

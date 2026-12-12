@@ -62,7 +62,7 @@ Item {
                             title: Tr.tr("Select a wallpaper")
                             filterLabel: Tr.tr("Image files")
                             filters: Images.validImageExtensions
-                            onAccepted: path => Wallpapers.setWallpaper(path)
+                            onAccepted: path => Wallpapers.setWallpaper(path, root.screen.name)
                         }
 
                         StateLayer {
@@ -90,6 +90,7 @@ Item {
         id: impl
 
         anchors.fill: parent
+        source: Wallpapers.displayFor(root.screen.name)
         paused: PowerSaving.pauseWallpaper
         playing: !SessionManager.locked && !Hypr.hasFullscreenWindow(Hypr.monitorFor(root.screen))
     }

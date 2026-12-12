@@ -112,6 +112,8 @@ Item {
         nState: nState
     }
 
+    DisplayConfirm {}
+
     // NOTE(fork): the Christmas lights plugin strings a set of lights round the window's edges,
     // hanging inwards. Over everything, but nothing in it takes a click
     Loader {

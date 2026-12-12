@@ -82,16 +82,49 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          # Full history so the base commit of a PR is available to diff against
+          fetch-depth: 0
 
-      - name: Lint QML
+      - name: Lint changed QML files
         run: |
           set -uo pipefail
 
           lexim version
 
-          # Runs qmllint over every file as part of the check, so a file that
+          # Same diff as the changed-files job: the PR base for a pull request,
+          # the pushed range for a push
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base="${{ github.event.pull_request.base.sha }}"
+            git diff --name-only --diff-filter=d "$base...HEAD" > changed.txt
+          else
+            before="${{ github.event.before }}"
+            after="${{ github.sha }}"
+            # A new branch (all-zero before) or a force-push leaves nothing to
+            # diff against, so fall back to the pushed commit
+            if [[ "$before" =~ ^0+$ ]] || ! git merge-base --is-ancestor "$before" "$after" 2>/dev/null; then
+              git diff --name-only --diff-filter=d "$after^" "$after" > changed.txt 2>/dev/null || : > changed.txt
+            else
+              git diff --name-only --diff-filter=d "$before" "$after" > changed.txt
+            fi
+          fi
+
+          # Only files still on disk: a deleted file has nothing to lint
+          mapfile -t files < <(grep -E '\.qml$' changed.txt | while read -r f; do
+            [[ -f "$f" ]] && echo "$f"
+          done)
+
+          if (( ! ${#files[@]} )); then
+            echo "No changed QML files to lint."
+            exit 0
+          fi
+
+          echo "Linting ${#files[@]} changed file(s):"
+          printf '  %s\n' "${files[@]}"
+
+          # lexim runs qmllint over each file as part of the check, so one that
           # does not parse fails here as well
-          lexim check
+          lexim check "${files[@]}"
 
   translations:
     name: Translation catalogs (msgfmt)

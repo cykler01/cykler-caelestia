@@ -39,6 +39,52 @@ ClippingRectangle {
     // this is a transform rather than a y of its own: moving y would fight the layout
     property real enterOffset
 
+    // NOTE(fork): which side of which window a window dragged here would be put beside, shown on
+    // that window's card ({ client, dir } from splitTargetAt, or null)
+    property var insertTarget: null
+
+    readonly property var workspace: Hypr.workspaces.values.find(w => w.id === root.wsId) ?? null
+    // A plain array of toplevels. The Repeater below cannot take a `list<HyprlandToplevel>`
+    // directly, it has to be handed something it can turn into model data.
+
+    readonly property var windows: {
+        const windows = [];
+        const list = Hypr.toplevelsForWs(String(root.wsId), GlobalConfig.bar.workspaces.ignoredTags);
+        for (let i = 0; i < list.length; ++i)
+            windows.push(list[i]);
+
+        // Least recently focused first, so the focused window ends up on top
+        windows.sort((a, b) => (b?.lastIpcObject?.focusHistoryID ?? 0) - (a?.lastIpcObject?.focusHistoryID ?? 0));
+        return windows;
+    }
+    readonly property bool occupied: root.windows.length > 0
+
+    readonly property string wsLabel: {
+        const name = root.workspace?.name;
+        return name && name !== String(root.wsId) ? name : String(root.wsId);
+    }
+
+    // Windows report logical layout coordinates, so they are placed relative to the usable part
+    // of the monitor they sit on (see geometry.js) and scaled into this tile by one factor for
+    // both axes, then centred: a workspace on a monitor shaped differently to the tile is
+    // letterboxed rather than stretched, and on a matching monitor it fills the tile.
+    readonly property var usable: Geometry.usableRect(root.workspace?.monitor?.lastIpcObject) ?? root.fallbackUsable
+    // The tile's content is inset by its border, so window geometry has to match
+
+    readonly property real contentWidth: root.cardWidth - root.border.width * 2
+
+    readonly property real contentHeight: root.cardHeight - root.border.width * 2
+
+    readonly property real fit: root.usable ? Math.min(root.contentWidth / root.usable.width, root.contentHeight / root.usable.height) : 0
+
+    readonly property real offsetX: root.usable ? (root.contentWidth - root.usable.width * root.fit) / 2 : 0
+
+    readonly property real offsetY: root.usable ? (root.contentHeight - root.usable.height * root.fit) / 2 : 0
+
+    // Animated through a plain property: ClippingRectangle's border is an alias into an
+    // inner rectangle, and a Behavior directly on border.color crashes Quickshell
+    property color borderColour: root.active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3primary, 0)
+
     signal pointerMoved
     // Pressed on the tile itself rather than on a window, so the whole workspace can be dragged
     signal tileGrabbed(real grabX, real grabY)
@@ -60,10 +106,6 @@ ClippingRectangle {
         }
         return null;
     }
-
-    // NOTE(fork): which side of which window a window dragged here would be put beside, shown on
-    // that window's card ({ client, dir } from splitTargetAt, or null)
-    property var insertTarget: null
 
     // The window under a point and which of its edges the point is nearest, so a window dropped
     // into this tile from elsewhere can split in right where it was dropped near, the same way
@@ -223,44 +265,6 @@ ClippingRectangle {
         return null;
     }
 
-    readonly property var workspace: Hypr.workspaces.values.find(w => w.id === root.wsId) ?? null
-    // A plain array of toplevels. The Repeater below cannot take a `list<HyprlandToplevel>`
-    // directly, it has to be handed something it can turn into model data.
-
-    readonly property var windows: {
-        const windows = [];
-        const list = Hypr.toplevelsForWs(String(root.wsId), GlobalConfig.bar.workspaces.ignoredTags);
-        for (let i = 0; i < list.length; ++i)
-            windows.push(list[i]);
-
-        // Least recently focused first, so the focused window ends up on top
-        windows.sort((a, b) => (b?.lastIpcObject?.focusHistoryID ?? 0) - (a?.lastIpcObject?.focusHistoryID ?? 0));
-        return windows;
-    }
-    readonly property bool occupied: root.windows.length > 0
-
-    readonly property string wsLabel: {
-        const name = root.workspace?.name;
-        return name && name !== String(root.wsId) ? name : String(root.wsId);
-    }
-
-    // Windows report logical layout coordinates, so they are placed relative to the usable part
-    // of the monitor they sit on (see geometry.js) and scaled into this tile by one factor for
-    // both axes, then centred: a workspace on a monitor shaped differently to the tile is
-    // letterboxed rather than stretched, and on a matching monitor it fills the tile.
-    readonly property var usable: Geometry.usableRect(root.workspace?.monitor?.lastIpcObject) ?? root.fallbackUsable
-    // The tile's content is inset by its border, so window geometry has to match
-
-    readonly property real contentWidth: root.cardWidth - root.border.width * 2
-
-    readonly property real contentHeight: root.cardHeight - root.border.width * 2
-
-    readonly property real fit: root.usable ? Math.min(root.contentWidth / root.usable.width, root.contentHeight / root.usable.height) : 0
-
-    readonly property real offsetX: root.usable ? (root.contentWidth - root.usable.width * root.fit) / 2 : 0
-
-    readonly property real offsetY: root.usable ? (root.contentHeight - root.usable.height * root.fit) / 2 : 0
-
     implicitWidth: root.cardWidth
     implicitHeight: root.cardHeight
     // Lifts a little for the keyboard's choice and more for a window about to land on it
@@ -269,14 +273,27 @@ ClippingRectangle {
         y: root.enterOffset
     }
 
+    // Each tile rises into place a moment after the one before it
+    Component.onCompleted: enter.start()
+
+    radius: Tokens.rounding.large
+    // Occupied workspaces sit one step up the surface ladder from the empty ones, so the tones
+    // read as panel, tile, window preview.
+
+    color: root.occupied ? Colours.tPalette.m3surfaceContainerHigh : Colours.tPalette.m3surfaceContainer
+
+    // NOTE(fork): tiles are told apart by their tone, not outlined; only the focused workspace
+    // takes a ring, in the primary colour. The width stays put (the windows are laid out inside
+    // it) and the ring fades in and out instead
+    border.width: 2
+
+    border.color: root.borderColour
+
     Behavior on scale {
         Anim {
             type: Anim.FastSpatial
         }
     }
-
-    // Each tile rises into place a moment after the one before it
-    Component.onCompleted: enter.start()
 
     SequentialAnimation {
         id: enter
@@ -315,23 +332,6 @@ ClippingRectangle {
             }
         }
     }
-
-    radius: Tokens.rounding.large
-    // Occupied workspaces sit one step up the surface ladder from the empty ones, so the tones
-    // read as panel, tile, window preview.
-
-    color: root.occupied ? Colours.tPalette.m3surfaceContainerHigh : Colours.tPalette.m3surfaceContainer
-
-    // NOTE(fork): tiles are told apart by their tone, not outlined; only the focused workspace
-    // takes a ring, in the primary colour. The width stays put (the windows are laid out inside
-    // it) and the ring fades in and out instead
-    border.width: 2
-
-    border.color: root.borderColour
-
-    // Animated through a plain property: ClippingRectangle's border is an alias into an
-    // inner rectangle, and a Behavior directly on border.color crashes Quickshell
-    property color borderColour: root.active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3primary, 0)
 
     Behavior on borderColour {
         CAnim {}

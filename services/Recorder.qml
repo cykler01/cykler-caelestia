@@ -31,8 +31,10 @@ Singleton {
     property bool needsStop
     property bool needsPause
 
-    onRunningChanged: if (running)
-        SoundEffects.play("screenRecord");
+    // NOTE(fork): whether a recording indicator (the notch's bubble, the bar's dot) could be up to
+    // show it. Those have to notice a recording started from a keybind as well, so they keep the
+    // poll going for as long as they are switched on, not only while one happens to be visible.
+    readonly property bool indicatorWanted: GlobalConfig.notch.showRecording || GlobalConfig.bar.entries.values.some(e => e.id === "recording" && e.enabled)
 
     function start(extraArgs = []): void {
         needsStart = true;
@@ -61,6 +63,11 @@ Singleton {
     function runRecordCommand(args): void {
         commandProc.exec(["sh", "-c", 'exec "$@" </dev/null >/dev/null 2>&1', "sh", "caelestia", "record", ...args]);
     }
+
+    onRunningChanged: if (running)
+        SoundEffects.play("screenRecord");
+
+    onDemoChanged: demoElapsed = 0
 
     PersistentProperties {
         id: props
@@ -115,11 +122,6 @@ Singleton {
         onExited: checkProc.running = true
     }
 
-    // NOTE(fork): whether a recording indicator (the notch's bubble, the bar's dot) could be up to
-    // show it. Those have to notice a recording started from a keybind as well, so they keep the
-    // poll going for as long as they are switched on, not only while one happens to be visible.
-    readonly property bool indicatorWanted: GlobalConfig.notch.showRecording || GlobalConfig.bar.entries.values.some(e => e.id === "recording" && e.enabled)
-
     // Only poll while something is showing the state: the utilities drawer is open, or an
     // indicator is switched on (see indicatorWanted)
     Timer {
@@ -147,6 +149,4 @@ Singleton {
         running: root.demo
         onTriggered: root.demoElapsed++
     }
-
-    onDemoChanged: demoElapsed = 0
 }

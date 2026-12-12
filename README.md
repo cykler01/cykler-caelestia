@@ -65,6 +65,7 @@ are grouped by area below.
 | **Desktop lyrics** | Synced lyrics on the wallpaper, the sung word lit and each line scrolling as it plays | *Nexus → Panels → Wallpaper* | [▶](https://cykler.dev/caelestia/demos/desktop-lyrics) |
 | **Drop shelf** | A shelf for files: drag them in from any window and back out where you want them | Notch / desktop widgets | [▶](https://cykler.dev/caelestia/demos/drop-shelf) |
 | **Live wallpapers** | Video wallpapers with play, pause and speed, a matching login frame, and a pause while nothing can see them | *Nexus → Wallpaper & style* | - |
+| **Per-screen wallpapers** | Give each monitor its own wallpaper, picked from the launcher or the wallpaper page | *Nexus → Wallpaper & style* | - |
 | **Website builds** | A repository's current build and the step it is on, in the notch and as a desktop widget | *Nexus → Services → Website builds* | [▶](https://cykler.dev/caelestia/demos/website-builds) |
 | **Calendar events** | Your GNOME Calendar events on the dashboard, desktop widgets and lock screen | *Nexus → Panels → Dashboard* | [▶](https://cykler.dev/caelestia/demos/calendar-events) |
 | **Notch** | A dynamic island for the clock, music, timers, notifications, dropped files and password prompts, and for mic or camera use | *Nexus → Panels → Notch* | [▶](https://cykler.dev/caelestia/demos/notch) |
@@ -77,6 +78,7 @@ are grouped by area below.
 | **Layout editor** | Drag every part of the shell (bar, launcher, dashboard, notch, popups) into place | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/layout) |
 | **Window overview** | Every workspace and window in one grid to jump to, rearrange and drag between; 4-finger swipes open and close it, and it slides in from the left edge | 4-finger swipe / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
 | **Workspace window previews** | Hover a window's icon in the taskbar for a live preview | Taskbar | [▶](https://cykler.dev/caelestia/demos/window-previews) |
+| **Window switcher** | Alt+Tab through every window with a live picture of each, outlined where the pick will go | `Alt+Tab`, `Alt+Shift+Tab` | - |
 | **Customisable control centre** | Choose, order and resize the utilities cards in a live preview, and drag hidden toggles back out of the tray | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
 | **Dashboard grid** | Lay out the dashboard's home page as a grid of resizable cards, quick toggles, sliders and widgets, edited in place, with tiles that reshape to their content | Hold a tile on the dashboard | [▶](https://cykler.dev/caelestia/demos/dashboard-layout) |
 | **Hot corners** | Give each screen corner its own action | *Nexus → Panels → Hot corners* | [▶](https://cykler.dev/caelestia/demos/hot-corners) |
@@ -88,6 +90,8 @@ are grouped by area below.
 | **Image editor** | Replaces `swappy`: draw, add text, shapes and arrows, blur, crop, and paste and cut out images | After a screenshot | [▶](https://cykler.dev/caelestia/demos/image-editor) |
 | **Screenshot preview** | Captures go to the clipboard with a thumbnail you can click to edit or save | After a screenshot | [▶](https://cykler.dev/caelestia/demos/screenshot) |
 | **OCR & Google Lens** | Copy the text from a screen region, or look it up in Google Lens | Launcher `>ocr` / `>lens` | [▶](https://cykler.dev/caelestia/demos/launcher-ocr-lens) |
+| **QR & barcode scanner** | Copy or open the QR code or barcode in a screen region | Launcher `>qrscan`, right-click menu, hot corner, `Super + Shift + Q` (a plugin) | - |
+| **Webcam mirror** | A live picture from the camera in a small floating window | Launcher `>webcam`, right-click menu, utilities button (a plugin) | - |
 
 ### Audio & media
 
@@ -124,7 +128,7 @@ are grouped by area below.
 | **Wi-Fi & Bluetooth device map** | Nearby networks and devices as a solar system; click one to connect or pair | *Nexus → Network / Connected devices* | [▶](https://cykler.dev/caelestia/demos/nearby-map) |
 | **Phone integration** | Send files, browse storage and mirror the screen of an Android phone over KDE Connect | *Nexus → Plugins*, then *Utilities card* | [▶](https://cykler.dev/caelestia/demos/phone-integration) |
 | **Displays page** | Arrange monitors and set resolution, refresh rate and scale, with automatic revert | *Nexus → Displays* | [▶](https://cykler.dev/caelestia/demos/displays) |
-| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds, a charge history and idle timeouts on a timeline | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
+| **Battery & power management** | Automatic power saving per plug state and power profile, with battery thresholds, a charge history, idle timeouts on a timeline and a charge limit where the laptop's firmware allows one | *Nexus → Power & battery* | [▶](https://cykler.dev/caelestia/demos/battery) |
 | **Input settings** | Mouse and touchpad speed, scrolling and acceleration | *Nexus → Input* | [▶](https://cykler.dev/caelestia/demos/input) |
 
 ### Settings & system
@@ -150,6 +154,7 @@ its own settings.
 | **Let it snow** | Snowfall over the wallpaper that settles on the widgets and piles up along the bottom, with wind, speed and amount to pick from | Desktop | - |
 | **Christmas lights** | A string of lights along the top of the screen and around the settings window, twinkling, chasing or steady | Screen and *Nexus* | [▶](https://cykler.dev/caelestia/demos/christmas-lights) |
 | **Drag select** | A selection box you can draw across the bare wallpaper, for fun | Desktop | [▶](https://cykler.dev/caelestia/demos/drag-select) |
+| **QR & barcode scanner** | Reads a QR code or barcode out of a screen region, copying it or opening it, from the launcher, the right-click menu, a hot corner or `Super + Shift + Q` | Launcher, desktop menu, hot corners and keybind | - |
 
 ### Smaller additions
 
@@ -201,6 +206,8 @@ Optional dependencies:
 -   [`gh`](https://cli.github.com/) (`github-cli` on Arch) - for the build watcher, which follows a GitHub
     repository's deploys in the notch and on the builds card. Sign in once with `gh auth login`. Without
     it the card and *Nexus → Services* say it is missing instead of waiting on builds that never come
+-   [`zbar`](https://github.com/mchehab/zbar) - for the QR & barcode scanner plugin, which reads codes
+    with `zbarimg`. Without it the plugin's actions say what is missing instead of doing nothing
 -   [`hyprsunset`](https://github.com/hyprwm/hyprsunset) - for the night light toggle and its temperature
     slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
     tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle
@@ -222,7 +229,8 @@ cd cykler-caelestia
 ./install.sh
 ```
 
-`install.sh` takes `--install-deps false` if you already have the dependencies, `--repo-only` to
+`install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
+it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
 skip AUR packages, or `-y` to skip the prompts. `--gui` asks all of the same questions in a window
 instead, and `--with login-screen` also installs the SDDM theme (see `./install.sh --list-addons`
 for what else is on offer). Then start it with `caelestia shell -d`.
@@ -231,9 +239,10 @@ for what else is on offer). Then start it with `caelestia shell -d`.
 [`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for
 `quickshell-git` (Fedora's own `quickshell` is too old), and
 [`sdegler/hyprland`](https://copr.fedorainfracloud.org/coprs/sdegler/hyprland/) only if you pick the colour
-picker or night light. Fedora doesn't package m3shapes, libcava, `caelestia-cli` or the Material Symbols
-font, so those are built from source: the libraries into `/usr`, the cli into a venv at `/opt/caelestia-cli`
-(linked as `/usr/local/bin/caelestia`), and the font into `/usr/local/share/fonts`. `--repo-only` skips
+picker or night light. Fedora doesn't package m3shapes, libcava, `caelestia-cli`, `gpu-screen-recorder` or
+the Material Symbols font, so those are built from source: the libraries and recorder into `/usr`, the cli
+into a venv at `/opt/caelestia-cli` (linked as `/usr/local/bin/caelestia`), and the font into
+`/usr/local/share/fonts`. `--repo-only` skips
 those builds. If libcava ever stops loading, `./install-deps.sh --rebuild-libcava` rebuilds it.
 
 Nix users can try the upstream flake that this fork keeps (although we haven't tested it ourselves):

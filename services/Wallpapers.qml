@@ -14,6 +14,8 @@ Searcher {
     readonly property string currentNamePath: `${Paths.state}/wallpaper/path.txt`
     readonly property list<string> smartArg: GlobalConfig.services.smartScheme ? [] : ["--no-smart"]
     readonly property string fallback: Quickshell.shellPath("assets/wallpaper.webp")
+    readonly property string screenPathsPath: `${Paths.state}/wallpaper-screens.json`
+    readonly property bool perScreen: GlobalConfig.background.perScreenWallpapers
 
     property bool showPreview: false
     readonly property string current: showPreview ? previewPath : actualCurrent
@@ -21,6 +23,29 @@ Searcher {
     property string actualCurrent
     property bool previewColourLock
     property bool pendingPreviewClear
+    // Screen name -> path for the screens given a wallpaper of their own (see perScreen above)
+    property var screenPaths: ({})
+    // The screen a preview was picked on, so only it shows the preview while per-screen is on
+    property string previewScreen
+    // The screen a random pick was asked for, kept once path.txt says which wallpaper it landed on
+    property string randomScreen
+
+    function pathFor(screenName: string): string {
+        if (!root.perScreen || !screenName)
+            return root.actualCurrent;
+        return root.screenPaths[screenName] ?? root.actualCurrent;
+    }
+
+    // What a background window on this screen shows, preview included
+    function displayFor(screenName: string): string {
+        if (!root.showPreview)
+            return root.pathFor(screenName);
+        // NOTE(fork): with per-screen wallpapers on, a preview from the launcher only shows on the
+        // screen the launcher is open on, since that is the screen picking it will set
+        if (root.perScreen && root.previewScreen !== "")
+            return root.previewScreen === screenName ? root.previewPath : root.pathFor(screenName);
+        return root.previewPath;
+    }
 
     function getCategoryFor(w: FileSystemEntry): string {
         let category = w.parentDir.slice(Paths.wallsdir.length + 1);
@@ -29,18 +54,35 @@ Searcher {
         return category;
     }
 
-    function setRandom(): void {
+    function setRandom(screenName = ""): void {
+        // NOTE(fork): with per-screen wallpapers on, a random pick is for the screen that asked for
+        // it. Which wallpaper it lands on is only known once the CLI has written path.txt, so it is
+        // kept there and applied to that screen then (see the FileView below)
+        if (root.perScreen && screenName)
+            root.randomScreen = screenName;
         Quickshell.execDetached(["caelestia", "wallpaper", "-r", ...smartArg]);
     }
 
-    function setWallpaper(path: string): void {
+    function setScreenWallpaper(path: string, screenName: string): void {
+        const next = Object.assign({}, root.screenPaths);
+        next[screenName] = path;
+        root.screenPaths = next;
+        screenStore.setText(JSON.stringify(next, null, 2));
+    }
+
+    function setWallpaper(path: string, screenName = ""): void {
+        root.randomScreen = "";
+        if (root.perScreen && screenName)
+            root.setScreenWallpaper(path, screenName);
+
         actualCurrent = path;
         // NOTE(fork): a wallpaper with a colour mode of its own gets it (WallpaperModes.qml)
         Quickshell.execDetached(WallpaperModes.wallpaperCommand(path));
     }
 
-    function preview(path: string): void {
+    function preview(path: string, screenName = ""): void {
         previewPath = path;
+        previewScreen = screenName;
         showPreview = true;
 
         // NOTE(fork): one run at a time; a wallpaper highlighted while one is going is picked up
@@ -54,6 +96,7 @@ Searcher {
 
     function stopPreview(): void {
         showPreview = false;
+        previewScreen = "";
         if (previewColourLock)
             pendingPreviewClear = true;
         else
@@ -103,11 +146,38 @@ Searcher {
             }
             root.actualCurrent = wall;
             root.previewColourLock = false;
+
+            // NOTE(fork): a random pick asked for by one screen is kept for it now that path.txt
+            // says which wallpaper it settled on
+            if (root.randomScreen) {
+                const screen = root.randomScreen;
+                root.randomScreen = "";
+                if (root.perScreen)
+                    root.setScreenWallpaper(wall, screen);
+            }
         }
         onLoadFailed: {
             root.actualCurrent = root.fallback;
             root.previewColourLock = false;
             Quickshell.execDetached(["caelestia", "wallpaper", "-f", root.fallback, ...root.smartArg]);
+        }
+    }
+
+    // NOTE(fork): per-screen wallpapers, by screen name. path.txt above stays the wallpaper for
+    // every screen without one of its own, so turning the option off puts the shared one back
+    FileView {
+        id: screenStore
+
+        path: root.screenPathsPath
+        printErrors: false
+        blockLoading: true
+        onLoaded: {
+            try {
+                const saved = JSON.parse(text() || "{}");
+                root.screenPaths = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+            } catch (e) {
+                root.screenPaths = {};
+            }
         }
     }
 

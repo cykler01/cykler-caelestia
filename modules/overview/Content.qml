@@ -144,6 +144,35 @@ Item {
     readonly property real gridWidth: root.cardWidth * root.columns + root.gap * (root.columns - 1)
     readonly property real gridHeight: root.cardHeight * root.rows + root.gap * (root.rows - 1)
 
+    property point lastScene
+
+    // NOTE(fork): the panel slides out of the left edge, the way the dashboard comes down out of
+    // the top: it grows out from beside the bar (or the frame, where the bar is elsewhere) with its
+    // content riding on its leading edge, and lets go of the edge to glide into the middle of the
+    // screen as it finishes growing. Closing runs it backwards, into the edge again. lift's curve
+    // overshoots its target either way; below 0 there is nothing left to draw
+    readonly property real morph: Math.max(0, root.lift)
+    // Two halves: out of the edge to its full width, a drawer pulled out with the workspaces riding
+    // on its leading edge (cut off only where they go into the edge); then the whole panel lets go
+    // and glides into the middle. Closing is the same backwards, so the panel is never off the
+    // edge without all of it showing
+    readonly property real slideOut: Math.min(1, root.morph / 0.5)
+    readonly property real glide: {
+        const t = Math.max(0, (root.morph - 0.5) / 0.5);
+        return t < 1 ? t * t * (3 - 2 * t) : t;
+    }
+    readonly property real contentProg: Math.max(0, Math.min(1, (root.morph - 0.1) / 0.3))
+    readonly property var barRef: ShellState.componentsFor(root.screen)?.bar
+    // NOTE(fork): where the frame's inner edge is, beside the panel. Against the bar that is the
+    // bar's width - except where its middle is hidden (an empty workspace with bar.hideMiddleOnDesktop),
+    // where the frame there is only the border, and joined to the bar the panel left a strip of
+    // wallpaper between them
+    // The gap is measured from where the bar's spacers start, but the frame curves open a little
+    // before that (its rounding), so a panel reaching that far is still beside the gap
+    readonly property real gapSlack: Math.max(Config.border.rounding, Tokens.rounding.extraLarge) + Config.border.thickness
+    readonly property bool besideBarGap: !!root.barRef?.middleHidden && panel.y >= root.barRef.middleStart - root.gapSlack && panel.y + panel.height <= root.barRef.middleEnd + root.gapSlack
+    readonly property real edgeX: !root.barRef?.onLeft ? Config.border.thickness : root.besideBarGap ? root.barRef.borderThickness : root.barRef.contentThickness
+
     function close(): void {
         root.screenState.overview = false;
     }
@@ -302,8 +331,6 @@ Item {
         waveAnim.restart();
     }
 
-    property point lastScene
-
     function updateDrag(sceneX: real, sceneY: real): void {
         root.lastScene = Qt.point(sceneX, sceneY);
         if (!root.dragging)
@@ -458,34 +485,6 @@ Item {
         root.pending = null;
     }
 
-    // While it is up the previews are kept current, since a layout change (a swap, a resize
-    // from elsewhere) sends no event of its own. Both calls matter: toplevels carries each
-    // window's own geometry (what WindowCard draws), workspaces is what settles it after a
-    // move/split changes how many windows share the layout - either on its own can leave a
-    // preview showing a window's old, pre-change size
-    Timer {
-        // Quicker while a window is carried, so the workspace it left closes up promptly
-        interval: root.dragging ? 150 : 500
-        repeat: true
-        triggeredOnStart: true
-        running: root.screenState.overview
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            Hyprland.refreshWorkspaces();
-            Hypr.noteDrawnSizes();
-        }
-    }
-
-    Timer {
-        id: refreshTimer
-
-        interval: 350
-        onTriggered: {
-            Hyprland.refreshToplevels();
-            Hyprland.refreshWorkspaces();
-        }
-    }
-
     focus: true
 
     Component.onCompleted: root.resetSelection()
@@ -510,40 +509,9 @@ Item {
         root.shownPage = root.page;
     }
 
-    Anim {
-        id: slideAnim
-
-        target: root
-        property: "slide"
-        to: 0
-        type: Anim.DefaultSpatial
-    }
-
     onRevealChanged: {
         if (root.reveal > 0)
             root.forceActiveFocus();
-    }
-
-    Connections {
-        function onOverviewChanged(): void {
-            root.returnWindow();
-            root.dragClient = null;
-            root.dragWs = -1;
-            root.dropWsId = -1;
-            root.dropTile = null;
-            root.swapClient = null;
-            root.pending = null;
-            if (root.screenState.overview) {
-                root.resetSelection();
-                root.forceActiveFocus();
-            }
-        }
-
-        function onOverviewPageRequested(delta: int): void {
-            root.setPage(root.page + delta);
-        }
-
-        target: root.screenState
     }
 
     Keys.onEscapePressed: root.close()
@@ -611,6 +579,65 @@ Item {
             event.accepted = false;
     }
 
+    // While it is up the previews are kept current, since a layout change (a swap, a resize
+    // from elsewhere) sends no event of its own. Both calls matter: toplevels carries each
+    // window's own geometry (what WindowCard draws), workspaces is what settles it after a
+    // move/split changes how many windows share the layout - either on its own can leave a
+    // preview showing a window's old, pre-change size
+    Timer {
+        // Quicker while a window is carried, so the workspace it left closes up promptly
+        interval: root.dragging ? 150 : 500
+        repeat: true
+        triggeredOnStart: true
+        running: root.screenState.overview
+        onTriggered: {
+            Hyprland.refreshToplevels();
+            Hyprland.refreshWorkspaces();
+            Hypr.noteDrawnSizes();
+        }
+    }
+
+    Timer {
+        id: refreshTimer
+
+        interval: 350
+        onTriggered: {
+            Hyprland.refreshToplevels();
+            Hyprland.refreshWorkspaces();
+        }
+    }
+
+    Anim {
+        id: slideAnim
+
+        target: root
+        property: "slide"
+        to: 0
+        type: Anim.DefaultSpatial
+    }
+
+    Connections {
+        function onOverviewChanged(): void {
+            root.returnWindow();
+            root.dragClient = null;
+            root.dragWs = -1;
+            root.dropWsId = -1;
+            root.dropTile = null;
+            root.swapClient = null;
+            root.pending = null;
+            if (root.screenState.overview) {
+                root.resetSelection();
+                root.forceActiveFocus();
+            }
+        }
+
+        function onOverviewPageRequested(delta: int): void {
+            root.setPage(root.page + delta);
+        }
+
+        target: root.screenState
+    }
+
     DragHandler {
         id: dragger
 
@@ -657,33 +684,6 @@ Item {
         }
     }
 
-    // NOTE(fork): the panel slides out of the left edge, the way the dashboard comes down out of
-    // the top: it grows out from beside the bar (or the frame, where the bar is elsewhere) with its
-    // content riding on its leading edge, and lets go of the edge to glide into the middle of the
-    // screen as it finishes growing. Closing runs it backwards, into the edge again. lift's curve
-    // overshoots its target either way; below 0 there is nothing left to draw
-    readonly property real morph: Math.max(0, root.lift)
-    // Two halves: out of the edge to its full width, a drawer pulled out with the workspaces riding
-    // on its leading edge (cut off only where they go into the edge); then the whole panel lets go
-    // and glides into the middle. Closing is the same backwards, so the panel is never off the
-    // edge without all of it showing
-    readonly property real slideOut: Math.min(1, root.morph / 0.5)
-    readonly property real glide: {
-        const t = Math.max(0, (root.morph - 0.5) / 0.5);
-        return t < 1 ? t * t * (3 - 2 * t) : t;
-    }
-    readonly property real contentProg: Math.max(0, Math.min(1, (root.morph - 0.1) / 0.3))
-    readonly property var barRef: ShellState.componentsFor(root.screen)?.bar
-    // NOTE(fork): where the frame's inner edge is, beside the panel. Against the bar that is the
-    // bar's width - except where its middle is hidden (an empty workspace with bar.hideMiddleOnDesktop),
-    // where the frame there is only the border, and joined to the bar the panel left a strip of
-    // wallpaper between them
-    // The gap is measured from where the bar's spacers start, but the frame curves open a little
-    // before that (its rounding), so a panel reaching that far is still beside the gap
-    readonly property real gapSlack: Math.max(Config.border.rounding, Tokens.rounding.extraLarge) + Config.border.thickness
-    readonly property bool besideBarGap: !!root.barRef?.middleHidden && panel.y >= root.barRef.middleStart - root.gapSlack && panel.y + panel.height <= root.barRef.middleEnd + root.gapSlack
-    readonly property real edgeX: !root.barRef?.onLeft ? Config.border.thickness : root.besideBarGap ? root.barRef.borderThickness : root.barRef.contentThickness
-
     Item {
         id: stage
 
@@ -718,6 +718,7 @@ Item {
             color: Colours.tPalette.m3surface
             visible: width > 0.5
             clip: true
+
             // NOTE(fork): a tonal surface lifted by its shadow alone, the way the shell's other
             // panels are - no outline, and no sheen across the top
 

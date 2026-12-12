@@ -700,7 +700,7 @@ Variants {
                     shell.launcher = true;
                     return;
                 case "randomWallpaper":
-                    Wallpapers.setRandom();
+                    Wallpapers.setRandom(win.modelData.name);
                     return;
                 case "screenshot":
                     ShellState.openScreenshot(false);
@@ -713,6 +713,14 @@ Variants {
                     return;
                 case "colourPicker":
                     Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/colourpicker.sh`]);
+                    return;
+                case "qrscan": {
+                    const open = GlobalConfig.plugins.qrScan.action === QrScanAction.Open;
+                    Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/qrscan.sh`, ...(open ? ["open"] : [])]);
+                    return;
+                }
+                case "webcam":
+                    Webcam.openOn(win.modelData.name);
                     return;
                 case "terminal":
                     Quickshell.execDetached({

@@ -92,9 +92,9 @@ Item {
             const currentItem = list.currentList?.currentItem;
             if (currentItem) {
                 if (list.showWallpapers) {
-                    if (Colours.scheme === "dynamic" && currentItem.modelData.path !== Wallpapers.actualCurrent)
+                    if (Colours.scheme === "dynamic" && currentItem.modelData.path !== Wallpapers.pathFor(root.screenState.modelData.name))
                         Wallpapers.previewColourLock = true;
-                    Wallpapers.setWallpaper(currentItem.modelData.path);
+                    Wallpapers.setWallpaper(currentItem.modelData.path, root.screenState.modelData.name);
                     root.screenState.launcher = false;
                 } else if (root.screenState.launcherClipboardMode || list.currentList?.state === "clip") {
                     currentItem.onClicked();

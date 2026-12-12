@@ -17,7 +17,7 @@ PageBase {
     // unless it is a divider, which can be there any number of times
     readonly property var addable: {
         const listed = (Config.background.deskMenu.values ?? []).map(e => e.id);
-        return Object.keys(DeskMenuCatalog.entries).filter(id => id === "divider" || !listed.includes(id)).map(id => ({
+        return Object.keys(DeskMenuCatalog.entries).filter(id => (id === "divider" || !listed.includes(id)) && DeskMenuCatalog.available(id)).map(id => ({
                     id,
                     icon: DeskMenuCatalog.iconFor(id),
                     label: `${DeskMenuCatalog.entries[id].group} · ${DeskMenuCatalog.labelFor(id)}`

@@ -11,6 +11,7 @@ import "modules/bottomtext"
 import "modules/areapicker"
 import "modules/notifpopout"
 import "modules/overview"
+import "modules/switcher"
 import "modules/polkit"
 import "modules/todopopout"
 import "modules/notepadpopout"
@@ -29,6 +30,7 @@ import qs.modules.festive
 import qs.modules.forcequit
 import qs.modules.lock
 import qs.modules.mirrorbar
+import qs.modules.webcam
 import qs.daemons
 
 ShellRoot {
@@ -57,6 +59,8 @@ ShellRoot {
         // NOTE(fork): the website's builds are watched from the start, so a run is caught whether
         // or not its card is on the desktop
         Builds;
+        // NOTE(fork): puts a saved charge limit back at startup, before the card is ever opened
+        ChargeLimit;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)
@@ -93,8 +97,12 @@ ShellRoot {
     ForceQuit {}
     // NOTE(fork): the strip over a mirrored phone's window; see modules/mirrorbar
     MirrorBar {}
+    // NOTE(fork): the webcam mirror's window; see modules/webcam
+    WebcamMirror {}
     NotifPopout {}
     Overview {}
+    // NOTE(fork): Alt+Tab, a row of live window pictures; see modules/switcher
+    Switcher {}
     TodoPopout {}
     NotepadPopout {}
     Lock {}

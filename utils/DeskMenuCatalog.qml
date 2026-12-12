@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Caelestia.Config
 import Caelestia.I18n
 
 // NOTE(fork): every entry the desktop's right-click menu (modules/background/DeskMenu.qml) can show,
@@ -77,6 +78,16 @@ Singleton {
                 label: Tr.tr("Pick a colour"),
                 group: Tr.tr("Screen tools")
             },
+            qrscan: {
+                icon: "qr_code_scanner",
+                label: Tr.tr("Scan QR code or barcode"),
+                group: Tr.tr("Screen tools")
+            },
+            webcam: {
+                icon: "videocam",
+                label: Tr.tr("Webcam mirror"),
+                group: Tr.tr("Screen tools")
+            },
             terminal: {
                 icon: "terminal",
                 label: Tr.tr("Open terminal"),
@@ -129,6 +140,17 @@ Singleton {
             }
         })
 
+    // Whether the entry is offered at all: the scanner and the webcam mirror are plugins, so they
+    // are only there while their plugin is switched on (the same switch adds the launcher action
+    // and, for the webcam, the utilities button)
+    function available(id: string): bool {
+        if (id === "qrscan")
+            return GlobalConfig.plugins.qrScan.enabled;
+        if (id === "webcam")
+            return GlobalConfig.plugins.webcam.enabled;
+        return true;
+    }
+
     function labelFor(id: string): string {
         return entries[id]?.label ?? id;
     }
@@ -139,7 +161,7 @@ Singleton {
 
     // Whether the entry takes a picture of the screen as it starts, so has to wait for the menu to go
     function capturesScreen(id: string): bool {
-        return ["screenshot", "ocr", "lens", "colourPicker"].includes(id);
+        return ["screenshot", "ocr", "lens", "colourPicker", "qrscan"].includes(id);
     }
 
     // The enabled entries of a background.deskMenu list as the menu shows them: unknown ids left out,
@@ -147,7 +169,7 @@ Singleton {
     function shown(values: var): list<string> {
         const out = [];
         for (const e of values ?? []) {
-            if (!e?.enabled || !(e.id in entries))
+            if (!e?.enabled || !(e.id in entries) || !available(e.id))
                 continue;
             if (e.id === "divider" && (out.length === 0 || out[out.length - 1] === "divider"))
                 continue;

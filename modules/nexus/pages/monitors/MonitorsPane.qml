@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
@@ -12,7 +13,7 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
-    title: qsTr("Displays")
+    title: Tr.tr("Displays")
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -396,13 +397,6 @@ PageBase {
             }
         }
 
-        // Anything applied has to be confirmed: a mode the hardware cannot show
-        // leaves a black screen with no way to undo it from the UI.
-        ConfirmBar {
-            Layout.fillWidth: true
-            Layout.topMargin: -Tokens.spacing.small
-        }
-
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: -Tokens.spacing.small
@@ -417,7 +411,7 @@ PageBase {
 
             StyledText {
                 Layout.fillWidth: true
-                text: arranger.issue || qsTr("Arrangement not applied yet")
+                text: arranger.issue || Tr.tr("Arrangement not applied yet")
                 font: Tokens.font.label.medium
                 color: arranger.issue ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                 elide: Text.ElideRight
@@ -427,7 +421,7 @@ PageBase {
                 type: TextButton.Text
                 isRound: true
                 horizontalPadding: Tokens.padding.large
-                text: qsTr("Cancel")
+                text: Tr.tr("Cancel")
                 onClicked: arranger.reset()
             }
 
@@ -436,7 +430,7 @@ PageBase {
                 isRound: true
                 horizontalPadding: Tokens.padding.large
                 disabled: !arranger.applicable
-                text: qsTr("Apply")
+                text: Tr.tr("Apply")
                 onClicked: arranger.apply()
             }
         }
@@ -448,7 +442,7 @@ PageBase {
             RowButton {
                 first: true
                 icon: "info"
-                text: qsTr("Identify displays")
+                text: Tr.tr("Identify displays")
                 onClicked: Monitors.identify()
             }
 
@@ -510,11 +504,11 @@ PageBase {
                                     if (!m)
                                         return "";
                                     if (monitorItem.isDisabled)
-                                        return qsTr("Disabled");
+                                        return Tr.tr("Disabled");
                                     if (!m.width || !m.height)
-                                        return qsTr("Unavailable");
+                                        return Tr.tr("Unavailable");
                                     const rr = m.refreshRate ?? 0;
-                                    return qsTr("%1×%2 @ %3 Hz").arg(m.width).arg(m.height).arg(Monitors.formatRate(rr));
+                                    return Tr.tr("%1×%2 @ %3 Hz").arg(m.width).arg(m.height).arg(Monitors.formatRate(rr));
                                 }
                                 color: monitorItem.isDisabled ? Colours.palette.m3error : Colours.palette.m3outline
                                 font: Tokens.font.label.small

@@ -263,10 +263,10 @@ WidgetCard {
         }
 
         Row {
+            readonly property int n: bulbs.count > 0 ? bulbs.count : Math.max(3, Math.floor(bulbs.width / 30))
+
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: (bulbs.width - n * 8) / Math.max(1, n - 1)
-
-            readonly property int n: bulbs.count > 0 ? bulbs.count : Math.max(3, Math.floor(bulbs.width / 30))
 
             Repeater {
                 model: parent.n

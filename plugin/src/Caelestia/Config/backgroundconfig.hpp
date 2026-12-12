@@ -228,6 +228,9 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, enabled, true)
     CONFIG_PROPERTY(bool, wallpaperEnabled, true)
     CONFIG_ENUM_PROPERTY(WallpaperTransition, wallpaperTransition, WallpaperTransition::Crossfade)
+    // NOTE(fork): a wallpaper of its own for each screen. Off, every screen shows the one wallpaper
+    // as before; on, a wallpaper picked on a screen is kept for it (services/Wallpapers.qml)
+    CONFIG_PROPERTY(bool, perScreenWallpapers, false)
     // NOTE(fork): wallpaper rotation, both off by default. Global only, since a single timer switches
     // the wallpaper for the whole session rather than per monitor. The interval is in milliseconds to
     // match the other update intervals; the page shows it in minutes.
@@ -262,6 +265,8 @@ class BackgroundConfig : public settings::ObjectNode {
             LIST_ENTRY(ocr, false),
             LIST_ENTRY(lens, false),
             LIST_ENTRY(colourPicker, false),
+            LIST_ENTRY(qrscan, false),
+            LIST_ENTRY(webcam, false),
             LIST_ENTRY(divider, false),
             LIST_ENTRY(terminal, false),
             LIST_ENTRY(files, false),

@@ -78,6 +78,7 @@ PageBase {
 
             WallpaperImpl {
                 anchors.fill: parent
+                source: Wallpapers.displayFor(root.nState.screen?.name ?? "")
                 opacity: Config.background.wallpaperEnabled ? 1 : 0
 
                 Behavior on opacity {

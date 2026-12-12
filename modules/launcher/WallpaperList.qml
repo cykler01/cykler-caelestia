@@ -16,6 +16,9 @@ PathView {
     required property var content
 
     readonly property int itemWidth: Tokens.sizes.launcher.wallpaperWidth * 0.8 + Tokens.padding.medium * 2
+    // NOTE(fork): the screen the launcher is open on, which is the screen a pick sets when
+    // per-screen wallpapers are on (services/Wallpapers.qml)
+    readonly property string screenName: (QsWindow.window as QsWindow)?.screen?.name ?? ""
 
     readonly property int numItems: {
         const screen = (QsWindow.window as QsWindow)?.screen;
@@ -50,15 +53,15 @@ PathView {
         readonly property string search: root.search.text.split(" ").slice(1).join(" ")
 
         values: Wallpapers.query(search)
-        onValuesChanged: root.currentIndex = search ? 0 : values.findIndex(w => w.path === Wallpapers.actualCurrent)
+        onValuesChanged: root.currentIndex = search ? 0 : values.findIndex(w => w.path === Wallpapers.pathFor(root.screenName))
     }
 
-    Component.onCompleted: currentIndex = Wallpapers.list.findIndex(w => w.path === Wallpapers.actualCurrent)
+    Component.onCompleted: currentIndex = Wallpapers.list.findIndex(w => w.path === Wallpapers.pathFor(root.screenName))
     Component.onDestruction: Wallpapers.stopPreview()
 
     onCurrentItemChanged: {
         if (currentItem)
-            Wallpapers.preview((currentItem as WallpaperItem).modelData.path);
+            Wallpapers.preview((currentItem as WallpaperItem).modelData.path, root.screenName);
     }
 
     implicitWidth: Math.min(numItems, count) * itemWidth
