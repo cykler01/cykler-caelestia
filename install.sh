@@ -7,6 +7,7 @@
 #   ./install.sh --install-deps false   # skip dependencies (already installed)
 #   ./install.sh --repo-only            # pass through: skip AUR packages / Fedora source builds
 #   ./install.sh --yes                  # don't ask for confirmation (for scripting/CI)
+#   ./install.sh --no-ping              # don't count this install anonymously
 #   ./install.sh --gui                  # do all of this from a window
 #   ./install.sh --terminal             # stay here, even where a window would open
 #   ./install.sh --modules 'plugin;shell'  # build only these (default: extras;plugin;shell)
@@ -34,6 +35,8 @@ REPO_ONLY=false
 FEATURES_SET=false
 FEATURES=""
 ASSUME_YES=false
+# one anonymous ping per machine, to count installs; --no-ping turns it off
+PING=true
 MODULES=""
 
 # --- Add-ons ---
@@ -181,6 +184,8 @@ while [[ $# -gt 0 ]]; do
             done
             exit 0
             ;;
+        --no-ping) PING=false; shift ;;
+        --ping) PING=true; shift ;;
         --gui) WITH_GUI=1; shift ;;
         --terminal) WITH_GUI=0; shift ;;
         --yes|-y) ASSUME_YES=true; shift ;;
@@ -378,6 +383,34 @@ check_polkit_agent() {
 }
 
 check_polkit_agent
+
+# --- Install count ---
+# One anonymous ping per machine, so the site can show how many installs there are. Nothing about
+# the system is sent, and the site stores only a count. The marker stops a rerun of the installer
+# from counting the same machine again; --no-ping skips it.
+ping_install() {
+    local state="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
+    local marker="$state/install-pinged"
+    [[ -f $marker ]] && return 0
+
+    # The window asks with its checkbox; a terminal asks here; --yes takes the default, which is
+    # to send it. A pipe with neither is left alone rather than pinging without being asked.
+    if [[ ${CYKLER_INSTALLER:-0} != 1 ]] && ! $ASSUME_YES; then
+        [[ -t 0 ]] || return 0
+        local reply=""
+        read -rp "Send a one-time anonymous ping to count total installs (no IP or system data stored)? [Y/n] " reply || true
+        [[ $reply == [nN]* ]] && return 0
+    fi
+
+    mkdir -p "$state" 2>/dev/null || true
+    if curl -fsS --max-time 5 --user-agent "caelestia-installer" -H "X-Caelestia-Install: 1" -X POST https://cykler.dev/api/installs -o /dev/null 2>/dev/null; then
+        printf '%s\n' "$(date -u +%F)" > "$marker" 2>/dev/null || true
+    fi
+}
+
+if $PING; then
+    ping_install
+fi
 
 echo
 echo "Done. Start the shell with: caelestia shell -d"

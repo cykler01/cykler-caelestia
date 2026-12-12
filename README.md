@@ -229,7 +229,8 @@ cd cykler-caelestia
 ./install.sh
 ```
 
-`install.sh` takes `--install-deps false` if you already have the dependencies, `--repo-only` to
+`install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
+it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
 skip AUR packages, or `-y` to skip the prompts. `--gui` asks all of the same questions in a window
 instead, and `--with login-screen` also installs the SDDM theme (see `./install.sh --list-addons`
 for what else is on offer). Then start it with `caelestia shell -d`.

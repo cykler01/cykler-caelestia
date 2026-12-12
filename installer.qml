@@ -87,6 +87,9 @@ ShellRoot {
 
     // what install.sh was given besides --gui
     readonly property var given: (Quickshell.env("CYKLER_INSTALL_ARGS") || "").split(" ").filter(a => a !== "")
+    // the one-time anonymous install count, on unless it was switched off on
+    // the command line
+    property bool ping: root.given.indexOf("--no-ping") === -1
 
     // the flags of whatever was switched off, starting from the command line
     property var off: root.baseChoices.filter(c => !!c.flag && (c.off === true || root.given.join(" ").indexOf(c.flag) !== -1)).map(c => c.flag)
@@ -247,7 +250,7 @@ ShellRoot {
                     i++;
                 continue;
             }
-            if (a.startsWith("--with=") || a.startsWith("--without=") || a === "--login-screen" || a === "--no-login-screen")
+            if (a.startsWith("--with=") || a.startsWith("--without=") || a === "--login-screen" || a === "--no-login-screen" || a === "--no-ping" || a === "--ping")
                 continue;
             kept.push(a);
         }
@@ -280,6 +283,8 @@ ShellRoot {
             out.push("--modules");
             out.push(on.join(";"));
         }
+        if (!root.ping)
+            out.push("--no-ping");
         Install.start(out);
     }
 
@@ -649,7 +654,56 @@ ShellRoot {
                     width: parent.width
                     height: Theme.dp(64)
 
+                    // The one-time install count, at the end where Install is. Ticked by default;
+                    // switching it off passes --no-ping down to install.sh
+                    Item {
+                        id: pingRow
+
+                        readonly property string label: "Send a one-time anonymous ping to count total installs (no IP or system data stored)"
+
+                        anchors.left: parent.left
+                        anchors.right: installActions.left
+                        anchors.rightMargin: Theme.dp(16)
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: Math.max(Theme.dp(40), pingLabel.implicitHeight)
+                        visible: root.step === 1
+
+                        Icon {
+                            id: pingCheck
+
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: root.ping ? "check_box" : "check_box_outline_blank"
+                            size: Theme.dp(20)
+                            fill: root.ping ? 1 : 0
+                            color: root.ping ? Theme.accent : Theme.subtextDim
+                        }
+
+                        Text {
+                            id: pingLabel
+
+                            anchors.left: pingCheck.right
+                            anchors.leftMargin: Theme.dp(10)
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: pingRow.label
+                            color: Theme.subtextDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontBodySm
+                            wrapMode: Text.WordWrap
+                            lineHeight: 1.25
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.ping = !root.ping
+                        }
+                    }
+
                     Row {
+                        id: installActions
+
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         spacing: Theme.dp(8)
