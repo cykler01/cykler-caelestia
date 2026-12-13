@@ -184,21 +184,11 @@ install_keybinds() {
 # the add-on puts both in place. The service is enabled but not started, because
 # starting it here ends the session the install is running in.
 install_sddm() {
-    # sddm draws the screen. qt5compat is the Qt 5 compatibility module that the
-    # theme's avatar mask imports: without it the greeter says the theme cannot be
-    # loaded and falls back to its own.
-    local compat=qt6-5compat
-    [[ $(caelestia_distro) == fedora ]] && compat=qt6-qt5compat
-
-    local pkg missing=()
-    for pkg in sddm "$compat"; do
-        caelestia_pkg_installed "$pkg" || missing+=("$pkg")
-    done
-    if ((${#missing[@]})); then
-        echo "==> Installing ${missing[*]}, which the login screen needs"
-        caelestia_pkg_install_quiet "${missing[@]}"
+    if caelestia_pkg_installed sddm; then
+        echo "==> sddm is already installed"
     else
-        echo "==> sddm and the module its theme needs are already installed"
+        echo "==> Installing sddm, which draws the login screen"
+        caelestia_pkg_install_quiet sddm
     fi
 
     # only one display manager can own the seat, and a second one that is on

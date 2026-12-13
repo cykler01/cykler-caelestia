@@ -1,5 +1,5 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
+import QtQuick.Effects
 
 // a face cut to the lock's cookie, or the initials on its fill when there is
 // no face worth showing
@@ -52,13 +52,21 @@ Item {
         spin: av.spin
         color: "black"
         visible: false
+        // MultiEffect takes its mask as a texture, which a hidden item only has as a layer
+        layer.enabled: true
+        layer.smooth: true
     }
 
-    OpacityMask {
+    MultiEffect {
         anchors.fill: parent
         visible: av.ready
         source: face
+        autoPaddingEnabled: false
+        maskEnabled: true
         maskSource: mask
+        // the mask's own alpha, edge and all, rather than a hard cut at any alpha
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1
     }
 
 }
