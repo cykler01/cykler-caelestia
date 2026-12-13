@@ -57,6 +57,24 @@ ShellRoot {
     // the ids of the groups switched off
     property var featuresOff: []
 
+    // the apps install.sh can put on with the shell (--list-apps), and the ones
+    // switched by hand: until then each follows what the keybinds add-on needs
+    property var apps: []
+    property var appPicks: ({})
+    // what --apps already said, or null when it was not given
+    readonly property var appsGiven: {
+        for (let i = 0; i < root.given.length; i++) {
+            const a = root.given[i];
+            if (a.startsWith("--apps="))
+                return a.slice(7).split(",");
+            if (a === "--apps") {
+                const next = root.given[i + 1] ?? "";
+                return next.startsWith("--") ? [] : next.split(",");
+            }
+        }
+        return null;
+    }
+
     readonly property var choices: root.baseChoices.concat(root.addons)
     // the sky draws the big pieces as planets and the feature groups as a belt
     // outside them, which is also how the panel on the right is split
@@ -66,6 +84,27 @@ ShellRoot {
                 "label": f.label,
                 "sub": f.sub
             }))
+
+    readonly property var appChoices: root.apps.map(a => ({
+                "app": a.id,
+                "icon": root.appIcons[a.id] ?? "apps",
+                "label": a.label,
+                "sub": a.sub,
+                "installed": a.installed,
+                "suggested": a.suggested
+            }))
+
+    readonly property var appIcons: ({
+            "foot": "terminal",
+            "firefox": "language",
+            "thunar": "folder",
+            "codium": "code",
+            "pwvucontrol": "volume_up",
+            "btop": "monitoring",
+            "mpv": "movie",
+            "loupe": "image",
+            "gnome-text-editor": "edit_note"
+        })
 
     readonly property var addonIcons: ({
             "login-screen": "login",
@@ -127,8 +166,8 @@ ShellRoot {
 
     // what the sky draws: one body per switch, in the same order, so orbit 0 is
     // the top row. It is the same state read a second way, not a copy of it
-    readonly property var allChoices: root.choices.concat(root.featureChoices)
-    readonly property int maxListHeight: Math.max(root.listHeight(root.choices.length), root.listHeight(root.featureChoices.length))
+    readonly property var allChoices: root.choices.concat(root.beltChoices)
+    readonly property int maxListHeight: Math.max(root.listHeight(root.choices.length), root.listHeight(root.featureChoices.length), root.listHeight(root.appChoices.length))
     readonly property var bodies: root.choices.map(c => ({
                 "label": c.label,
                 "sub": root.subOf(c),
@@ -137,22 +176,26 @@ ShellRoot {
                 "locked": root.locked(c),
                 "required": c.required === true
             }))
-    readonly property var beltBodies: root.featureChoices.map(c => ({
+    // the belt is the features, until the apps have their turn in it
+    readonly property var beltChoices: root.step === 2 ? root.appChoices : root.featureChoices
+    readonly property var beltBodies: root.beltChoices.map(c => ({
                 "label": c.label,
-                "sub": c.sub,
+                "sub": root.subOf(c),
                 "icon": c.icon,
                 "on": root.isOn(c),
-                "locked": false,
+                "locked": root.locked(c),
                 "required": false
             }))
     // the choice the pointer is on, in either pane, or -1. Pointing at a switch
     // lights its world and pointing at a world lights its switch
     property int focused: -1
 
-    // 0 is the system itself, 1 the features it can do without. The sky keeps
-    // both on screen the whole time; the panel takes them one at a time
+    // 0 is the system itself, 1 the features it can do without, 2 the apps to
+    // go with it. The sky keeps the system and a belt on screen the whole time;
+    // the panel takes them one at a time
     property int step: 0
-    readonly property var stepChoices: root.step === 0 ? root.choices : root.featureChoices
+    readonly property int lastStep: root.apps.length > 0 ? 2 : 1
+    readonly property var stepChoices: root.step === 0 ? root.choices : root.beltChoices
     // where this step starts in the shared index space the sky uses
     readonly property int stepFrom: root.step === 0 ? 0 : root.choices.length
 
@@ -183,7 +226,7 @@ ShellRoot {
     // a required piece has no switch at all: it is not a choice, and the
     // install says so when it reaches it
     function locked(c): bool {
-        if (c.required)
+        if (c.required || c.installed)
             return true;
         return !!c.needs && root.off.indexOf(c.needs) !== -1;
     }
@@ -191,6 +234,8 @@ ShellRoot {
     function isOn(c): bool {
         if (c.required)
             return true;
+        if (c.app)
+            return c.installed || (root.appPicks[c.app] ?? (root.appsGiven ? root.appsGiven.indexOf(c.app) !== -1 || root.appsGiven.indexOf("all") !== -1 : c.suggested && root.addonsOn.indexOf("keybinds") !== -1));
         if (c.feature)
             return root.featuresOff.indexOf(c.feature) === -1;
         if (c.module)
@@ -201,8 +246,14 @@ ShellRoot {
     }
 
     function toggle(c): void {
-        if (c.required)
+        if (c.required || c.installed)
             return;
+        if (c.app) {
+            root.appPicks = Object.assign({}, root.appPicks, {
+                [c.app]: !root.isOn(c)
+            });
+            return;
+        }
         if (c.feature) {
             root.featuresOff = root.featuresOff.indexOf(c.feature) === -1 ? root.featuresOff.concat([c.feature]) : root.featuresOff.filter(f => f !== c.feature);
             return;
@@ -221,6 +272,8 @@ ShellRoot {
     function subOf(c): string {
         if (c.required)
             return c.why ?? c.sub;
+        if (c.installed)
+            return "Already installed";
         if (c.addon === "login-screen")
             return root.sddmTheme === "" ? "Installs the SDDM theme, from your next login" : root.sddmTheme === "cykler-caelestia" ? "Updates the SDDM theme you already have" : "Replaces " + root.sddmTheme + " as your SDDM theme";
         if (c.flag === "--repo-only" && !root.qsGit && root.isOn(c))
@@ -246,7 +299,13 @@ ShellRoot {
                 i++;
                 continue;
             }
-            if (a.startsWith("--features=") || a === "--install-deps" && out[i + 1]) {
+            // an empty list loses its value on the way here, so what follows may be another flag
+            if (a === "--apps") {
+                if (!(out[i + 1] ?? "--").startsWith("--"))
+                    i++;
+                continue;
+            }
+            if (a.startsWith("--apps=") || a.startsWith("--features=") || a === "--install-deps" && out[i + 1]) {
                 if (a === "--install-deps")
                     i++;
                 continue;
@@ -270,6 +329,11 @@ ShellRoot {
             }
             c.flag.split(" ").forEach(part => out.push(part));
         });
+        // even when it is empty: without it the keybinds add-on picks a terminal itself
+        if (root.apps.length > 0) {
+            out.push("--apps");
+            out.push(root.appChoices.filter(c => !c.installed && root.isOn(c)).map(c => c.app).join(","));
+        }
         // only when something was dropped: an untouched run leaves install-deps.sh
         // on its own default, which is every group
         if (root.featuresOff.length > 0) {
@@ -331,6 +395,28 @@ ShellRoot {
                         "label": f[1],
                         "sub": f[2],
                         "pkgs": f[3]
+                    };
+                });
+            }
+        }
+    }
+
+    // the apps install.sh knows about: command, label, summary, whether it is
+    // installed, whether the keybinds have nothing else to open in its place
+    Process {
+        running: true
+        command: ["sh", "-c", "cd \"$1\" && ./install.sh --list-apps", "sh", Install.src]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.apps = this.text.split("\n").filter(l => l.indexOf("\t") !== -1).map(l => {
+                    const f = l.split("\t");
+                    return {
+                        "id": f[0],
+                        "label": f[1],
+                        "sub": f[2],
+                        "installed": f[3] === "1",
+                        "suggested": f[4] === "1"
                     };
                 });
             }
@@ -402,7 +488,8 @@ ShellRoot {
             bodies: root.bodies
             belt: root.beltBodies
             beltFrom: root.choices.length
-            stage: root.step
+            stage: Math.min(root.step, 1)
+            beltTitle: root.step === 2 ? "Apps" : "Features"
             focused: root.focused
             installing: root.running
             failed: Install.finished && !Install.ok
@@ -431,8 +518,8 @@ ShellRoot {
             Keys.onEscapePressed: {
                 if (root.running)
                     card.dismiss();
-                else if (root.step === 1)
-                    root.goTo(0);
+                else if (root.step > 0)
+                    root.goTo(root.step - 1);
                 else
                     Qt.quit();
             }
@@ -543,7 +630,7 @@ ShellRoot {
                         bottomLeftRadius: index === root.stepChoices.length - 1 ? round : tight
                         bottomRightRadius: index === root.stepChoices.length - 1 ? round : tight
                         color: root.focused === row.at ? Theme.bgHigh : Theme.bgTile
-                        opacity: row.locked && row.modelData.required !== true ? 0.5 : 1
+                        opacity: row.locked && row.modelData.required !== true && !row.modelData.installed ? 0.5 : 1
 
                         MouseArea {
                             id: rowArea
@@ -608,7 +695,7 @@ ShellRoot {
                                 width: parent.width
                                 // a required row says why it is required; only a row
                                 // locked behind another switch explains that instead
-                                text: row.modelData.required === true || !row.locked ? root.subOf(row.modelData) : row.modelData.needsText ?? ""
+                                text: row.modelData.required === true || row.modelData.installed || !row.locked ? root.subOf(row.modelData) : row.modelData.needsText ?? ""
                                 color: row.modelData.module === "plugin" && !root.isOn(row.modelData) ? Theme.error : Theme.subtextDim
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontBodySm
@@ -618,15 +705,16 @@ ShellRoot {
 
                         // a required piece is not a choice, so it gets no switch at
                         // all: a disabled one still reads as something you could
-                        // have had, which is the wrong thing to say
+                        // have had, which is the wrong thing to say. An app that is
+                        // already there has nothing left to switch either
                         Icon {
                             id: sw
 
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.dp(22)
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: row.modelData.required === true
-                            name: "lock"
+                            visible: row.modelData.required === true || row.modelData.installed === true
+                            name: row.modelData.installed ? "check" : "lock"
                             size: Theme.dp(18)
                             color: Theme.subtextDim
                         }
@@ -635,7 +723,7 @@ ShellRoot {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.dp(16)
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: row.modelData.required !== true
+                            visible: row.modelData.required !== true && !row.modelData.installed
                             checked: root.isOn(row.modelData)
                             disabled: row.locked
                             onToggled: root.toggle(row.modelData)
@@ -667,7 +755,7 @@ ShellRoot {
                         anchors.rightMargin: Theme.dp(16)
                         anchors.verticalCenter: parent.verticalCenter
                         height: Math.max(Theme.dp(40), pingLabel.implicitHeight)
-                        visible: root.step === 1
+                        visible: root.step === root.lastStep
 
                         Icon {
                             id: pingCheck
@@ -716,17 +804,17 @@ ShellRoot {
                                 if (root.step === 0)
                                     Qt.quit();
                                 else
-                                    root.goTo(0);
+                                    root.goTo(root.step - 1);
                             }
                         }
 
                         Button {
-                            text: root.step === 0 ? "Next" : "Install"
+                            text: root.step < root.lastStep ? "Next" : "Install"
                             variant: "filled"
-                            icon: root.step === 0 ? "arrow_forward" : "download"
+                            icon: root.step < root.lastStep ? "arrow_forward" : "download"
                             onClicked: {
-                                if (root.step === 0)
-                                    root.goTo(1);
+                                if (root.step < root.lastStep)
+                                    root.goTo(root.step + 1);
                                 else
                                     root.install();
                             }

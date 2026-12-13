@@ -12,8 +12,10 @@ Item {
 
     // the big pieces, one orbit each: orbit 0 is innermost
     required property var bodies
-    // the optional feature groups, which share one wide orbit outside the rest
+    // the optional feature groups, or the apps, which share one wide orbit outside the rest
     required property var belt
+    // what the caption calls the belt while it is the one being chosen
+    required property string beltTitle
     // where the belt starts in the shared index space the panel also uses
     required property int beltFrom
     // which tier the panel is on: 0 the system, 1 the belt. Both stay in the
@@ -582,7 +584,7 @@ Item {
                     anchors.margins: -Theme.dp(5)
                     enabled: orrery.stage === 1
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: rock.body?.locked ? Qt.ArrowCursor : Qt.PointingHandCursor
                     onEntered: orrery.bodyEntered(orrery.beltFrom + rock.index)
                     onExited: orrery.bodyExited(orrery.beltFrom + rock.index)
                     onClicked: orrery.bodyToggled(orrery.beltFrom + rock.index)
@@ -620,7 +622,7 @@ Item {
             spacing: Theme.dp(6)
 
             Text {
-                text: orrery.installing ? orrery.phaseText : orrery.here ? orrery.here.label : orrery.stage === 1 ? "Features" : "Your system"
+                text: orrery.installing ? orrery.phaseText : orrery.here ? orrery.here.label : orrery.stage === 1 ? orrery.beltTitle : "Your system"
                 color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontTitleLg

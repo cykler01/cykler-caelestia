@@ -120,7 +120,7 @@ class Demo:
                         found.append(os.path.relpath(os.path.join(root, f[:-4]), base))
         return sorted(found) or FALLBACK_SOURCES
 
-    def run(self, addons):
+    def run(self, addons, apps):
         self.phase("auth", "Asking for your password", 0.0)
         self.wait(0.6)
         self.ask("password", f"[caelestia] password for {USER}:", auth=True)
@@ -196,6 +196,12 @@ class Demo:
             self.line(f"-- Installing: /usr/lib/qt6/qml/Caelestia/{m}/qmldir", 0.05)
         self.line("-- Installing: /etc/xdg/quickshell/caelestia/shell.qml", 0.1)
 
+        if apps:
+            self.phase("apps", "Installing your apps", 0.94)
+            self.line("==> Installing " + " ".join(apps), 0.4)
+            for i, app in enumerate(apps, 1):
+                self.line(f"({i}/{len(apps)}) installing {app}", 0.3)
+
         for addon in addons:
             self.phase(f"addon:{addon}", "Installing the " + addon.replace("-", " "), 0.96)
             self.line("Installing the login screen theme to /usr/share/sddm/themes/cykler-caelestia", 0.4)
@@ -223,9 +229,13 @@ def main():
     for i, r in enumerate(rest):
         if r == "--login-screen" or (r == "--with" and i + 1 < len(rest) and "login-screen" in rest[i + 1].split(",")) or (r.startswith("--with=") and "login-screen" in r[7:].split(",")):
             addons = ["login-screen"]
+    apps = []
+    for i, r in enumerate(rest):
+        if r == "--apps" and i + 1 < len(rest):
+            apps = [n for n in rest[i + 1].split(",") if n]
     demo = Demo(a.src, a.dir)
     try:
-        demo.run(addons)
+        demo.run(addons, apps)
     except Cancelled:
         demo.cancel()
 

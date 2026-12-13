@@ -137,7 +137,7 @@ are grouped by area below.
 |---|---|---|---|
 | **Updates page** | Update the shell and your system packages on pacman or dnf, with Snapper restore points | *Nexus → Updates* | [▶](https://cykler.dev/caelestia/demos/updates) |
 | **Screen time** | App and site usage by hour, day and week, and what each app costs the battery, on a page of its own | *Nexus → Screen time* (a plugin) | - |
-| **Graphical installer** | Install the shell, its add-ons and the login theme from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
+| **Graphical installer** | Install the shell, its add-ons, the login theme and a few everyday apps from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
 | **Keybinds page** | Every keybind, grouped and searchable, and editable in place | *Nexus → Keybinds* | [▶](https://cykler.dev/caelestia/demos/keybinds) |
 | **Hyprland keybinds** | The Caelestia Hyprland config, so the keys work on a fresh account and the Keybinds page fills | `./install.sh --with keybinds` | - |
 | **Shell assets page** | Change the logo, gifs, placeholder images and profile picture | *Nexus → Shell assets* | [▶](https://cykler.dev/caelestia/demos/shell-assets) |
@@ -246,7 +246,9 @@ the window for add-ons, the login theme and rebuilds.
 it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
 skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs sddm and its theme
 and `--with keybinds` copies the Caelestia Hyprland config into `~/.config/hypr` (see
-`./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
+`./install.sh --list-addons` for what else is on offer). `--apps foot,firefox` installs ordinary apps
+along with the shell; both versions of the installer offer the list, and `./install.sh --list-apps` prints
+it. Then start it with `caelestia shell -d`.
 
 > **Note:** do not run `caelestia install` or `caelestia update` with this fork. They install the AUR
 > package `caelestia-shell`, which writes the same files and stops on a conflict. `--with keybinds`

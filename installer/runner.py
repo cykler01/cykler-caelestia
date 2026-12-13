@@ -63,6 +63,7 @@ PHASES = [
     ("configure", "Configuring the build", 0.55),
     ("build", "Building", 0.60),
     ("install", "Installing", 0.92),
+    ("apps", "Installing your apps", 0.94),
     ("done", "Done", 1.00),
 ]
 PHASE_AT = {name: at for name, _, at in PHASES}

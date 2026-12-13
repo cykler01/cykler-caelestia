@@ -17,6 +17,8 @@
 #   ./install.sh --with all             # every add-on
 #   ./install.sh --without login-screen # drop one again
 #   ./install.sh --list-addons          # what the add-ons are, one per line
+#   ./install.sh --apps foot,firefox    # also install these apps ('all', or '' for none)
+#   ./install.sh --list-apps            # what the apps are, one per line
 #   ./install.sh --features ocr,fonts   # only these optional dependency groups
 #   ./install.sh --features ''          # required dependencies only
 #   ./install.sh --list-features        # what the groups are, one per line
@@ -73,6 +75,197 @@ addon_paths() {
     esac
 }
 
+# --- Apps ---
+# Ordinary programs to go with the shell, for an account that has none yet. Like the add-ons,
+# the window builds its switches from this (--list-apps), and none is installed unless picked.
+#
+# command|label|summary|what it is to the keybinds|repo package|aur package|fedora package
+# The command is also the app's name on --apps. The repo package is tried first and the AUR one
+# is for where the repos do not have it (CachyOS carries some that Arch does not). An app with
+# nothing in the Fedora column is not offered there.
+APPS=(
+    "foot|Foot|The terminal, on Super + T|terminal|foot||foot"
+    "firefox|Firefox|The web browser, on Super + W|browser|firefox||firefox"
+    "thunar|Thunar|The file manager, on Super + E|fileExplorer|thunar||Thunar"
+    "codium|VSCodium|The code editor, on Super + C|editor|vscodium|vscodium-bin|"
+    "pwvucontrol|Volume control|Outputs, inputs and app volumes, on Ctrl + Alt + V|audioSettings|pwvucontrol|pwvucontrol|pavucontrol"
+    "btop|btop|A system monitor for the terminal||btop||btop"
+    "mpv|mpv|Plays video and music||mpv||mpv"
+    "loupe|Loupe|Opens pictures||loupe||loupe"
+    "gnome-text-editor|Text Editor|Plain text and notes||gnome-text-editor||gnome-text-editor"
+)
+
+# What each of the config's app keys can open instead of its default, best first
+KEY_APPS=(
+    "terminal|kitty alacritty wezterm ghostty konsole gnome-terminal ptyxis xfce4-terminal xterm"
+    "browser|firefox chromium google-chrome-stable brave zen-browser librewolf vivaldi epiphany"
+    "editor|codium code zed zeditor kate gnome-text-editor gedit mousepad"
+    "fileExplorer|thunar dolphin nautilus nemo pcmanfm-qt pcmanfm"
+    "audioSettings|pwvucontrol pavucontrol"
+)
+
+# -- app_field <name> <1-indexed field>; fails when there is no such app
+app_field() {
+    local a
+    for a in "${APPS[@]}"; do
+        [[ ${a%%|*} == "$1" ]] || continue
+        printf '%s' "$a" | cut -d'|' -f"$2"
+        return 0
+    done
+    return 1
+}
+
+# -- key_app_found <key>; the first installed app that could answer it, or nothing
+key_app_found() {
+    local k a
+    for k in "${KEY_APPS[@]}"; do
+        [[ ${k%%|*} == "$1" ]] || continue
+        for a in ${k#*|}; do
+            command -v "$a" >/dev/null && { echo "$a"; return 0; }
+        done
+    done
+    return 0
+}
+
+app_installed() {
+    command -v "$1" >/dev/null && return 0
+    # Fedora's volume control is a different program from the one it is named after here
+    [[ $(caelestia_distro) == fedora ]] && caelestia_pkg_installed "$(app_field "$1" 7)"
+}
+
+app_offered() {
+    [[ $(caelestia_distro) != fedora || -n $(app_field "$1" 7) ]]
+}
+
+# Whether the keybinds need this one: it answers a key that nothing installed answers yet
+app_suggested() {
+    local key
+    key=$(app_field "$1" 4)
+    [[ -n $key ]] && ! app_installed "$1" && [[ -z $(key_app_found "$key") ]]
+}
+
+list_apps() {
+    local a name installed suggested
+    for a in "${APPS[@]}"; do
+        name=${a%%|*}
+        app_offered "$name" || continue
+        installed=0 suggested=0
+        app_installed "$name" && installed=1
+        app_suggested "$name" && suggested=1
+        printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$(app_field "$name" 2)" "$(app_field "$name" 3)" "$installed" "$suggested"
+    done
+}
+
+WANTED_APPS=()
+# whether --apps was given, even empty, so nothing asks or decides over it
+APPS_NAMED=false
+
+apps_set() {
+    local name
+    APPS_NAMED=true
+    WANTED_APPS=()
+    for name in ${1//,/ }; do
+        if [[ $name == all ]]; then
+            WANTED_APPS=("${APPS[@]%%|*}")
+            return 0
+        fi
+        app_field "$name" 1 >/dev/null || { echo "Unknown app: $name (try --list-apps)" >&2; exit 2; }
+        WANTED_APPS+=("$name")
+    done
+}
+
+# The same list in the terminal, by number. Only what is not installed yet is offered
+ask_apps() {
+    local a name mark reply n picked bad
+    local -a open=() marked=()
+    for a in "${APPS[@]}"; do
+        name=${a%%|*}
+        app_offered "$name" && ! app_installed "$name" && open+=("$name")
+    done
+    (( ${#open[@]} )) || return 0
+
+    echo
+    echo "Apps to install with the shell:"
+    for n in "${!open[@]}"; do
+        name=${open[n]} mark=" "
+        if addon_wanted keybinds && app_suggested "$name"; then
+            mark="*"
+            marked+=("$name")
+        fi
+        printf '  %s %d) %-16s %s\n' "$mark" "$((n + 1))" "$(app_field "$name" 2)" "$(app_field "$name" 3)"
+    done
+    if (( ${#marked[@]} )); then
+        echo "The keybinds open the ones marked *, and nothing installed does the same job."
+    fi
+
+    while true; do
+        reply=""
+        if (( ${#marked[@]} )); then
+            read -rp "Numbers to install, 'all' or 'none' [Enter for the marked ones] " reply || reply=none
+        else
+            read -rp "Numbers to install, or 'all' [Enter for none] " reply || reply=none
+        fi
+        picked="" bad=""
+        for n in ${reply//,/ }; do
+            case $n in
+                all) picked="${open[*]}" ;;
+                none) picked="" ;;
+                *)
+                    if [[ $n =~ ^[1-9][0-9]?$ ]] && (( n <= ${#open[@]} )); then
+                        picked+=" ${open[n - 1]}"
+                    else
+                        bad=$n
+                    fi
+                    ;;
+            esac
+        done
+        [[ -z $bad ]] && break
+        echo "There is no '$bad' in the list."
+    done
+    [[ -z ${reply//[[:space:],]/} ]] && picked="${marked[*]}"
+    apps_set "$picked"
+}
+
+# Nothing in here stops the install: the shell is already in, and works without them
+install_apps() {
+    local name repo aur failed=""
+    local -a pkgs=() aurs=()
+    for name in "$@"; do
+        app_installed "$name" && continue
+        if [[ $(caelestia_distro) == fedora ]]; then
+            repo=$(app_field "$name" 7)
+            if [[ -n $repo ]]; then
+                pkgs+=("$repo")
+            else
+                echo "WARNING: Fedora does not package $name, so it was not installed."
+            fi
+            continue
+        fi
+        repo=$(app_field "$name" 5)
+        aur=$(app_field "$name" 6)
+        if [[ -z $aur ]] || pacman -Si "$repo" &>/dev/null; then
+            pkgs+=("$repo")
+        elif $REPO_ONLY; then
+            echo "WARNING: $name is only in the AUR, which --repo-only leaves out."
+        else
+            aurs+=("$aur")
+        fi
+    done
+    if (( ${#pkgs[@]} )); then
+        echo "==> Installing ${pkgs[*]}"
+        caelestia_pkg_install_quiet "${pkgs[@]}" || failed+=" ${pkgs[*]}"
+    fi
+    # one at a time, so one that does not build leaves the others alone
+    for aur in "${aurs[@]+"${aurs[@]}"}"; do
+        echo "==> Installing $aur from the AUR"
+        caelestia_aur_install_quiet "$aur" || failed+=" $aur"
+    done
+    if [[ -n $failed ]]; then
+        echo "WARNING: these apps were not installed:$failed"
+    fi
+    return 0
+}
+
 # --- The keybinds add-on ---
 # The keys themselves are Hyprland's, and the shell draws its Keybinds page from
 # ~/.config/hypr/variables.lua, so an account without that folder has no keys and
@@ -88,32 +281,23 @@ DOTS_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/cykler-caelestia/dots"
 # this) points the key at that instead. Only a hypr-vars.lua that is not there yet, or still
 # the empty one the config writes, is filled in; one with anything in it is the user's.
 pick_default_apps() {
-    local vars=$1 out=$2 key def alt a found lines="" missing=""
+    local vars=$1 out=$2 key def found lines="" missing=""
     [[ -f $vars ]] || return 0
     if [[ -f $out ]] && [[ $(tr -d '[:space:]' < "$out") != "return{}" ]]; then
         return 0
     fi
-    while IFS='|' read -r key alt; do
+    for key in "${KEY_APPS[@]%%|*}"; do
         def=$(sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*\"\([^\" ]*\).*/\1/p" "$vars" | head -n1)
         [[ -n $def ]] || continue
         command -v "$def" >/dev/null && continue
-        found=""
-        for a in $alt; do
-            command -v "$a" >/dev/null && { found=$a; break; }
-        done
+        found=$(key_app_found "$key")
         if [[ -n $found ]]; then
             lines+="    $key = \"$found\",\n"
             echo "==> $def is not installed, so its key opens $found instead"
         else
             missing+=" $def"
         fi
-    done <<'APPS'
-terminal|kitty alacritty wezterm ghostty konsole gnome-terminal ptyxis xfce4-terminal xterm
-browser|firefox chromium google-chrome-stable brave zen-browser librewolf vivaldi epiphany
-editor|codium code zed kate gnome-text-editor gedit mousepad
-fileExplorer|thunar dolphin nautilus nemo pcmanfm-qt pcmanfm
-audioSettings|pwvucontrol pavucontrol
-APPS
+    done
     if [[ -n $lines ]]; then
         printf 'return {\n%b}\n' "$lines" > "$out"
         echo "    (set in $out)"
@@ -351,6 +535,15 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || { echo "--without needs an add-on's name" >&2; exit 2; }
             addon_drop "$2"; shift 2 ;;
         --without=*) addon_drop "${1#*=}"; shift ;;
+        --apps)
+            [[ $# -ge 2 ]] || { echo "--apps needs a value, e.g. 'foot,firefox' (try --list-apps)" >&2; exit 2; }
+            apps_set "$2"; shift 2 ;;
+        --apps=*) apps_set "${1#*=}"; shift ;;
+        --list-apps)
+            source "$(dirname "${BASH_SOURCE[0]}")/scripts/distro.sh"
+            list_apps
+            exit 0
+            ;;
         # the names these had before add-ons were a list
         --login-screen) addon_add login-screen; shift ;;
         --no-login-screen) addon_drop login-screen; shift ;;
@@ -529,6 +722,10 @@ if can_ask && ! $ADDONS_NAMED && ! addon_wanted keybinds && hypr_is_stock && ! s
     confirm_yes "Install the Caelestia Hyprland config?" && addon_add keybinds
 fi
 
+if can_ask && ! $APPS_NAMED; then
+    ask_apps
+fi
+
 # --- Dependencies ---
 phase deps
 if $INSTALL_DEPS; then
@@ -609,6 +806,13 @@ PY
 }
 
 record_repo_path
+
+# --- Apps ---
+# before the add-ons: the keybinds one points each key at what is installed by then
+if (( ${#WANTED_APPS[@]} )); then
+    phase apps
+    install_apps "${WANTED_APPS[@]}"
+fi
 
 # --- Add-ons ---
 # after the shell, so a half-finished build never leaves the login screen
