@@ -268,6 +268,42 @@ fi
 
 
 # --- Arch --------------------------------------------------------------------
+
+# makepkg needs the base-devel group and does not pull it in itself. A fresh Arch
+# install has none of it, so a build stops on "Cannot find the fakeroot binary"
+# and "Cannot find the debugedit binary", and neither message names the group
+# that fixes it. Every AUR package here, and an AUR helper itself, is built with
+# makepkg, so this runs before any of those builds.
+BUILD_TOOLS=(gcc make pkgconf fakeroot debugedit)
+
+# One per line, empty when all of them are there.
+caelestia_missing_build_tools() {
+    local t
+    for t in "${BUILD_TOOLS[@]}"; do
+        command -v "$t" >/dev/null 2>&1 || printf '%s\n' "$t"
+    done
+}
+
+# Returns nonzero when a tool is still missing after asking. base-devel is a
+# group, so pacman takes it by name and expands it.
+caelestia_ensure_build_tools() {
+    local missing
+    missing=$(caelestia_missing_build_tools)
+    [[ -z $missing ]] && return 0
+    echo
+    echo "==> Missing build tools: $(echo $missing)"
+    echo "    makepkg cannot build AUR packages without them. They come with"
+    echo "    base-devel, which Arch does not install by default."
+    if confirm "Install base-devel now?"; then
+        caelestia_pkg_install_quiet base-devel
+        missing=$(caelestia_missing_build_tools)
+        [[ -z $missing ]] && return 0
+        echo "==> Still missing: $(echo $missing)"
+    fi
+    echo "    Install the group and rerun: sudo pacman -S base-devel"
+    return 1
+}
+
 REPO_PKGS=("${REQ_REPO[@]}")
 AUR_PKGS=("${REQ_AUR[@]}")
 PICKED=()
@@ -323,6 +359,8 @@ if [[ -z "$AUR_HELPER" ]]; then
     echo "==> No AUR helper (yay/paru) found. One is needed to reach the AUR,"
     echo "    and the AUR is where quickshell and the icon font come from, so"
     echo "    without it the shell has nothing to run on."
+    caelestia_ensure_build_tools ||
+        { echo "==> yay cannot be built, so the AUR packages stay uninstalled."; exit 1; }
     if confirm "Install yay now (clones and builds it with makepkg)?"; then
         tmpdir=$(mktemp -d)
         git clone https://aur.archlinux.org/yay.git "$tmpdir/yay"
@@ -343,7 +381,14 @@ echo "    optional either:"
 printf '    %s\n' "${REQ_AUR[@]}"
 echo
 if confirm "Install the required AUR packages?"; then
-    "$AUR_HELPER" -S --needed "${AUR_PKGS[@]}"
+    # a helper can be there with base-devel missing: the AUR packages it pulls
+    # still build here, through makepkg
+    if caelestia_ensure_build_tools; then
+        "$AUR_HELPER" -S --needed "${AUR_PKGS[@]}"
+    else
+        echo "==> Without base-devel the AUR build cannot run. After installing it:"
+        echo "    $AUR_HELPER -S --needed ${AUR_PKGS[*]}"
+    fi
 else
     echo "==> Skipped AUR packages. You'll need to install these manually:"
     printf '    %s\n' "${AUR_PKGS[@]}"
@@ -366,7 +411,7 @@ if caelestia_libcava_stale; then
     echo "    dependency as satisfied, and the shell will not start until it is"
     echo "    rebuilt against what is installed now."
     if confirm "Rebuild libcava now?"; then
-        caelestia_rebuild_libcava ||
+        caelestia_ensure_build_tools && caelestia_rebuild_libcava ||
             echo "==> Rebuild did not finish. Run 'yay -S --rebuild --answerclean All libcava' by hand."
     else
         echo "==> Skipped. Before starting the shell, run:"
