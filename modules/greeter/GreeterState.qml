@@ -78,6 +78,48 @@ Scope {
                 }));
     }
 
+    // An Exec line as the arguments it stands for, quoted the desktop entry way. Sent to greetd as
+    // they are: it joins them with spaces and runs that through its own `sh -c "... exec <cmd>"`
+    // (so /etc/profile is read first), which is why wrapping them in another sh -c broke every
+    // session: that became `sh -c exec <program>`, which runs nothing and exits at once.
+    // Field codes (%f and the like) mean nothing to a session, so they're dropped
+    function splitExec(exec: string): var {
+        const args = [];
+        let cur = "";
+        let quoted = false;
+        let inArg = false;
+        for (let i = 0; i < exec.length; i++) {
+            const c = exec[i];
+            if (quoted) {
+                if (c === "\\" && i + 1 < exec.length)
+                    cur += exec[++i];
+                else if (c === "\"")
+                    quoted = false;
+                else
+                    cur += c;
+            } else if (c === "\"") {
+                quoted = true;
+                inArg = true;
+            } else if (c === " " || c === "\t") {
+                if (inArg)
+                    args.push(cur);
+                cur = "";
+                inArg = false;
+            } else if (c === "%" && i + 1 < exec.length) {
+                if (exec[++i] === "%") {
+                    cur += "%";
+                    inArg = true;
+                }
+            } else {
+                cur += c;
+                inArg = true;
+            }
+        }
+        if (inArg)
+            args.push(cur);
+        return args;
+    }
+
     // grep's "file:Key=value" lines, one session per file. Only the first of each key counts, since
     // a desktop file's later [Desktop Action] sections have names of their own
     function parseSessions(text: string): void {
@@ -101,13 +143,14 @@ Scope {
                 continue;
             seen.add(s.id);
 
-            // Field codes (%f and the like) mean nothing to a session
-            const exec = s.Exec.replace(/%[a-zA-Z%]/g, "").trim();
+            const command = root.splitExec(s.Exec);
+            if (command.length === 0)
+                continue;
             const desktops = (s.DesktopNames ?? "").split(";").filter(d => d).join(":");
             list.push({
                 id: s.id,
                 name: s.Name || s.id,
-                command: ["/bin/sh", "-c", `exec ${exec}`],
+                command,
                 env: ["XDG_SESSION_TYPE=wayland", `XDG_SESSION_DESKTOP=${s.id}`, ...(desktops ? [`XDG_CURRENT_DESKTOP=${desktops}`] : [])]
             });
         }

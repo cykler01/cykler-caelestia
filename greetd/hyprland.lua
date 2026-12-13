@@ -52,6 +52,9 @@ hl.config({
 load("keyboard.lua")
 load("local.lua")
 
+-- greetd only starts the picked session once this compositor has gone, so it has to exit with the
+-- greeter. Under a Lua config hyprctl takes a Lua dispatcher, not the old "dispatch exit" (which it
+-- refuses); the pkill is the last resort, and can only reach the greeter account's own Hyprland
 hl.on("hyprland.start", function()
-    hl.exec_cmd("/usr/lib/caelestia-greeter/greetd-greeter.sh; hyprctl dispatch exit")
+    hl.exec_cmd([[/usr/lib/caelestia-greeter/greetd-greeter.sh; hyprctl dispatch 'hl.dsp.exit()' || hyprctl dispatch exit || pkill -x -u "$(id -u)" Hyprland]])
 end)
