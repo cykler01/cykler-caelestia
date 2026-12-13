@@ -383,8 +383,15 @@ echo
 if confirm "Install the required AUR packages?"; then
     # a helper can be there with base-devel missing: the AUR packages it pulls
     # still build here, through makepkg
+    # without these yay stops to ask about clean builds and diffs, which mean nothing to
+    # someone installing a shell; paru's review menu is the same question
+    aur_quiet=()
+    case $AUR_HELPER in
+        yay) aur_quiet=(--answerclean All --answerdiff None) ;;
+        paru) aur_quiet=(--skipreview) ;;
+    esac
     if caelestia_ensure_build_tools; then
-        "$AUR_HELPER" -S --needed "${AUR_PKGS[@]}"
+        "$AUR_HELPER" -S --needed "${aur_quiet[@]+"${aur_quiet[@]}"}" "${AUR_PKGS[@]}"
     else
         echo "==> Without base-devel the AUR build cannot run. After installing it:"
         echo "    $AUR_HELPER -S --needed ${AUR_PKGS[*]}"
