@@ -384,6 +384,11 @@ install_keybinds() {
     mkdir -p "$hypr" "$conf/caelestia"
     cp -a "$DOTS_DIR/hypr/." "$hypr/"
     install_icons
+    # no terminal at all leaves no way to fix anything from inside the session, so unless the
+    # apps were chosen by name, this one comes with the keys
+    if ! $APPS_NAMED && app_suggested foot; then
+        install_apps foot
+    fi
     pick_default_apps "$hypr/variables.lua" "$conf/caelestia/hypr-vars.lua"
 
     echo "==> The keybinds are in $hypr"
