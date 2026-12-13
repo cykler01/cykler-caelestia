@@ -102,7 +102,7 @@ Singleton {
         onExited: code => {
             if (code !== 0) {
                 root.state = "error";
-                root.errorText = Tr.tr("Could not read the scheduling state. Is the repository path right?");
+                root.errorText = Tr.tr("Could not read the scheduling state of %1. Is the repository path right?").arg(Paths.shortenHome(root.repoPath));
                 return;
             }
             root.checked = true;

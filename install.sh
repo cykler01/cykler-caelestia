@@ -546,6 +546,46 @@ cmake --build build
 phase install
 sudo cmake --install build
 
+# --- Checkout path ---
+# The Update page and the Shell priority fix run a script from the checkout this build came
+# from, and neither can guess where that is: it is wherever you cloned it, not a fixed place.
+# Both fall back to ~/Documents/Github/cykler-caelestia, which is wrong for most people, and
+# say the repository path is wrong when the script is not there. So write the path down once,
+# here, where it is known for certain.
+record_repo_path() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}/caelestia/shell.json"
+    command -v python3 >/dev/null || return 0
+    mkdir -p "$(dirname "$conf")"
+
+    # python3 rather than jq, which is not a dependency of the shell
+    # $PWD, not $SRC: run from anywhere, this script clones the repo and moves into it
+    python3 - "$conf" "$PWD" <<'PY'
+import json, os, sys
+
+conf_path, checkout = sys.argv[1], os.path.realpath(sys.argv[2])
+try:
+    with open(conf_path) as f:
+        conf = json.load(f)
+except (OSError, ValueError):
+    conf = {}
+if not isinstance(conf, dict):
+    conf = {}
+services = conf.get("services")
+if not isinstance(services, dict):
+    services = {}
+services["repoPath"] = checkout
+conf["services"] = services
+
+tmp = conf_path + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(conf, f, indent=4, sort_keys=True)
+    f.write("\n")
+os.replace(tmp, conf_path)
+PY
+}
+
+record_repo_path
+
 # --- Add-ons ---
 # after the shell, so a half-finished build never leaves the login screen
 # pointing at a theme that is not there yet
