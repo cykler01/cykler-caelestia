@@ -531,10 +531,74 @@ check_polkit_agent() {
         echo "      started from: $f"
     done
     echo "      Only one agent can hold a session, so the shell's own password prompt will not"
-    echo "      appear until that one is stopped. Disable it there, then log back in."
+    echo "      appear until that one is stopped."
+
+    # A system-wide autostart entry is turned off for this account alone by a copy of it in
+    # ~/.config/autostart saying Hidden=true; deleting that copy turns it back on. A line in a
+    # config file is the user's own, so that is left to them.
+    local -a sys=() rest=()
+    for f in "${hits[@]}"; do
+        if [[ $f == /etc/xdg/autostart/*.desktop ]]; then sys+=("$f"); else rest+=("$f"); fi
+    done
+    if (( ${#sys[@]} )) && can_ask && confirm_yes "      Turn it off for this account?"; then
+        local dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+        mkdir -p "$dir"
+        for f in "${sys[@]}"; do
+            printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "${f##*/}" > "$dir/${f##*/}"
+            echo "      Turned off: $dir/${f##*/} (delete it to turn the agent back on)"
+        done
+        if (( ${#rest[@]} )); then
+            echo "      The line(s) above in your own config still start one; remove those too."
+        fi
+        echo "      Log out and back in for it to take effect."
+    else
+        echo "      Disable it there, then log back in."
+    fi
 }
 
 check_polkit_agent
+
+# The same goes for notifications: one daemon owns org.freedesktop.Notifications, and the shell
+# shows nothing while another does. Most of them (dunst, mako, swaync) are started by D-Bus the
+# first time anything sends a notification, so even one nobody asked for can get there before
+# the shell does; Hyprland setups often pull dunst in. A service file of the same name in the
+# account's own dbus-1/services comes first, so one there that starts nothing keeps it from
+# being started, for this account only, and deleting it undoes that.
+check_notification_daemon() {
+    local user_dir="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
+    local -a files=() names=()
+    local f d
+    while IFS= read -r -d '' f; do
+        [[ -f $user_dir/${f##*/} ]] && continue
+        files+=("$f")
+        names+=("$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$f" | head -n1 | xargs -r basename)")
+    done < <(grep -lZs '^Name=org\.freedesktop\.Notifications$' \
+        /usr/share/dbus-1/services/*.service /usr/local/share/dbus-1/services/*.service || true)
+    (( ${#files[@]} )) || return 0
+
+    echo
+    echo "NOTE: another notification daemon is installed: ${names[*]}"
+    echo "      It starts the first time anything sends a notification, and while it runs the"
+    echo "      shell's own notifications do not appear."
+    if can_ask && confirm_yes "      Stop it from starting for this account?"; then
+        mkdir -p "$user_dir"
+        for f in "${files[@]}"; do
+            printf '[D-BUS Service]\nName=org.freedesktop.Notifications\nExec=/bin/false\n' > "$user_dir/${f##*/}"
+            echo "      Turned off: $user_dir/${f##*/} (delete it to turn it back on)"
+        done
+        # the bus reads service files at login, so have it read them again now
+        busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+            ReloadConfig >/dev/null 2>&1 || true
+        for d in "${names[@]}"; do
+            [[ -n $d ]] && pkill -x -u "$(id -u)" "$d" 2>/dev/null || true
+        done
+        echo "      Restart the shell (or log out and back in) so it takes over notifications."
+    else
+        echo "      To keep it from starting, remove its package or stop whatever launches it."
+    fi
+}
+
+check_notification_daemon
 
 # --- Install count ---
 # One anonymous ping per machine, so the site can show how many installs there are. Nothing about
