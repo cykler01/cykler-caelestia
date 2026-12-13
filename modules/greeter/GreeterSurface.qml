@@ -3,10 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
 import Caelestia.Config
 import Caelestia.Multimedia
 import Caelestia.State
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.modules.lock.canvas
 import qs.modules.lock.layouts
@@ -143,6 +145,12 @@ Item {
                 const u = root.greeterState.users[root.greeterState.userIndex];
                 return u?.realName || u?.name || root.greeterState.user;
             }
+            options: root.greeterState.users.map(u => ({
+                        value: u.name,
+                        text: u.realName || u.name
+                    }))
+            current: root.greeterState.user
+            onPicked: value => root.greeterState.pickUser(value)
             onStep: step => root.greeterState.cycleUser(step)
         }
 
@@ -150,6 +158,12 @@ Item {
             visible: root.greeterState.sessions.length > 0
             icon: "desktop_windows"
             label: root.greeterState.session?.name ?? ""
+            options: root.greeterState.sessions.map(s => ({
+                        value: s.id,
+                        text: s.name
+                    }))
+            current: root.greeterState.session?.id ?? ""
+            onPicked: value => root.greeterState.sessionId = value
             onStep: step => root.greeterState.cycleSession(step)
         }
 
@@ -158,22 +172,28 @@ Item {
         }
     }
 
-    // A pill naming the current pick. A click moves on to the next one, the wheel goes either way
+    // A pill naming the current pick, the same height as the power buttons beside it. A click opens
+    // the list to pick from, above the pill; the wheel steps through it without opening anything
     component Picker: StyledRect {
         id: picker
 
         required property string icon
         required property string label
+        // [{value, text}], and the value picked now
+        property var options: []
+        property string current
 
+        signal picked(value: string)
         signal step(step: int)
 
+        Layout.fillHeight: true
         implicitWidth: pickerRow.implicitWidth + Tokens.padding.large * 2
         implicitHeight: pickerRow.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.full
         color: Colours.tPalette.m3surfaceContainer
 
         StateLayer {
-            onClicked: picker.step(1)
+            onClicked: menu.expanded = !menu.expanded
         }
 
         WheelHandler {
@@ -202,8 +222,37 @@ Item {
 
             MaterialIcon {
                 Layout.alignment: Qt.AlignVCenter
-                text: "unfold_more"
+                text: menu.expanded ? "expand_more" : "expand_less"
                 color: Colours.palette.m3onSurfaceVariant
+            }
+        }
+
+        Variants {
+            id: optionItems
+
+            model: picker.options
+
+            MenuItem {
+                required property var modelData
+
+                text: modelData.text
+                value: modelData.value
+                icon: modelData.value === picker.current ? "check" : ""
+            }
+        }
+
+        Menu {
+            id: menu
+
+            attachTo: picker
+            attachSideY: Menu.Top
+            thisSideY: Menu.Bottom
+            marginY: -Tokens.spacing.small
+            items: optionItems.instances
+            active: optionItems.instances.find(i => i.value === picker.current) ?? null
+            onItemSelected: item => {
+                if (item.value !== picker.current)
+                    picker.picked(item.value);
             }
         }
     }
