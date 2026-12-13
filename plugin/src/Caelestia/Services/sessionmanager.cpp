@@ -7,6 +7,7 @@
 #include <qdbuspendingreply.h>
 #include <qdbusreply.h>
 #include <qloggingcategory.h>
+#include <qprocess.h>
 
 #include "core/toaster.hpp"
 #include "util/i18n.hpp"
@@ -113,6 +114,16 @@ bool SessionManager::exec(const QStringList& command) {
 }
 
 void SessionManager::logout() {
+    // NOTE(fork): Hyprland leaves by itself when its exit dispatcher is called, and the
+    // login screen comes back after a session that ends on its own. Terminating the
+    // session through logind kills the compositor instead: sddm's session helper then
+    // exits with an error, sddm reads that as a crashed session, and the screen stays
+    // black with no greeter. Hyprland 0.55 and later take the dispatcher from Lua.
+    if (qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE") &&
+        QProcess::startDetached(u"hyprctl"_s, { u"dispatch"_s, u"hl.dsp.exit()"_s })) {
+        return;
+    }
+
     callSession(u"Terminate"_s);
 }
 
