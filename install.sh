@@ -82,6 +82,48 @@ addon_paths() {
 DOTS_URL="https://github.com/caelestia-dots/caelestia.git"
 DOTS_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/cykler-caelestia/dots"
 
+# The config's keys start foot, firefox, codium, thunar and pwvucontrol, and a fresh install
+# seldom has all of them, so Super+T and the rest do nothing at all. Where one is missing and
+# something that does the same job is installed, hypr-vars.lua (the config's own place for
+# this) points the key at that instead. Only a hypr-vars.lua that is not there yet, or still
+# the empty one the config writes, is filled in; one with anything in it is the user's.
+pick_default_apps() {
+    local vars=$1 out=$2 key def alt a found lines="" missing=""
+    [[ -f $vars ]] || return 0
+    if [[ -f $out ]] && [[ $(tr -d '[:space:]' < "$out") != "return{}" ]]; then
+        return 0
+    fi
+    while IFS='|' read -r key alt; do
+        def=$(sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*\"\([^\" ]*\).*/\1/p" "$vars" | head -n1)
+        [[ -n $def ]] || continue
+        command -v "$def" >/dev/null && continue
+        found=""
+        for a in $alt; do
+            command -v "$a" >/dev/null && { found=$a; break; }
+        done
+        if [[ -n $found ]]; then
+            lines+="    $key = \"$found\",\n"
+            echo "==> $def is not installed, so its key opens $found instead"
+        else
+            missing+=" $def"
+        fi
+    done <<'APPS'
+terminal|kitty alacritty wezterm ghostty konsole gnome-terminal ptyxis xfce4-terminal xterm
+browser|firefox chromium google-chrome-stable brave zen-browser librewolf vivaldi epiphany
+editor|codium code zed kate gnome-text-editor gedit mousepad
+fileExplorer|thunar dolphin nautilus nemo pcmanfm-qt pcmanfm
+audioSettings|pwvucontrol pavucontrol
+APPS
+    if [[ -n $lines ]]; then
+        printf 'return {\n%b}\n' "$lines" > "$out"
+        echo "    (set in $out)"
+    fi
+    if [[ -n $missing ]]; then
+        echo "==> Not installed, so their keys do nothing until they are:$missing"
+        echo "    Install them, or name what you use instead in $out"
+    fi
+}
+
 install_keybinds() {
     local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
     local hypr="$conf/hypr"
@@ -124,6 +166,7 @@ install_keybinds() {
 
     mkdir -p "$hypr" "$conf/caelestia"
     cp -a "$DOTS_DIR/hypr/." "$hypr/"
+    pick_default_apps "$hypr/variables.lua" "$conf/caelestia/hypr-vars.lua"
 
     echo "==> The keybinds are in $hypr"
     echo "    Do not edit anything in there: an update replaces it. Your own settings go in"
