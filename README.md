@@ -229,11 +229,22 @@ cd cykler-caelestia
 ./install.sh
 ```
 
+The installer has a window and a terminal version, and it asks the same questions in both:
+
+| Command | What you get |
+|---|---|
+| `./install.sh` | The window where one can open, this terminal otherwise |
+| `./install.sh --gui` | Always the window |
+| `./install.sh --terminal` | Always this terminal |
+
+The window is drawn by `quickshell`, which this same install is putting there, so a first install on
+a bare system runs in the terminal and says so. Once the shell is in, `./install.sh --gui` opens
+the window for add-ons, the login theme and rebuilds.
+
 `install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
 it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
-skip AUR packages, or `-y` to skip the prompts. `--gui` asks all of the same questions in a window
-instead, and `--with login-screen` also installs the SDDM theme (see `./install.sh --list-addons`
-for what else is on offer). Then start it with `caelestia shell -d`.
+skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs the SDDM theme
+(see `./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
 
 **Fedora (45+)** uses the same commands. The installer enables the
 [`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for

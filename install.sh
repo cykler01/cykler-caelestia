@@ -3,12 +3,13 @@
 # install.sh — full first-time install of cykler-caelestia (Arch Linux or Fedora)
 #
 # Usage:
-#   ./install.sh                        # install dependencies, then build and install
+#   ./install.sh                        # install dependencies, then build and install;
+#                                       # the window when one can open, this terminal otherwise
 #   ./install.sh --install-deps false   # skip dependencies (already installed)
 #   ./install.sh --repo-only            # pass through: skip AUR packages / Fedora source builds
 #   ./install.sh --yes                  # don't ask for confirmation (for scripting/CI)
 #   ./install.sh --no-ping              # don't count this install anonymously
-#   ./install.sh --gui                  # do all of this from a window
+#   ./install.sh --gui                  # do all of this from a window (or say why it cannot)
 #   ./install.sh --terminal             # stay here, even where a window would open
 #   ./install.sh --modules 'plugin;shell'  # build only these (default: extras;plugin;shell)
 #   ./install.sh --with login-screen    # also install an add-on (repeatable, or comma separated)
@@ -227,14 +228,44 @@ if [[ -z "$WITH_GUI" ]]; then
     fi
 fi
 
-if [[ $WITH_GUI -eq 1 ]]; then
-    if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
-        echo "No Wayland session here, so the install carries on in the terminal."
+# Why the window cannot open on this machine, or nothing when it can. Spelled out
+# because the usual reason is the one nobody expects: the window is drawn by
+# quickshell, which is often the very thing being installed.
+# -t is tested out here and kept: gui_blocker is read through a command
+# substitution, whose stdout is a pipe, so the test inside it would always say no
+[[ -t 1 ]] && gui_tty=1 || gui_tty=0
+gui_blocker() {
+    if [[ ! -f "$SRC/installer.qml" ]]; then
+        echo "installer.qml is missing from this checkout"
+    elif [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+        echo "there is no Wayland session to open it in"
+    elif (( ! gui_tty )); then
+        echo "this is not a terminal, so nothing here could draw a window"
     elif ! command -v qs >/dev/null; then
-        echo "quickshell is not installed yet, so the install carries on in the terminal."
-    else
-        echo "Opening the installer window (./install.sh --terminal stays here)."
+        echo "quickshell (qs) is not installed yet, and the window is drawn with it"
+    fi
+}
+
+if [[ $WITH_GUI -eq 1 ]]; then
+    blocker=$(gui_blocker)
+    if [[ -z $blocker ]]; then
+        echo "Opening the installer window. To stay in the terminal, run ./install.sh --terminal."
         CYKLER_INSTALL_ARGS="${GUI_ARGS[*]}" exec qs -p "$SRC/installer.qml"
+    fi
+    echo "No installer window: $blocker."
+    echo "Carrying on in the terminal; ./install.sh --gui tries again once that is sorted."
+else
+    # The window is the default wherever it can open, so where it cannot, say that
+    # it exists and how to reach it. Not from inside the window itself, whose
+    # output this would only land in the runner's log.
+    if [[ ${CYKLER_INSTALLER:-0} != 1 ]]; then
+        blocker=$(gui_blocker)
+        if [[ -n $blocker ]]; then
+            echo "This installer has a window too, but not here: $blocker."
+            echo "So it runs in the terminal. After this: ./install.sh --gui for the window,"
+            echo "or ./install.sh --terminal to stay here."
+            echo
+        fi
     fi
 fi
 
