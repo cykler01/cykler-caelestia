@@ -124,6 +124,39 @@ APPS
     fi
 }
 
+# The config sets QT_QPA_PLATFORMTHEME=qtengine, and the theme qtengine is told to use is
+# Papirus. Without the two of them Qt has no icon theme at all, and every app icon in the shell
+# is a checkerboard.
+install_icons() {
+    echo "==> Installing the icon theme the config uses"
+    caelestia_pkg_installed papirus-icon-theme || caelestia_pkg_install_quiet papirus-icon-theme ||
+        echo "WARNING: papirus-icon-theme was not installed, so app icons will be missing."
+
+    if ! caelestia_pkg_installed qtengine; then
+        if [[ $(caelestia_distro) == fedora ]]; then
+            echo "WARNING: Fedora does not package qtengine, which the config takes its Qt icons from."
+            echo "         Until it is built from https://github.com/kossLAN/qtengine, app icons can be missing."
+        elif $REPO_ONLY; then
+            echo "WARNING: qtengine is only in the AUR, which --repo-only leaves out. App icons will be missing until it is installed."
+        else
+            caelestia_aur_install_quiet qtengine ||
+                echo "WARNING: qtengine was not installed, so app icons will be missing. Install it from the AUR."
+        fi
+    fi
+
+    # qtengine reads the theme's name from a file the cli writes along with the colours, so an
+    # account that has never had a scheme set has no such file. Setting the one it already has
+    # writes it without changing anything
+    if [[ ! -f ${XDG_CONFIG_HOME:-$HOME/.config}/qtengine/config.json ]] && command -v caelestia >/dev/null; then
+        if [[ -f ${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/scheme.json ]]; then
+            caelestia scheme set -n "$(caelestia scheme get -n)"
+        else
+            caelestia scheme set -n caelestia
+        fi || echo "WARNING: could not write qtengine's config. Picking a colour scheme in the shell writes it."
+    fi
+    return 0
+}
+
 install_keybinds() {
     local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
     local hypr="$conf/hypr"
@@ -166,6 +199,7 @@ install_keybinds() {
 
     mkdir -p "$hypr" "$conf/caelestia"
     cp -a "$DOTS_DIR/hypr/." "$hypr/"
+    install_icons
     pick_default_apps "$hypr/variables.lua" "$conf/caelestia/hypr-vars.lua"
 
     echo "==> The keybinds are in $hypr"

@@ -58,6 +58,24 @@ caelestia_pkg_install_quiet() {
     esac
 }
 
+# The AUR helper that is installed, or nothing.
+caelestia_aur_helper() {
+    local h
+    for h in yay paru; do
+        command -v "$h" >/dev/null 2>&1 && { echo "$h"; return 0; }
+    done
+    return 0
+}
+
+# Install packages from the AUR without asking. Fails when there is no helper.
+caelestia_aur_install_quiet() {
+    case "$(caelestia_aur_helper)" in
+        yay) yay -S --needed --noconfirm --answerclean All --answerdiff None "$@" ;;
+        paru) paru -S --needed --noconfirm --skipreview "$@" ;;
+        *) return 1 ;;
+    esac
+}
+
 # The quickshell package the shell expects; the stable releases lag behind it.
 caelestia_quickshell_pkg() {
     echo quickshell-git
