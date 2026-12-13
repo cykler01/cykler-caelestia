@@ -34,7 +34,15 @@ command -v git >/dev/null || "${PKG_INSTALL[@]}" git
 
 if [[ -d "$DEST" ]]; then
     [[ -d "$DEST/.git" ]] || { echo "./$DEST already exists and isn't a git checkout - move it aside first." >&2; exit 1; }
-    echo "Found an existing checkout at ./$DEST, using it as-is."
+    # An earlier run's copy would otherwise install whatever was current back then. Brought up
+    # to date only when that is safe: nothing changed in it by hand, and a plain fast-forward.
+    if [[ -n $(git -C "$DEST" status --porcelain 2>/dev/null) ]]; then
+        echo "Found an existing checkout at ./$DEST with local changes, using it as-is."
+    elif git -C "$DEST" pull --ff-only --quiet 2>/dev/null; then
+        echo "Found an existing checkout at ./$DEST, updated it."
+    else
+        echo "Found an existing checkout at ./$DEST but could not update it, using it as-is."
+    fi
 else
     git clone "$REPO_URL" "$DEST"
 fi
