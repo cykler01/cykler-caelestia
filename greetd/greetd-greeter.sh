@@ -12,6 +12,7 @@
 #                         (default /var/lib/caelestia-greeter)
 # CAELESTIA_GREETER_QML   the greeter's entry point
 #                         (default /etc/xdg/quickshell/caelestia/greeter.qml)
+# CAELESTIA_GREETD_ETC    where caelestia/monitor is read from (default /etc/greetd)
 
 set -u
 
@@ -29,6 +30,10 @@ mkdir -p "$XDG_CACHE_HOME" "$XDG_DATA_HOME" 2>/dev/null || true
 # greeter user's own environment may override it
 unset XDG_CONFIG_HOME XDG_STATE_HOME
 
+# the screen the sign-in sits on, if one is named (install-greeter.sh --monitor)
+MONITOR=$(head -n1 "${CAELESTIA_GREETD_ETC:-/etc/greetd}/caelestia/monitor" 2>/dev/null | tr -cd '[:alnum:]._-')
+if [[ -n $MONITOR ]]; then export CAELESTIA_GREETER_MONITOR="$MONITOR"; fi
+
 UID_MIN=$(awk '$1 == "UID_MIN" { print $2 }' /etc/login.defs 2>/dev/null)
 UID_MAX=$(awk '$1 == "UID_MAX" { print $2 }' /etc/login.defs 2>/dev/null)
 export CAELESTIA_GREETER_UID_MIN="${UID_MIN:-1000}"
@@ -41,6 +46,13 @@ can_sign_in() {
     [[ -n $uid ]] || return 1
     (( uid >= CAELESTIA_GREETER_UID_MIN && uid <= CAELESTIA_GREETER_UID_MAX )) || return 1
     [[ $shell != */nologin && $shell != */false ]]
+}
+
+# the account's monitor and keyboard layouts, on the login screen's Hyprland (apply-layout.py)
+apply_layout() {
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -d $1 ]] || return 0
+    command -v hyprctl >/dev/null && command -v python3 >/dev/null || return 0
+    python3 -I "$(dirname "$(readlink -f "$0")")/apply-layout.py" "$1" 2>/dev/null || true
 }
 
 pick_user() {
@@ -66,6 +78,12 @@ pick_user() {
     done
 }
 
+# what the greeter prints, kept where it can be found after a failed start: state/greeter.log
+# (root-only), the one before as greeter.log.old
+LOG="$STATE/greeter.log"
+[[ -f $LOG ]] && mv -f "$LOG" "$LOG.old" 2>/dev/null
+: > "$LOG" 2>/dev/null || LOG=/dev/null
+
 # a handful of account switches is plenty; this only stops a broken state
 # file from spinning forever
 for _ in $(seq 1 20); do
@@ -80,7 +98,9 @@ for _ in $(seq 1 20); do
         mkdir -p "$look" 2>/dev/null || true
     fi
 
-    HOME="$look" USER="$user" LOGNAME="$user" qs -p "$QML"
+    apply_layout "$look/.local/state/caelestia"
+
+    HOME="$look" USER="$user" LOGNAME="$user" qs -p "$QML" >> "$LOG" 2>&1
 
     [[ -e $STATE/restart ]] || break
 done

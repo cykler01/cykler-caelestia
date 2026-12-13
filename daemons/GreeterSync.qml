@@ -4,8 +4,9 @@ import Quickshell.Io
 import qs.utils
 
 // NOTE(fork): keeps the greetd login screen (greetd/README.md) looking like this account. When the
-// colour scheme, the wallpaper, the config (which holds the lock screen's layout) or the profile
-// picture changes, sync-greeter.sh copies them over to where the greeter can read them.
+// colour scheme, the wallpaper, the config (which holds the lock screen's layout), the saved
+// monitor layout or the profile picture changes, sync-greeter.sh copies them over to where the
+// greeter can read them.
 //
 // Does nothing at all unless the greeter has been installed for this account, which is checked
 // once at startup: no watching, no processes
@@ -53,7 +54,7 @@ Scope {
     }
 
     Variants {
-        model: root.installed ? [`${Paths.state}/scheme.json`, `${Paths.state}/wallpaper/path.txt`, `${Paths.config}/shell.json`, `${Paths.config}/lock-greeting.json`, `${Paths.home}/.face`] : []
+        model: root.installed ? [`${Paths.state}/scheme.json`, `${Paths.state}/wallpaper/path.txt`, `${Paths.state}/monitors.json`, `${Paths.config}/shell.json`, `${Paths.config}/lock-greeting.json`, `${Paths.home}/.face`] : []
 
         FileView {
             required property string modelData

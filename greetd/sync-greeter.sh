@@ -2,8 +2,8 @@
 # sync-greeter.sh [--check]
 #
 # hands the greetd login screen this account's look: the shell's config (with
-# the lock screen's layout in it), its colour scheme, its wallpaper and the
-# profile picture. the greeter runs as its own user before anyone has logged
+# the lock screen's layout in it), its colour scheme, its wallpaper, its
+# monitor and keyboard layouts and the profile picture. the greeter runs as its own user before anyone has logged
 # in, so it cannot read any of that from here: it gets a copy, laid out like a
 # home directory, in /var/lib/caelestia-greeter/users/<account>, and starts
 # with HOME pointed at it (greetd-greeter.sh).
@@ -57,7 +57,7 @@ WALL=""
 [[ -r $STATE/wallpaper/path.txt ]] && WALL="$(< "$STATE/wallpaper/path.txt")"
 
 python3 -I - "$STAGE" "$HOME" "$CONFIG" "$STATE" "$WALL" <<'PY'
-import json, os, shutil, sys
+import json, os, shutil, subprocess, sys
 
 stage, home, config, state, wall = sys.argv[1:6]
 files = os.path.join(stage, "files")
@@ -115,6 +115,58 @@ if os.path.isdir(mon):
 if os.path.isfile(os.path.join(state, "scheme.json")):
     os.makedirs(st, exist_ok=True)
     shutil.copyfile(os.path.join(state, "scheme.json"), os.path.join(st, "scheme.json"))
+
+def hyprctl(*args):
+    # only from inside the account's Hyprland session; anywhere else there is nothing to ask
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return None
+    try:
+        out = subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True, timeout=5)
+        return json.loads(out.stdout) if out.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+def write_state(name, data):
+    os.makedirs(st, exist_ok=True)
+    with open(os.path.join(st, name), "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+# the monitor layout, which the login screen's Hyprland takes on (greetd/apply-layout.py) so the
+# lock is drawn at the size and sharpness it has here: the one saved under Nexus > Monitors, or,
+# until one has been, the screens as this session runs them (the bundled dotfiles' scale 1, say,
+# where the login screen would otherwise pick its own)
+layout = None
+if os.path.isfile(os.path.join(state, "monitors.json")):
+    with open(os.path.join(state, "monitors.json"), encoding="utf-8") as f:
+        layout = json.load(f)
+else:
+    mons = hyprctl("monitors")
+    if isinstance(mons, list):
+        names = {m.get("id"): m.get("name") for m in mons}
+        layout = [{
+            "name": m["name"],
+            "disabled": False,
+            "mirror": names.get(int(m["mirrorOf"]), "") if str(m.get("mirrorOf", "none")).isdigit() else "",
+            "resolution": f"{m['width']}x{m['height']}",
+            "refreshRate": round(float(m.get("refreshRate", 60)), 3),
+            "scale": m.get("scale", 1),
+            "transform": m.get("transform", 0),
+            "x": m.get("x", 0),
+            "y": m.get("y", 0),
+        } for m in mons if m.get("name") and m.get("width")]
+if layout:
+    write_state("monitors.json", layout)
+
+# the keyboard layout this session types in, so a password is typed the same way at the login
+# screen as at the lock (the bundled dotfiles set their own, which needn't be the system's)
+kb = {}
+for key in ("layout", "variant", "options", "model"):
+    opt = hyprctl("getoption", f"input:kb_{key}")
+    val = opt.get("str", "") if isinstance(opt, dict) else ""
+    if val and val != "[[EMPTY]]":
+        kb[key] = val
+if kb.get("layout"):
+    write_state("keyboard.json", kb)
 
 if wall:
     seen = bring(wall)

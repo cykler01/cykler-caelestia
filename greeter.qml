@@ -19,8 +19,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Greetd
 import Caelestia.Config
+import qs.services
 import qs.modules.greeter
 
 ShellRoot {
@@ -28,7 +30,20 @@ ShellRoot {
 
     readonly property bool preview: !Greetd.available
 
+    // The screen with the password field, the pickers and the power buttons: the one named in
+    // /etc/greetd/caelestia/monitor (greetd-greeter.sh passes it on), else whichever Hyprland
+    // has focus, so moving the mouse to another screen brings them over, else the first one
+    readonly property string pinnedScreen: Quickshell.env("CAELESTIA_GREETER_MONITOR") ?? ""
+    readonly property ShellScreen primaryScreen: {
+        const screens = Quickshell.screens;
+        return screens.find(s => s.name === root.pinnedScreen) ?? screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? screens[0] ?? null;
+    }
+
     settings.watchFiles: false
+
+    // The shell fetches the weather as it starts (shell.qml), and the lock's weather element only
+    // ever shows what's been fetched, so without this it stayed hidden here
+    Component.onCompleted: Weather.reload()
 
     FontLoader {
         source: Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
@@ -50,9 +65,6 @@ ShellRoot {
     // has focus:  qs -p greeter.qml ipc call greeter submit hunter2
     // Only there in the preview, so nothing can sign in to a real greeter through it
     IpcHandler {
-        target: "greeter"
-        enabled: root.preview
-
         function submit(password: string): void {
             gAuth.buffer = password;
             gAuth.submit();
@@ -74,9 +86,12 @@ ShellRoot {
         function nextSession(): void {
             gState.cycleSession(1);
         }
+
+        target: "greeter"
+        enabled: root.preview
     }
 
-    // The real thing: a full-screen layer on every screen, the first one taking the keyboard
+    // The real thing: a full-screen layer on every screen, the primary one taking the keyboard
     Variants {
         model: root.preview ? [] : Quickshell.screens
 
@@ -84,7 +99,7 @@ ShellRoot {
             id: win
 
             required property ShellScreen modelData
-            readonly property bool primary: modelData === Quickshell.screens[0]
+            readonly property bool primary: modelData === root.primaryScreen
 
             screen: modelData
             color: "black"
