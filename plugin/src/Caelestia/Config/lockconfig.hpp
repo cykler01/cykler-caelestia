@@ -59,7 +59,8 @@ CONFIG_LIST_TYPE(LockElement, LockElementList)
 class LockConfig : public settings::ObjectNode {
     CONFIG_NODE(LockConfig, settings::ObjectNode)
 
-    CONFIG_PROPERTY(bool, enabled, true)
+    CONFIG_GLOBAL_PROPERTY(bool, enabled, true)
+    CONFIG_PROPERTY(bool, hidden, false)
     // NOTE(fork): what's on the lock screen and where (modules/lock/canvas). Empty until the layout
     // is first edited, and until then the screen is built from the preset that layout names below
     CONFIG_LIST(LockElementList, elements, DEFAULT_ARG({}))

@@ -178,7 +178,7 @@ WlSessionLockSurface {
             implicitWidth: size
             implicitHeight: size
 
-            visible: Config.lock.enabled
+            visible: !Config.lock.hidden
             rotation: 180
             scale: 0
             opacity: root.idleHidden ? 0 : 1

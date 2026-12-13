@@ -105,9 +105,17 @@ ShellRoot {
     Switcher {}
     TodoPopout {}
     NotepadPopout {}
-    Lock {}
+    // Both sit behind the same switch, so with lock.enabled off there is no lock screen to show
+    // and none to edit
+    Loader {
+        active: Config.lock.enabled
+        sourceComponent: Lock {}
+    }
     // NOTE(fork): the lock screen layout editor, opened from Nexus
-    LockEditor {}
+    Loader {
+        active: Config.lock.enabled
+        sourceComponent: LockEditor {}
+    }
 
     // Daemons
     Shortcuts {}

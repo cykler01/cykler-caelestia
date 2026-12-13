@@ -183,6 +183,15 @@ PageBase {
         }
 
         NavRow {
+            icon: "tune"
+            text: Tr.tr("OSD")
+            subtext: Config.osd.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
+            // NOTE(fork): the OSD page sits last in the Panels stack, so that adding it did not
+            // shift the sub-page numbers of every page after it
+            onClicked: root.nState.openSubPage(27)
+        }
+
+        NavRow {
             icon: "grid_view"
             text: Tr.tr("Overview")
             subtext: Config.overview.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")

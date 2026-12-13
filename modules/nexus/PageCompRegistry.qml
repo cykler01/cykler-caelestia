@@ -176,6 +176,12 @@ QtObject {
                 Component {
                     DeskMenuPanel {}
                 }
+
+                // NOTE(fork): the OSD page. It goes last in this stack so that adding it did not
+                // shift the sub-page numbers of every page above it (see PanelsPage's rows)
+                Component {
+                    OsdPanel {}
+                }
             }
         },
         Component {
