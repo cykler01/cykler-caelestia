@@ -13,6 +13,7 @@
 #   ./install.sh --terminal             # stay here, even where a window would open
 #   ./install.sh --modules 'plugin;shell'  # build only these (default: extras;plugin;shell)
 #   ./install.sh --with login-screen    # also install an add-on (repeatable, or comma separated)
+#   ./install.sh --with keybinds        # the Caelestia Hyprland config, so the keys work
 #   ./install.sh --with all             # every add-on
 #   ./install.sh --without login-screen # drop one again
 #   ./install.sh --list-addons          # what the add-ons are, one per line
@@ -45,11 +46,12 @@ MODULES=""
 # prints from them and the installer window builds its switches from that, so a
 # new add-on needs no second list anywhere. Not the same thing as the "extras"
 # build module, which is part of the shell itself.
-ADDONS=(login-screen)
+ADDONS=(login-screen keybinds)
 
 addon_label() {
     case "$1" in
         login-screen) echo "SDDM login screen" ;;
+        keybinds) echo "Hyprland keybinds" ;;
         *) echo "$1" ;;
     esac
 }
@@ -57,6 +59,7 @@ addon_label() {
 addon_summary() {
     case "$1" in
         login-screen) echo "The SDDM theme, in your colours, from your next login" ;;
+        keybinds) echo "The Caelestia Hyprland config, so the keys work and the Keybinds page fills" ;;
         *) echo "" ;;
     esac
 }
@@ -65,8 +68,67 @@ addon_summary() {
 addon_paths() {
     case "$1" in
         login-screen) echo "/usr/share/sddm/themes/cykler-caelestia, /etc/sddm.conf.d, /etc/systemd/system/caelestia-sddm-net.{service,timer}" ;;
+        keybinds) echo "~/.config/hypr, ~/.config/caelestia" ;;
         *) echo "" ;;
     esac
+}
+
+# --- The keybinds add-on ---
+# The keys themselves are Hyprland's, and the shell draws its Keybinds page from
+# ~/.config/hypr/variables.lua, so an account without that folder has no keys and
+# an empty page. `caelestia install` would put it there, but it also installs the
+# AUR package caelestia-shell, which writes the same files as this fork and stops
+# on the conflict. So only the Hyprland part of the dots is copied here.
+DOTS_URL="https://github.com/caelestia-dots/caelestia.git"
+DOTS_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/cykler-caelestia/dots"
+
+install_keybinds() {
+    local conf="${XDG_CONFIG_HOME:-$HOME/.config}"
+    local hypr="$conf/hypr"
+    local bak
+
+    if [[ $(caelestia_distro) == fedora ]]; then
+        echo "==> On Fedora, Hyprland comes from the hyprland COPR:"
+        echo "    sudo dnf copr enable sdegler/hyprland"
+        echo "    sudo dnf install hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk"
+    else
+        echo "==> Installing Hyprland and the portals its config starts"
+        caelestia_pkg_install_quiet hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk ttf-jetbrains-mono-nerd
+    fi
+
+    echo "==> Fetching the Caelestia dotfiles"
+    if [[ -d $DOTS_DIR/.git ]]; then
+        git -C "$DOTS_DIR" pull --ff-only --quiet ||
+            echo "==> Could not update the dotfiles copy; using the one already there."
+    else
+        mkdir -p "$(dirname "$DOTS_DIR")"
+        git clone --depth 1 --quiet "$DOTS_URL" "$DOTS_DIR"
+    fi
+
+    # An existing folder is moved aside, never merged: the two configs would
+    # interleave, which is the conflict this add-on exists to avoid. Named by the
+    # date, so a second run never destroys the first backup.
+    if [[ -e $hypr ]]; then
+        bak="$hypr.bak.$(date +%Y%m%d-%H%M%S)"
+        if confirm "$hypr is already there. Move it to $bak and copy the Caelestia one in?"; then
+            mv "$hypr" "$bak"
+        else
+            echo "==> Left $hypr as it is. Nothing was copied."
+            return 1
+        fi
+    fi
+
+    mkdir -p "$hypr" "$conf/caelestia"
+    cp -a "$DOTS_DIR/hypr/." "$hypr/"
+
+    echo "==> The keybinds are in $hypr"
+    echo "    Do not edit anything in there: an update replaces it. Your own settings go in"
+    echo "    $conf/caelestia/hypr-vars.lua (keybinds, default apps) and hypr-user.lua."
+    echo "    Log out and back in, so Hyprland loads it."
+    echo
+    echo "    Do not run 'caelestia update' with this fork: it installs the AUR shell"
+    echo "    package, which conflicts with this one. To update the config:"
+    echo "      git -C $DOTS_DIR pull && cp -a $DOTS_DIR/hypr/. $hypr/"
 }
 
 addon_run() {
@@ -78,6 +140,7 @@ addon_run() {
             # the greeter on the shipped default until the next wallpaper change
             "$SRC/sddm/sync-sddm.sh" || true
             ;;
+        keybinds) install_keybinds ;;
         *)
             echo "No such add-on: $1" >&2
             return 1
@@ -350,7 +413,7 @@ sudo cmake --install build
 # pointing at a theme that is not there yet
 for addon in "${WANTED[@]+"${WANTED[@]}"}"; do
     phase "addon:$addon"
-    addon_run "$addon"
+    addon_run "$addon" || echo "==> The $addon add-on did not finish."
 done
 
 # --- Post-install checks ---

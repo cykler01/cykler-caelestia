@@ -139,6 +139,7 @@ are grouped by area below.
 | **Screen time** | App and site usage by hour, day and week, and what each app costs the battery, on a page of its own | *Nexus → Screen time* (a plugin) | - |
 | **Graphical installer** | Install the shell, its add-ons and the login theme from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
 | **Keybinds page** | Every keybind, grouped and searchable, and editable in place | *Nexus → Keybinds* | [▶](https://cykler.dev/caelestia/demos/keybinds) |
+| **Hyprland keybinds** | The Caelestia Hyprland config, so the keys work on a fresh account and the Keybinds page fills | `./install.sh --with keybinds` | - |
 | **Shell assets page** | Change the logo, gifs, placeholder images and profile picture | *Nexus → Shell assets* | [▶](https://cykler.dev/caelestia/demos/shell-assets) |
 | **Dashboard performance** | One combined resource graph, plus a sortable process list | *Dashboard → Performance* | [▶](https://cykler.dev/caelestia/demos/dashboard) [▶](https://cykler.dev/caelestia/demos/process-list) |
 
@@ -244,7 +245,13 @@ the window for add-ons, the login theme and rebuilds.
 `install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
 it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
 skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs the SDDM theme
-(see `./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
+and `--with keybinds` copies the Caelestia Hyprland config into `~/.config/hypr` (see
+`./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
+
+> **Note:** do not run `caelestia install` or `caelestia update` with this fork. They install the AUR
+> package `caelestia-shell`, which writes the same files and stops on a conflict. `--with keybinds`
+> copies the Hyprland part of the dots on its own, which is what makes the keybinds and the keybind
+> settings page work.
 
 **Fedora (45+)** uses the same commands. The installer enables the
 [`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for
