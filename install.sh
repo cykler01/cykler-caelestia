@@ -58,7 +58,7 @@ addon_label() {
 
 addon_summary() {
     case "$1" in
-        login-screen) echo "The SDDM theme, in your colours, from your next login" ;;
+        login-screen) echo "Installs sddm and its theme, in your colours, from your next login" ;;
         keybinds) echo "The Caelestia Hyprland config, so the keys work and the Keybinds page fills" ;;
         *) echo "" ;;
     esac
@@ -178,10 +178,47 @@ install_keybinds() {
     echo "      git -C $DOTS_DIR pull && cp -a $DOTS_DIR/hypr/. $hypr/"
 }
 
+# --- The login-screen add-on ---
+# The theme is only half of a login screen: sddm draws it. Without the package and
+# its service there is no greeter at boot, and the theme alone changes nothing, so
+# the add-on puts both in place. The service is enabled but not started, because
+# starting it here ends the session the install is running in.
+install_sddm() {
+    # sddm draws the screen. qt5compat is the Qt 5 compatibility module that the
+    # theme's avatar mask imports: without it the greeter says the theme cannot be
+    # loaded and falls back to its own.
+    local compat=qt6-5compat
+    [[ $(caelestia_distro) == fedora ]] && compat=qt6-qt5compat
+
+    local pkg missing=()
+    for pkg in sddm "$compat"; do
+        caelestia_pkg_installed "$pkg" || missing+=("$pkg")
+    done
+    if ((${#missing[@]})); then
+        echo "==> Installing ${missing[*]}, which the login screen needs"
+        caelestia_pkg_install_quiet "${missing[@]}"
+    else
+        echo "==> sddm and the module its theme needs are already installed"
+    fi
+
+    # only one display manager can own the seat, and a second one that is on
+    # steals the boot before this one is reached
+    local other
+    other=$(systemctl list-unit-files --type=service --no-legend 2>/dev/null |
+        awk '$1 ~ /^(gdm|lightdm|ly|greetd)\.service$/ && $2 == "enabled" { print $1 }')
+    if [[ -n $other ]]; then
+        echo "==> $other is already the display manager, so sddm is left switched off"
+        echo "    To switch to it: sudo systemctl disable $other && sudo systemctl enable sddm"
+        return 0
+    fi
+    sudo systemctl enable sddm
+}
+
 addon_run() {
     case "$1" in
         login-screen)
             echo "==> Installing the sddm theme"
+            install_sddm
             sudo "$SRC/sddm/install-theme.sh" --current
             # paint it in this account's colours straight away, rather than leaving
             # the greeter on the shipped default until the next wallpaper change

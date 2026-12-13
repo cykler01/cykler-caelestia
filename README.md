@@ -244,7 +244,7 @@ the window for add-ons, the login theme and rebuilds.
 
 `install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
 it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
-skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs the SDDM theme
+skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs sddm and its theme
 and `--with keybinds` copies the Caelestia Hyprland config into `~/.config/hypr` (see
 `./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
 
