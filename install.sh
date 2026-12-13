@@ -59,9 +59,9 @@ addon_label() {
 
 addon_summary() {
     case "$1" in
-        login-screen) echo "The SDDM theme, in your colours, from your next login" ;;
+        login-screen) echo "The SDDM theme, in your colours, from your next login. Pick this or the greetd one" ;;
         keybinds) echo "The Caelestia Hyprland config, so the keys work and the Keybinds page fills" ;;
-        greetd-login) echo "The lock screen as a greetd greeter, in your layout and colours" ;;
+        greetd-login) echo "The lock screen as a greetd greeter, in your layout and colours. Pick this or SDDM" ;;
         *) echo "" ;;
     esac
 }
@@ -145,8 +145,9 @@ addon_run() {
             ;;
         keybinds) install_keybinds ;;
         greetd-login)
-            echo "==> Installing the greetd login screen"
-            sudo "$SRC/greetd/install-greeter.sh" --current
+            echo "==> Installing greetd and the login screen"
+            caelestia_pkg_install_quiet greetd || return 1
+            sudo "$SRC/greetd/install-greeter.sh" --current || return 1
             # hand it this account's look now, rather than the shell's defaults
             "$SRC/greetd/sync-greeter.sh" || true
             echo "    greetd is set up but not switched on: see greetd/README.md"
@@ -421,7 +422,14 @@ sudo cmake --install build
 # --- Add-ons ---
 # after the shell, so a half-finished build never leaves the login screen
 # pointing at a theme that is not there yet
-for addon in "${WANTED[@]+"${WANTED[@]}"}"; do
+# in the order ADDONS lists them, not the order they were named, so each one finds
+# what an earlier one installs (the greetd login screen needs keybinds' Hyprland)
+if addon_wanted login-screen && addon_wanted greetd-login; then
+    echo "==> Both login screens are on: they are set up side by side, and neither is switched"
+    echo "    on. Enable SDDM or greetd, whichever you want (greetd/README.md)."
+fi
+for addon in "${ADDONS[@]}"; do
+    addon_wanted "$addon" || continue
     phase "addon:$addon"
     addon_run "$addon" || echo "==> The $addon add-on did not finish."
 done

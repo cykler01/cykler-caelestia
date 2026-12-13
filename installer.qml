@@ -69,7 +69,8 @@ ShellRoot {
 
     readonly property var addonIcons: ({
             "login-screen": "login",
-            "keybinds": "keyboard"
+            "keybinds": "keyboard",
+            "greetd-login": "lock_person"
         })
 
     readonly property var featureIcons: ({

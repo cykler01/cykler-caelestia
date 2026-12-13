@@ -14,7 +14,7 @@ anybody's config. Each account hands it a copy instead:
 /var/lib/caelestia-greeter/
 ├── users/<account>/current/      the account's look, laid out like a home directory
 │   ├── .config/caelestia/        shell.json (the lock layout is in here), monitors/
-│   ├── .local/state/caelestia/   scheme.json, wallpaper/path.txt
+│   ├── .local/state/caelestia/   scheme.json, wallpaper/path.txt, monitors.json, keyboard.json
 │   ├── .local/share/fonts/       configured fonts that were only installed in the home
 │   ├── .face
 │   └── files/                    anything shell.json pointed at in the home (the wallpaper…)
@@ -36,7 +36,22 @@ equalizer, logging out) are left out of the layout on the login screen.
 
 ## Installing
 
-Build and install the shell first, so `greeter.qml` is in place:
+The quickest way is the installer's add-on, which installs greetd and does everything below
+except switching display manager:
+
+```sh
+./install.sh --with keybinds,greetd-login     # keybinds brings Hyprland and the Caelestia config
+```
+
+It's an alternative to the SDDM theme (`--with login-screen`): pick one. By hand instead, install
+greetd itself (`install-greeter.sh` stops if it isn't there):
+
+```sh
+sudo pacman -S greetd       # Arch
+sudo dnf install greetd     # Fedora
+```
+
+Build and install the shell, so `greeter.qml` is in place:
 
 ```sh
 cmake --build build && sudo cmake --install build
@@ -50,16 +65,55 @@ greetd/sync-greeter.sh                          # as each account that signs in
 ```
 
 `--current` writes `/etc/greetd/config.toml` (the old one is kept as
-`config.toml.caelestia-backup`). Switching display manager is left to you:
+`config.toml.caelestia-backup`). Switching display manager is left to you. Keep the old one
+installed until you're happy, and swap it for whichever you had (`sddm`, `gdm`, ...):
 
 ```sh
-sudo systemctl disable sddm
-sudo systemctl enable greetd
+sudo systemctl disable sddm && sudo systemctl enable greetd
 ```
 
-The keyboard layout at the login screen comes from `localectl`. Anything else for the login
+and back again, from a TTY (Ctrl+Alt+F2) if need be:
+
+```sh
+sudo systemctl disable greetd && sudo systemctl enable sddm
+```
+
+### Screens and keyboard
+
+The login screen's Hyprland takes on the account's monitor layout (resolution, refresh rate,
+scale, position), so the lock is drawn the size it is in the session: the one saved under
+**Nexus > Monitors**, or, until one has been, the screens as the session last ran them. Screens
+that aren't plugged in are skipped, and if nothing comes on they all go back to their preferred
+mode (`greetd/apply-layout.py`).
+
+With more than one screen the password field, the pickers and the power buttons go on the one
+the mouse is on, so moving it over brings them along. To keep them on one screen, name it
+(`hyprctl monitors` lists them):
+
+```sh
+sudo greetd/install-greeter.sh --monitor DP-3     # --monitor '' to go back to following the mouse
+```
+
+The keyboard layout is the one the account's session types in, so a password is typed the same
+way as at the lock, even where the Hyprland config sets a different one from the system's. Before
+an account has synced, it's the system's, from `localectl`. Anything else for the login
 screen's Hyprland (a monitor's mode, say) goes in `/etc/greetd/caelestia/local.lua`, which is
 loaded last and never overwritten.
+
+### When it goes wrong
+
+greetd's own log has the sign-in attempts and anything the session printed as it started:
+
+```sh
+journalctl -u greetd -b
+```
+
+What the greeter itself printed (a QML error that left the screen empty, say) is kept in its
+state directory, with the start before it in `greeter.log.old`:
+
+```sh
+sudo cat /var/lib/caelestia-greeter/state/greeter.log
+```
 
 ## Trying it without greetd
 

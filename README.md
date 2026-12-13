@@ -54,6 +54,7 @@ are grouped by area below.
 |---|---|---|---|
 | **Lock screen editor** | Build your own lock screen: drag, resize and restyle any element, or start from 37 presets | *Nexus → Lock screen* | [▶](https://cykler.dev/caelestia/demos/lock-screen) |
 | **SDDM login theme** | A login screen in the shell's colours, with Wi-Fi, battery and a power menu | `./install.sh --with login-screen` | [▶](https://cykler.dev/caelestia/demos/login-screen) |
+| **greetd login screen** | The lock screen as the login screen, in your layout, colours and wallpaper, with account and session pickers | `./install.sh --with greetd-login` | - |
 | **Polkit agent** | Password prompts for privileged actions in the shell instead of the GNOME dialog | *Whole session* | [▶](https://cykler.dev/caelestia/demos/polkit) |
 
 ### Desktop & widgets
@@ -244,7 +245,8 @@ the window for add-ons, the login theme and rebuilds.
 
 `install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
 it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
-skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs the SDDM theme
+skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs the SDDM theme,
+or `--with greetd-login` the lock screen as a greetd login screen instead ([greetd/README.md](greetd/README.md)),
 and `--with keybinds` copies the Caelestia Hyprland config into `~/.config/hypr` (see
 `./install.sh --list-addons` for what else is on offer). Then start it with `caelestia shell -d`.
 
