@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# install-greeter.sh [--current] [--cage] [--greeter-user NAME] -- installs the
+# install-greeter.sh [--current] [--cage] [--monitor NAME] [--greeter-user NAME] -- installs the
 # caelestia greetd login screen. needs root.
 #
 #   --current        also makes it what greetd shows, in /etc/greetd/config.toml
 #                    (the old one is kept as config.toml.caelestia-backup)
 #   --cage           runs it in cage rather than Hyprland. one screen only, but
 #                    lighter, and nothing else of Hyprland's to configure
+#   --monitor        the screen the sign-in goes on (DP-1, say; hyprctl monitors
+#                    lists them). without it, it follows the mouse. "--monitor ''"
+#                    forgets the one set before
 #   --greeter-user   the account greetd runs greeters as (default: the one in
 #                    config.toml, else "greeter")
 #
@@ -13,8 +16,10 @@
 #
 # what it writes:
 #   /usr/lib/caelestia-greeter/greetd-greeter.sh   the launcher
+#   /usr/lib/caelestia-greeter/apply-layout.py     puts each account's monitor layout on screen
 #   /etc/greetd/caelestia/hyprland.lua             the compositor's config
 #   /etc/greetd/caelestia/keyboard.lua             the system's keyboard layout
+#   /etc/greetd/caelestia/monitor                  the screen named with --monitor
 #   /var/lib/caelestia-greeter/users/<account>/    each account's synced look,
 #                                                  theirs to write, the greeter's to read
 #   /var/lib/caelestia-greeter/state/              the greeter's own (last pick, cache)
@@ -27,11 +32,13 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CURRENT=0
 COMPOSITOR=hyprland
 GREETER_USER=""
+MONITOR=unset
 
 while [[ $# -gt 0 ]]; do
     case $1 in
         --current) CURRENT=1 ;;
         --cage) COMPOSITOR=cage ;;
+        --monitor) MONITOR="${2?--monitor needs a name}"; shift ;;
         --greeter-user) GREETER_USER="${2:?--greeter-user needs a name}"; shift ;;
         *) echo "install-greeter.sh: unknown option $1" >&2; exit 2 ;;
     esac
@@ -51,13 +58,29 @@ fi
 
 warn() { echo "install-greeter.sh: $*" >&2; }
 
-command -v greetd >/dev/null || warn "greetd is not installed (pacman -S greetd); installing anyway"
+# the package manager's own words for installing something, for the messages below
+if command -v pacman >/dev/null; then PKG="pacman -S"
+elif command -v dnf >/dev/null; then PKG="dnf install"
+else PKG="your package manager"; fi
+
+# without greetd there is nothing to switch to, and stopping here keeps anyone from disabling
+# their current display manager for one that isn't there
+if ! command -v greetd >/dev/null || ! systemctl cat greetd.service >/dev/null 2>&1; then
+    warn "greetd is not installed: install it first ($PKG greetd), then run this again"
+    exit 1
+fi
 command -v qs >/dev/null || warn "quickshell (qs) is not installed"
 [[ -f $QML ]] || warn "$QML is missing: install the shell first (cmake --build build && sudo cmake --install build)"
+# the compositor is written into greetd's command, so without it there would be a login screen
+# that can't start: stop instead, as for greetd above
 if [[ $COMPOSITOR == cage ]]; then
-    command -v cage >/dev/null || warn "cage is not installed (pacman -S cage)"
-else
-    command -v Hyprland >/dev/null || warn "Hyprland is not installed"
+    if ! command -v cage >/dev/null; then
+        warn "cage is not installed: install it first ($PKG cage), then run this again"
+        exit 1
+    fi
+elif ! command -v Hyprland >/dev/null; then
+    warn "Hyprland is not installed: install it first (or use --cage), then run this again"
+    exit 1
 fi
 
 # the greeter account: what greetd already runs greeters as, if it says
@@ -73,12 +96,24 @@ GREETER_GROUP=$(id -gn "$GREETER_USER")
 
 # the launcher
 install -Dm755 "$SRC/greetd/greetd-greeter.sh" "$LIB/greetd-greeter.sh"
+install -Dm755 "$SRC/greetd/apply-layout.py" "$LIB/apply-layout.py"
 
 # the compositor's config, and the keyboard layout the console and X use, so
 # the password is typed the way it is everywhere else
 install -Dm644 "$SRC/greetd/hyprland.lua" "$ETC/caelestia/hyprland.lua"
 sed -i "s|^local dir = \".*\"|local dir = \"$ETC/caelestia\"|" "$ETC/caelestia/hyprland.lua"
 sed -i "s|/usr/lib/caelestia-greeter/greetd-greeter.sh|$LIB/greetd-greeter.sh|" "$ETC/caelestia/hyprland.lua"
+
+# the screen the sign-in goes on, read by greetd-greeter.sh. only touched when asked, so running
+# this again to update doesn't forget it
+if [[ $MONITOR != unset ]]; then
+    if [[ -n $MONITOR ]]; then
+        echo "$MONITOR" > "$ETC/caelestia/monitor"
+        chmod 644 "$ETC/caelestia/monitor"
+    else
+        rm -f "$ETC/caelestia/monitor"
+    fi
+fi
 
 LAYOUT="" VARIANT=""
 if command -v localectl >/dev/null; then
@@ -129,7 +164,13 @@ if [[ $CURRENT -eq 1 ]]; then
         [[ -n $VARIANT ]] && KB+="XKB_DEFAULT_VARIANT=$VARIANT "
         COMMAND="env ${KB}cage -s -m last -- $LIB/greetd-greeter.sh"
     else
-        COMMAND="Hyprland -c $ETC/caelestia/hyprland.lua"
+        # through Hyprland's own launcher where there is one, as it wants to be started; run bare
+        # it puts up a warning about it across the login screen
+        if command -v start-hyprland >/dev/null; then
+            COMMAND="start-hyprland -- -c $ETC/caelestia/hyprland.lua"
+        else
+            COMMAND="Hyprland -c $ETC/caelestia/hyprland.lua"
+        fi
     fi
 
     VT=1
