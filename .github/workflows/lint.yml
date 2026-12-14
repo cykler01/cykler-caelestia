@@ -76,8 +76,15 @@ jobs:
   qml-lint:
     name: QML conventions (lexim)
     runs-on: ubuntu-latest
+    # the image is this repo's own package, which may be private, so the job logs in to pull it
+    permissions:
+      contents: read
+      packages: read
     container:
-      image: ghcr.io/${{ github.repository_owner }}/shell-arch-env:latest
+      image: ghcr.io/${{ github.repository_owner }}/cykler-caelestia-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Checkout source
@@ -129,8 +136,15 @@ jobs:
   translations:
     name: Translation catalogs (msgfmt)
     runs-on: ubuntu-latest
+    # the image is this repo's own package, which may be private, so the job logs in to pull it
+    permissions:
+      contents: read
+      packages: read
     container:
-      image: ghcr.io/${{ github.repository_owner }}/shell-arch-env:latest
+      image: ghcr.io/${{ github.repository_owner }}/cykler-caelestia-ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Checkout source
