@@ -2,8 +2,10 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Caelestia.Config
 import Caelestia.I18n
+import qs.utils
 
 // NOTE(fork): ready-made lock screens, each a list of elements (Config.lock.elements) laid out the
 // way one of the old fixed layouts was, or a new arrangement. The editor starts from one of these
@@ -14,6 +16,68 @@ import Caelestia.I18n
 // before the editor opens on the look it had
 Singleton {
     id: root
+
+    // Lock screens the user saved from the editor, kept in the config dir so they stay whichever
+    // layout is picked or the shell restarts. Each is { id, name, elements }.
+    property var userPresets: []
+    readonly property string userPresetsPath: `${Paths.config}/lock-presets.json`
+
+    function saveUserPreset(name: string, elements: var): string {
+        const label = (name ?? "").trim() || Tr.tr("My lock screen");
+        let id;
+        do id = `user:${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
+        while (root.userPresets.some(p => p.id === id));
+
+        const preset = {
+            id: id,
+            name: label,
+            elements: JSON.parse(JSON.stringify(elements ?? []))
+        };
+        root.userPresets = [...root.userPresets, preset];
+        root.writeUserPresets();
+        return id;
+    }
+
+    function deleteUserPreset(id: string): void {
+        const next = root.userPresets.filter(p => p.id !== id);
+        if (next.length === root.userPresets.length)
+            return;
+        root.userPresets = next;
+        root.writeUserPresets();
+    }
+
+    function writeUserPresets(): void {
+        store.setText(JSON.stringify({
+            presets: root.userPresets
+        }, null, 4) + "\n");
+    }
+
+    function loadUserPresets(): void {
+        try {
+            const data = JSON.parse(store.text() || "{}");
+            const list = Array.isArray(data) ? data : data?.presets;
+            root.userPresets = (Array.isArray(list) ? list : []).filter(p => p && typeof p.id === "string" && typeof p.name === "string" && Array.isArray(p.elements)).map(p => ({
+                id: p.id.startsWith("user:") ? p.id : `user:${p.id}`,
+                name: p.name,
+                elements: p.elements
+            }));
+        } catch (e) {
+            root.userPresets = [];
+        }
+    }
+
+    Component.onCompleted: root.loadUserPresets()
+
+    FileView {
+        id: store
+
+        path: root.userPresetsPath
+        printErrors: false
+        // Read before the editor can save one, so a save can never write over a file not yet read
+        blockLoading: true
+        onLoaded: root.loadUserPresets()
+        onLoadFailed: root.userPresets = []
+    }
 
     // Positions are fractions of the screen; these are the 72px margins the layouts used, on 1080p
     readonly property real mx: 0.0375
@@ -257,6 +321,10 @@ Singleton {
     }
 
     function build(id: string): var {
+        const saved = root.userPresets.find(p => p.id === id);
+        if (saved)
+            return JSON.parse(JSON.stringify(saved.elements));
+
         const e = root.e;
         switch (id) {
         case "classic":

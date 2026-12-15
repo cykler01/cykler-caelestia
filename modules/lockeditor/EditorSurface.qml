@@ -995,6 +995,7 @@ Item {
 
         sourceComponent: PresetSheet {
             screenSize: Qt.size(root.width, root.height)
+            currentElements: root.elements
             onPicked: id => root.applyPreset(id)
             onDismissed: root.sheet = ""
         }
