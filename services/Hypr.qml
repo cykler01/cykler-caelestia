@@ -415,6 +415,9 @@ Singleton {
         // first, since hl.bind only ever adds another one
         confs.push(`eval pcall(hl.unbind, "ALT + Tab") hl.bind("ALT + Tab", hl.dsp.global("caelestia:windowSwitcher"))`);
         confs.push(`eval pcall(hl.unbind, "ALT + SHIFT + Tab") hl.bind("ALT + SHIFT + Tab", hl.dsp.global("caelestia:windowSwitcherPrev"))`);
+        // NOTE(fork): Super+. opens the launcher's emoji picker (modules/launcher/services/Emoji.qml),
+        // in place of the dotfiles' bind to the CLI's fuzzel one, so it is there without them
+        confs.push(`eval pcall(hl.unbind, "SUPER + Period") hl.bind("SUPER + Period", hl.dsp.global("caelestia:emoji"))`);
         // NOTE(fork): the QR & barcode scanner plugin's keybind. Only made while the plugin is on,
         // and taken off again when it is switched off (see the Connections below), so the
         // combination is not held by a plugin nobody uses. The old bind goes first, as above

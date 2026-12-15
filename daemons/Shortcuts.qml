@@ -280,6 +280,30 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
+        // NOTE(fork): opens the launcher's emoji picker, in place of the CLI's fuzzel one
+        // (`caelestia emoji -p`). A second press while it is open closes it again
+        name: "emoji"
+        description: "Toggle the emoji picker"
+        onPressed: {
+            if (root.hasFullscreen)
+                return;
+
+            const screenState = ShellState.forActive();
+            if (screenState.launcher && screenState.launcherEmojiMode) {
+                screenState.launcher = false;
+                return;
+            }
+
+            screenState.launcherClipboardMode = false;
+            screenState.launcherSearchRequest = `${GlobalConfig.launcher.actionPrefix}emoji `;
+            screenState.launcherEmojiMode = true;
+            screenState.launcher = true;
+        }
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
         name: "ocr"
         description: "Run OCR"
         onPressed: Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`])

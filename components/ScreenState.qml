@@ -54,6 +54,8 @@ PersistentProperties {
     // Transient toggle for the compact clipboard popup in the launcher; cleared whenever the
     // launcher closes so it does not reopen in clipboard mode next time
     property bool launcherClipboardMode
+    // NOTE(fork): the launcher was opened on its emoji picker by the shortcut, so a second press closes it
+    property bool launcherEmojiMode
     // Which tab the sidebar's top card is showing, as one of the enabled tab keys (see
     // services/SidebarTabs.qml). Kept as a key rather than an index so turning a tab off doesn't
     // make the remembered position point at whichever tab took its place. Kept here so it
@@ -69,7 +71,9 @@ PersistentProperties {
     signal overviewPageRequested(int delta)
 
     onLauncherChanged: {
-        if (!root.launcher)
+        if (!root.launcher) {
             root.launcherClipboardMode = false;
+            root.launcherEmojiMode = false;
+        }
     }
 }
