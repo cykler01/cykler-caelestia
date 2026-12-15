@@ -82,7 +82,10 @@ Singleton {
             root.scheme = scheme.name;
             flavour = scheme.flavour;
             variant = scheme.variant ?? "";
+            if (currentLight !== (scheme.mode === "light"))
+                appMode.attempts = 0;
             currentLight = scheme.mode === "light";
+            appModeTimer.restart();
         } else {
             previewLight = scheme.mode === "light";
         }
@@ -139,6 +142,46 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.load(text(), false)
+    }
+
+    // NOTE(fork): the CLI saves scheme.json and then applies it to the apps (GTK, Qt, terminals) under
+    // a lock that it doesn't wait for: a second apply that starts while one is still running gives
+    // up silently. Two changes close together (logging in and putting a wallpaper up, most often
+    // right after boot) left the shell in one mode and every app in the other. Once the scheme has
+    // settled, this checks the mode the apps were given and applies the scheme again if it isn't
+    // the shell's. It tries a few times, as the apply that got in the way may still be running
+    Timer {
+        id: appModeTimer
+
+        interval: 5000
+        onTriggered: {
+            if (!appMode.running)
+                appMode.running = true;
+        }
+    }
+
+    Process {
+        id: appMode
+
+        property int attempts
+
+        command: ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const mode = root.currentLight ? "light" : "dark";
+                if (text.trim() === `'prefer-${mode}'`) {
+                    appMode.attempts = 0;
+                    return;
+                }
+                if (appMode.attempts >= 6) {
+                    console.warn(`Colours: apps are still not in ${mode} mode, giving up`);
+                    return;
+                }
+                appMode.attempts++;
+                Quickshell.execDetached(["caelestia", "scheme", "set", "-m", mode]);
+                appModeTimer.restart();
+            }
+        }
     }
 
     ImageAnalyser {
