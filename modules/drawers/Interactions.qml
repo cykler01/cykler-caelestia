@@ -317,6 +317,7 @@ CustomMouseArea {
         if (!containsMouse) {
             root.armedAction = HotCornerAction.None;
             hotCornerTimer.stop();
+            root.panels.dock.edgeHovered = false;
 
             // Only hide if not activated by shortcut
             if (!osdShortcutActive) {
@@ -486,6 +487,10 @@ CustomMouseArea {
             else if (launcherDrag < -Config.launcher.dragThreshold)
                 screenState.launcher = false;
         }
+
+        // NOTE(fork): the dock comes up while the pointer is at the bottom edge below it; once it is up
+        // its own hover keeps it there (see modules/dock/Wrapper.qml)
+        panels.dock.edgeHovered = DockPrefs.enabled && !pressed && y >= height - Math.max(Config.border.minThickness, bar.insetBottom) - 2 && withinPanelWidth(panels.dock, x, y);
 
         // Show dashboard on hover
         const showDashboard = Config.dashboard.showOnHover && inEdgePanel(panels.dashboard, panels.dashboard.atTop, x, y);

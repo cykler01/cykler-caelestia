@@ -20,6 +20,8 @@ StyledWindow {
 
     readonly property alias bar: bar
     readonly property alias interactionWrapper: interactions
+    // NOTE(fork): for the bottom exclusion zone, which keeps the dock's space free (see Exclusions.qml)
+    readonly property Item dock: panels.dock
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
 
@@ -352,6 +354,16 @@ StyledWindow {
             implicitWidth: panels.notch.inBarProg > 0.999 ? 0 : panels.notch.width + leftExt + rightExt
         }
 
+        // NOTE(fork): the dock's panel when it is attached to the frame; floating, it draws its own
+        PanelBg {
+            id: dockBg
+
+            panel: panels.dock
+            deformAmount: 0.1
+            implicitWidth: closed || panels.dock.floating ? 0 : panels.dock.width
+            implicitHeight: closed || panels.dock.floating ? 0 : panels.dock.height
+        }
+
         PanelBg {
             id: launcherBg
 
@@ -466,6 +478,9 @@ StyledWindow {
                     y: root.dashboardShift
                 }
             ]
+            dock.transform: Matrix4x4 {
+                matrix: dockBg.deformMatrix
+            }
             launcher.transform: [
                 Matrix4x4 {
                     matrix: launcherBg.deformMatrix

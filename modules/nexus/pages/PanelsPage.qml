@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
 import qs.components.controls
+import qs.services
 import qs.modules.nexus.common
 
 // Sub-page numbers (openSubPage) refer to the order of the components in PageCompRegistry's Panels stack, so the
@@ -189,6 +190,14 @@ PageBase {
             // NOTE(fork): the OSD page sits last in the Panels stack, so that adding it did not
             // shift the sub-page numbers of every page after it
             onClicked: root.nState.openSubPage(27)
+        }
+
+        // NOTE(fork): the dock (modules/dock), sub-page 28 at the end of the Panels stack
+        NavRow {
+            icon: "dock_to_bottom"
+            text: Tr.tr("Dock")
+            subtext: DockPrefs.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
+            onClicked: root.nState.openSubPage(28)
         }
 
         NavRow {

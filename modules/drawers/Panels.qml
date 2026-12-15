@@ -4,6 +4,7 @@ import Caelestia.Config
 import qs.components
 import qs.modules.bar as Bar
 import qs.modules.dashboard as Dashboard
+import qs.modules.dock as Dock
 import qs.modules.launcher as Launcher
 import qs.modules.notch as Notch
 import qs.modules.notifications as Notifications
@@ -35,6 +36,7 @@ Item {
     readonly property alias utilities: utilities
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
+    readonly property alias dock: dock
 
     // Which side edge each group of panels opens from. Every panel has its own setting (right by default); with
     // the bar on the right and bar.mirrorPanels on, all of them flip to the opposite side.
@@ -140,6 +142,16 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
         }
+    }
+
+    // NOTE(fork): the dock, along the bottom edge under where the launcher opens (see modules/dock)
+    Dock.Wrapper {
+        id: dock
+
+        screen: root.screen
+        screenState: root.screenState
+        bar: root.bar
+        notch: notch
     }
 
     Launcher.Wrapper {

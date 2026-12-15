@@ -123,7 +123,9 @@ Item {
     // Not gated on anything Quickshell says about the workspace (see emptyWorkspace): the lists
     // polled here are the only reliable word on it. Slower while there is nothing on the desk to
     // cover the notch, or a tiled window fills it anyway
-    readonly property bool pollClients: notchEnabled
+    // NOTE(fork): the dock reads these lists too (see modules/dock/Wrapper.qml), so they are polled
+    // while it is on whether or not the notch is
+    readonly property bool pollClients: notchEnabled || DockPrefs.enabled
     property var clients: []
     property bool clientsKnown
     // This screen's entry in Hyprland's monitor list: its position and active workspace
@@ -375,7 +377,7 @@ Item {
                 root.clientsKnown = true;
                 const wsId = root.hyprMon?.activeWorkspace?.id;
                 const busy = list.some(c => c.workspace?.id === wsId && c.mapped && !c.hidden);
-                clientPoll.interval = moved ? 40 : busy && root.emptyWorkspace ? 250 : 1000;
+                clientPoll.interval = moved ? 40 : busy && (root.emptyWorkspace || DockPrefs.enabled) ? 250 : 1000;
                 if (root.refreshPending) {
                     root.refreshPending = false;
                     Qt.callLater(() => root.refreshNow());

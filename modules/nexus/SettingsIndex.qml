@@ -248,6 +248,13 @@ QtObject {
             path: [],
             title: Tr.tr("Panels"),
             section: Tr.tr("Bar & panels"),
+            label: Tr.tr("Dock")
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Bar & panels"),
             label: Tr.tr("Overview")
         },
         {
@@ -1005,6 +1012,31 @@ QtObject {
             path: [2, 10],
             title: Tr.tr("Clock"),
             label: Tr.tr("Show seconds")
+        },
+
+        {
+            page: "panels",
+            path: [28],
+            title: Tr.tr("Dock"),
+            section: Tr.tr("General"),
+            label: Tr.tr("Enabled"),
+            subtext: Tr.tr("Your favourite apps and open windows along the bottom of the screen. Favourites are the ones starred in the launcher")
+        },
+        {
+            page: "panels",
+            path: [28],
+            title: Tr.tr("Dock"),
+            section: Tr.tr("Appearance"),
+            label: Tr.tr("Style"),
+            subtext: Tr.tr("Attached grows out of the bottom of the frame; floating sits a little above it")
+        },
+        {
+            page: "panels",
+            path: [28],
+            title: Tr.tr("Dock"),
+            section: Tr.tr("Windows"),
+            label: Tr.tr("With windows open"),
+            subtext: Tr.tr("Hide it while a window is over it, or keep its space free so windows sit above it. A floating window over it always hides it; point at the bottom edge to bring it back")
         },
 
         {

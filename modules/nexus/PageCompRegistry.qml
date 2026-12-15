@@ -182,6 +182,11 @@ QtObject {
                 Component {
                     OsdPanel {}
                 }
+
+                // NOTE(fork): the dock's page, after the OSD's for the same reason
+                Component {
+                    DockPanel {}
+                }
             }
         },
         Component {

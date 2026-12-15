@@ -30,6 +30,13 @@ Region {
         height: panel.height * (1 - root.panels.launcher.offsetScale) + (root.panels.launcher.atTop ? root.bar.insetTop : root.bar.insetBottom)
     }
 
+    // NOTE(fork): the dock, only while it is on screen
+    R {
+        panel: root.panels.dock
+        width: root.panels.dock.visible ? panel.width : 0
+        height: root.panels.dock.visible ? panel.height : 0
+    }
+
     R {
         id: sessionRegion
 
