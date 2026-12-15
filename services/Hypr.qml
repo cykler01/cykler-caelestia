@@ -405,8 +405,10 @@ Singleton {
         // NOTE(fork): the two statements are separated by a space, not a ";": batchMessage joins its
         // requests with ";" and Hyprland splits the batch on every one, so a ";" in here cut the
         // request in two and the bind half arrived as a bare (invalid) command. The lock-key binds
-        // were never made, so the shell never heard Caps Lock or Num Lock change
-        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}") hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true })`);
+        // were never made, so the shell never heard Caps Lock or Num Lock change. transparent and
+        // submap_universal come from upstream (#2425): the release isn't taken for shadowing, and the
+        // binds work in every submap
+        const confs = ["Caps_Lock", "Num_Lock", "code:66"].map(key => `eval pcall(hl.unbind, "${key}") hl.bind("${key}", hl.dsp.global("caelestia:refreshDevices"), { locked = true, non_consuming = true, ignore_mods = true, release = true, transparent = true, submap_universal = true })`);
         // NOTE(fork): Alt+Tab opens the shell's own window switcher (modules/switcher), with a live
         // picture of each window, rather than Hyprland's bare cycle. Bound here instead of in
         // variables.lua so it works whatever the user's config says: the old bind is taken off
