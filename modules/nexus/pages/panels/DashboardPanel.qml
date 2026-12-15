@@ -25,6 +25,26 @@ PageBase {
         Tr.trCtx("Bottom", "panel edge")
     ]
 
+    // Ordered to match PerformancePrefs.corners (topLeft, topRight, bottomLeft, bottomRight)
+    readonly property list<MenuItem> processCornerItems: [
+        MenuItem {
+            text: Tr.trCtx("Top left", "process viewer button corner")
+            icon: "north_west"
+        },
+        MenuItem {
+            text: Tr.trCtx("Top right", "process viewer button corner")
+            icon: "north_east"
+        },
+        MenuItem {
+            text: Tr.trCtx("Bottom left", "process viewer button corner")
+            icon: "south_west"
+        },
+        MenuItem {
+            text: Tr.trCtx("Bottom right", "process viewer button corner")
+            icon: "south_east"
+        }
+    ]
+
     // Ordered to match config::PerfGraphColours (Scheme, Vibrant, Monochrome, Custom)
     readonly property list<MenuItem> graphColourItems: [
         MenuItem {
@@ -213,6 +233,14 @@ PageBase {
             subtext: Tr.tr("One graph with 2 minutes of history. Off uses the original cards")
             checked: Config.dashboard.performance.graphView
             onToggled: GlobalConfig.dashboard.performance.graphView = checked
+        }
+
+        SelectRow {
+            label: Tr.tr("Process viewer button")
+            subtext: Tr.tr("Corner of the Performance tab where the process viewer button sits")
+            menuItems: root.processCornerItems
+            active: root.processCornerItems[Math.max(0, PerformancePrefs.corners.indexOf(PerformancePrefs.corner))] ?? root.processCornerItems[0]
+            onSelected: item => PerformancePrefs.setCorner(PerformancePrefs.corners[root.processCornerItems.indexOf(item)] ?? PerformancePrefs.defaultCorner)
         }
 
         SelectRow {

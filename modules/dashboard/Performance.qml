@@ -18,16 +18,16 @@ Item {
     property bool processesExpanded
     readonly property ScreenState screenState: ShellState.forScreen(screen)
 
-    readonly property real processListHeight: Math.max(150, Math.min(340, screen.height - content.implicitHeight - 320))
-    // Space the card keeps clear at its top for the control above it
-    readonly property real cardInset: processesButton.implicitHeight + Tokens.spacing.small
-
+    readonly property bool buttonOnRight: PerformancePrefs.corner.endsWith("Right")
+    readonly property bool buttonAtBottom: PerformancePrefs.corner.startsWith("bottom")
     // The battery card, always the last card on the right in either layout, has an empty top right corner, so
-    // the button sits there whenever it is shown rather than over the first card's contents
-    readonly property bool buttonOnRight: UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
+    // the button can sit inside it whenever it is shown
+    readonly property bool buttonInBatteryCorner: !root.buttonAtBottom && root.buttonOnRight && UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
+    readonly property real cardHeight: placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight
+    readonly property real processListHeight: Math.max(150, Math.min(340, screen.height - content.implicitHeight - 320))
 
     implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : Math.max(content.implicitWidth, processesExpanded ? processList.implicitWidth : 0)
-    implicitHeight: (placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight) + (processesExpanded ? Tokens.spacing.small + processList.implicitHeight : 0)
+    implicitHeight: root.cardHeight + (processesExpanded ? Tokens.spacing.small + processList.implicitHeight : 0)
 
     onProcessesExpandedChanged: {
         if (screenState)
@@ -38,13 +38,13 @@ Item {
             screenState.processList = false;
     }
 
-    // A small control inside the card's top corner, like the media tab's equalizer button, so
-    // opening the list neither takes a row out of the tab nor moves the graphs down
+    // A small control over the chosen corner of the cards, like the media tab's equalizer button.
+    // On a laptop with the battery card shown, the top right corner is its empty corner
     IconButton {
         id: processesButton
 
-        x: root.buttonOnRight ? content.x + content.width - width - Tokens.padding.medium : content.x + Tokens.padding.medium
-        y: content.y + Tokens.padding.medium
+        x: root.buttonOnRight ? root.width - width - Tokens.padding.medium : Tokens.padding.medium
+        y: root.buttonAtBottom ? root.cardHeight - height - Tokens.padding.medium : Tokens.padding.medium
         z: 10
         icon: "list_alt"
         type: root.processesExpanded ? IconButton.Filled : IconButton.Tonal
@@ -52,8 +52,8 @@ Item {
         checked: root.processesExpanded
         // The battery card is drawn in the secondary colours, the same ones a tonal button uses, so on it the
         // idle button takes the primary ones instead. Opened, it is filled with primary either way
-        inactiveColour: root.buttonOnRight ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
-        inactiveOnColour: root.buttonOnRight ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer
+        inactiveColour: root.buttonInBatteryCorner ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
+        inactiveOnColour: root.buttonInBatteryCorner ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer
         onClicked: root.processesExpanded = !root.processesExpanded
     }
 
@@ -124,10 +124,7 @@ Item {
                 id: graphCard
 
                 active: Config.dashboard.performance.showCpu || (Config.dashboard.performance.showGpu && Gpu.type !== GpuType.None) || Config.dashboard.performance.showMemory || Config.dashboard.performance.showNetwork || Config.dashboard.performance.showStorage
-                sourceComponent: ResourceGraph {
-                    // Only needs the strip at its top when the button sits in its corner rather than the battery card's
-                    topInset: root.buttonOnRight ? 0 : root.cardInset
-                }
+                sourceComponent: ResourceGraph {}
             }
 
             WrappedLoader {
