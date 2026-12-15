@@ -1054,8 +1054,11 @@ Singleton {
     // Which widgets a widget column shows: its own list, or for one saved before columns chose
     // their own, the widgets assigned to its column in the old widgets list
     function widgetsFor(opts: var): var {
-        if (Array.isArray(opts?.widgets))
-            return opts.widgets;
+        const saved = opts?.widgets;
+        // Saved in the config it comes back from C++ as an array-like QVariantList,
+        // not a JavaScript array, so Array.isArray is false for it
+        if (saved !== null && typeof saved === "object" && typeof saved.length === "number")
+            return Array.from(saved);
         const side = opts?.column ?? "left";
         const entries = GlobalConfig.lock.widgets?.values ?? [];
         return entries.filter(e => e.enabled && (side === "all" || e.column === side)).map(e => e.id);
