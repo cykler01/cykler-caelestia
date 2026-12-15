@@ -1026,10 +1026,17 @@ Singleton {
 
     Connections {
         function onConfigReloaded(): void {
-            // A reload puts the monitors back to the config's modes without a monitor event, so the
-            // snapshot still shows the saved layout and the restore would find nothing to undo
-            Hyprctl.update();
-            restoreTimer.restart();
+            // A reload puts every monitor back to the config's `preferred, auto` without a monitor
+            // event, and anything that rewrites a sourced file (a new wallpaper's colours) reloads.
+            // The snapshot still shows the old layout here, so comparing against it would find
+            // nothing to undo; send the whole saved layout straight away instead, so the displays
+            // don't sit swapped and at the wrong mode while waiting on a fresh snapshot.
+            if (root.confirming || root.savedSpecs.length === 0) {
+                Hyprctl.update();
+                return;
+            }
+            restoreTimer.stop();
+            root.sendSpecs(root.savedSpecs.filter(spec => root.findMonitorByName(spec.name)));
         }
 
         target: Hypr
