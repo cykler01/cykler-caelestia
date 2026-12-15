@@ -139,6 +139,7 @@ Singleton {
                     }
                 },
                 headers: {
+                    "Content-Type": "application/json",
                     "x-goog-api-key": GlobalConfig.launcher.aiApiKey
                 },
                 parse: root.answerFromGemini
@@ -156,6 +157,7 @@ Singleton {
                         }))
                 },
                 headers: {
+                    "Content-Type": "application/json",
                     "x-api-key": GlobalConfig.launcher.aiApiKey,
                     "anthropic-version": "2023-06-01"
                 },
@@ -178,8 +180,11 @@ Singleton {
                                 }))]
                 },
                 headers: GlobalConfig.launcher.aiApiKey !== "" ? {
+                    "Content-Type": "application/json",
                     "Authorization": `Bearer ${GlobalConfig.launcher.aiApiKey}`
-                } : {},
+                } : {
+                    "Content-Type": "application/json"
+                },
                 parse: root.answerFromOpenAi
             };
         }
