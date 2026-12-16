@@ -86,6 +86,8 @@ Singleton {
 
     property string currentDir: rootDir
 
+    onRootDirChanged: root.currentDir = root.rootDir
+
     readonly property bool atRoot: currentDir === rootDir
 
     readonly property string relativeDir: root.atRoot || !currentDir.startsWith(rootDir) ? "" : currentDir.slice(rootDir.length + 1)

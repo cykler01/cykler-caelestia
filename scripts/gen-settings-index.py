@@ -120,6 +120,9 @@ MANUAL_ENTRIES: dict[str, list[tuple[str, str, str, str]]] = {
     "NotificationSourcesPage": [
         ("", "Notification sources", "Mute or allow notifications per app", "app block mute allow per app"),
     ],
+    "SidebarPanel": [
+        ("Music", "Music folder", "Folder the player reads tracks from", "music directory path library songs"),
+    ],
     "DashWidgetsPanel": [
         ("", "Dashboard widgets", "Reorder, resize and show or hide the dashboard cards", "cards tiles home"),
     ],

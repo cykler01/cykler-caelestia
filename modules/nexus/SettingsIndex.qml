@@ -80,6 +80,15 @@ QtObject {
             page: "wallpaper",
             path: [1],
             title: Tr.tr("Wallpapers"),
+            section: Tr.tr("Screens"),
+            label: Tr.tr("A wallpaper for each screen"),
+            subtext: Tr.tr("Pick one on the screen you are using; screens without one follow the wallpaper set for everyone"),
+            keywords: "per monitor screen wallpaper different each display"
+        },
+        {
+            page: "wallpaper",
+            path: [1],
+            title: Tr.tr("Wallpapers"),
             section: Tr.tr("Live wallpaper"),
             label: Tr.tr("Play live wallpaper")
         },
@@ -242,6 +251,13 @@ QtObject {
             title: Tr.tr("Panels"),
             section: Tr.tr("Bar & panels"),
             label: Tr.tr("Utilities")
+        },
+        {
+            page: "panels",
+            path: [],
+            title: Tr.tr("Panels"),
+            section: Tr.tr("Bar & panels"),
+            label: Tr.tr("OSD")
         },
         {
             page: "panels",
@@ -452,6 +468,14 @@ QtObject {
             section: Tr.tr("Performance widgets"),
             label: Tr.tr("Graph view"),
             subtext: Tr.tr("One graph with 2 minutes of history. Off uses the original cards")
+        },
+        {
+            page: "panels",
+            path: [1],
+            title: Tr.tr("Dashboard"),
+            section: Tr.tr("Performance widgets"),
+            label: Tr.tr("Process viewer button"),
+            subtext: Tr.tr("Corner of the Performance tab where the process viewer button sits")
         },
         {
             page: "panels",
@@ -827,6 +851,15 @@ QtObject {
             label: Tr.tr("Dino game"),
             subtext: Tr.tr("Play the Chrome dino game with space while the notifications tab is empty")
         },
+        {
+            page: "panels",
+            path: [4],
+            title: Tr.tr("Sidebar"),
+            section: Tr.tr("Music"),
+            label: Tr.tr("Music folder"),
+            subtext: Tr.tr("Folder the player reads tracks from"),
+            keywords: "music directory path library songs"
+        },
 
         {
             page: "panels",
@@ -835,6 +868,14 @@ QtObject {
             section: Tr.tr("General"),
             label: Tr.tr("Enabled"),
             subtext: Tr.tr("Show the utilities panel")
+        },
+        {
+            page: "panels",
+            path: [5],
+            title: Tr.tr("Utilities"),
+            section: Tr.tr("General"),
+            label: Tr.tr("Show on hover"),
+            subtext: Tr.tr("Reveal when the cursor reaches the screen edge")
         },
         {
             page: "panels",
@@ -1012,31 +1053,6 @@ QtObject {
             path: [2, 10],
             title: Tr.tr("Clock"),
             label: Tr.tr("Show seconds")
-        },
-
-        {
-            page: "panels",
-            path: [28],
-            title: Tr.tr("Dock"),
-            section: Tr.tr("General"),
-            label: Tr.tr("Enabled"),
-            subtext: Tr.tr("Your favourite apps and open windows along the bottom of the screen. Favourites are the ones starred in the launcher")
-        },
-        {
-            page: "panels",
-            path: [28],
-            title: Tr.tr("Dock"),
-            section: Tr.tr("Appearance"),
-            label: Tr.tr("Style"),
-            subtext: Tr.tr("Attached grows out of the bottom of the frame; floating sits a little above it")
-        },
-        {
-            page: "panels",
-            path: [28],
-            title: Tr.tr("Dock"),
-            section: Tr.tr("Windows"),
-            label: Tr.tr("With windows open"),
-            subtext: Tr.tr("Hide it while a window is over it, or keep its space free so windows sit above it. A floating window over it always hides it; point at the bottom edge to bring it back")
         },
 
         {
@@ -2735,6 +2751,22 @@ QtObject {
             keywords: "keybind hotkey shortcut binding hypr"
         },
 
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Charging"),
+            label: Tr.tr("Limit the charge level"),
+            subtext: Tr.tr("Stop charging at the level below, to keep the battery healthy. The laptop's firmware must allow it")
+        },
+        {
+            page: "power",
+            path: [],
+            title: Tr.tr("Power & battery"),
+            section: Tr.tr("Charging"),
+            label: Tr.tr("Charge limit"),
+            subtext: Tr.tr("Charging stops at this percentage (%)")
+        },
         {
             page: "power",
             path: [],
