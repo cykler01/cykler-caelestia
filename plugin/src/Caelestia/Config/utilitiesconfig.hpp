@@ -12,6 +12,7 @@
 namespace caelestia::shell::config {
 
 using Qt::StringLiterals::operator""_s;
+using settings::vmap;
 
 class UtilitiesToasts : public settings::ObjectNode {
     CONFIG_NODE(UtilitiesToasts, settings::ObjectNode)
