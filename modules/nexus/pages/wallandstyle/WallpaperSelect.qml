@@ -18,6 +18,10 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
+    readonly property bool isAnimatedMode: Wallpapers.wallpaperMode === "animated"
+    readonly property string animatedRootDir: `${Paths.wallsdir}/Animated`
+    readonly property bool flatAnimatedDir: isAnimatedMode && Wallpapers.animatedList.length > 0 && Wallpapers.animatedList.every(w => w.parentDir === animatedRootDir)
+
     title: Tr.tr("Wallpapers")
     isSubPage: true
 
@@ -26,6 +30,23 @@ PageBase {
         anchors.top: parent.top
         width: root.cappedWidth
         spacing: Tokens.spacing.small
+
+        SegmentedBar {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.bottomMargin: Tokens.spacing.small
+            currentIndex: Wallpapers.wallpaperMode === "animated" ? 1 : 0
+            model: [
+                {
+                    icon: "image",
+                    text: Tr.tr("Static")
+                },
+                {
+                    icon: "movie",
+                    text: Tr.tr("Animated")
+                }
+            ]
+            onActivated: idx => Wallpapers.setWallpaperMode(idx === 1 ? "animated" : "static")
+        }
 
         ButtonRow {
             Layout.bottomMargin: Tokens.spacing.medium
@@ -195,7 +216,7 @@ PageBase {
                     const categories = {};
                     const list = [];
                     for (const w of walls) {
-                        if (w.parentDir !== baseDir) {
+                        if (!root.flatAnimatedDir && w.parentDir !== baseDir) {
                             const category = Wallpapers.getCategoryFor(w);
                             if (category && (!(category in categories) || categories[category].name.localeCompare(w.name) > 0))
                                 categories[category] = w;
@@ -205,8 +226,10 @@ PageBase {
                     }
                     list.push(...Object.values(categories));
                     list.sort((a, b) => ((a.parentDir === baseDir) - (b.parentDir === baseDir)) || a.name.localeCompare(b.name));
-                    while (list.length < Config.nexus.wallpapersPerRow)
-                        list.push(null);
+                    if (list.length > 0) {
+                        while (list.length < Config.nexus.wallpapersPerRow)
+                            list.push(null);
+                    }
                     return list;
                 }
 
@@ -222,14 +245,14 @@ PageBase {
                         if (!modelData)
                             return "";
 
-                        if (modelData.parentDir !== Paths.wallsdir) {
+                        if (!root.flatAnimatedDir && modelData.parentDir !== Paths.wallsdir) {
                             const category = Wallpapers.getCategoryFor(modelData);
                             return category.slice(0, 1).toUpperCase() + category.slice(1);
                         }
                         return modelData.name;
                     }
                     onClicked: {
-                        if (modelData.parentDir !== Paths.wallsdir) {
+                        if (!root.flatAnimatedDir && modelData.parentDir !== Paths.wallsdir) {
                             root.nState.selectedWallpaperCategory = Wallpapers.getCategoryFor(modelData);
                             root.nState.openSubPage(2); // Category page
                         } else {
@@ -261,14 +284,14 @@ PageBase {
 
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
-                        text: "hide_image"
+                        text: Wallpapers.wallpaperMode === "animated" ? "movie" : "hide_image"
                         color: Colours.palette.m3outline
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
-                        text: Tr.tr("No local wallpapers found")
+                        text: Wallpapers.wallpaperMode === "animated" ? Tr.tr("No animated wallpapers found") : Tr.tr("No local wallpapers found")
                         color: Colours.palette.m3outline
                         font: Tokens.font.title.small
                     }

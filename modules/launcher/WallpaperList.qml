@@ -52,16 +52,22 @@ PathView {
 
         readonly property string search: root.search.text.split(" ").slice(1).join(" ")
 
-        values: Wallpapers.query(search)
-        onValuesChanged: root.currentIndex = search ? 0 : values.findIndex(w => w.path === Wallpapers.pathFor(root.screenName))
+        values: {
+            // Read the list here so the model rebuilds when the static/animated filter changes
+            const walls = Wallpapers.list;
+            return walls.length >= 0 ? Wallpapers.query(search) : [];
+        }
+        onValuesChanged: root.currentIndex = search ? 0 : Math.max(0, values.findIndex(w => w.path === Wallpapers.pathFor(root.screenName)))
     }
 
-    Component.onCompleted: currentIndex = Wallpapers.list.findIndex(w => w.path === Wallpapers.pathFor(root.screenName))
+    Component.onCompleted: currentIndex = Math.max(0, Wallpapers.list.findIndex(w => w.path === Wallpapers.pathFor(root.screenName)))
     Component.onDestruction: Wallpapers.stopPreview()
 
     onCurrentItemChanged: {
         if (currentItem)
             Wallpapers.preview((currentItem as WallpaperItem).modelData.path, root.screenName);
+        else
+            Wallpapers.stopPreview();
     }
 
     implicitWidth: Math.min(numItems, count) * itemWidth

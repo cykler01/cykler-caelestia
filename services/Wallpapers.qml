@@ -17,6 +17,13 @@ Searcher {
     readonly property string screenPathsPath: `${Paths.state}/wallpaper-screens.json`
     readonly property bool perScreen: GlobalConfig.background.perScreenWallpapers
 
+    // NOTE(fork): image and video wallpapers are kept apart so the pickers can filter
+    // between static and animated ones only
+    readonly property list<FileSystemEntry> staticList: staticWallpapers.entries
+    readonly property list<FileSystemEntry> animatedList: animatedWallpapers.entries
+    property string wallpaperMode: "static"
+    property bool _modeInitialised: false
+
     property bool showPreview: false
     readonly property string current: showPreview ? previewPath : actualCurrent
     property string previewPath
@@ -54,6 +61,15 @@ Searcher {
         return category;
     }
 
+    function isVideo(path: string): bool {
+        return WallpaperModes.isVideoFile(path);
+    }
+
+    function setWallpaperMode(mode: string): void {
+        if (mode === "static" || mode === "animated")
+            root.wallpaperMode = mode;
+    }
+
     function setRandom(screenName = ""): void {
         // NOTE(fork): with per-screen wallpapers on, a random pick is for the screen that asked for
         // it. Which wallpaper it lands on is only known once the CLI has written path.txt, so it is
@@ -76,6 +92,8 @@ Searcher {
             root.setScreenWallpaper(path, screenName);
 
         actualCurrent = path;
+        root.wallpaperMode = root.isVideo(path) ? "animated" : "static";
+        root._modeInitialised = true;
         // NOTE(fork): a wallpaper with a colour mode of its own gets it (WallpaperModes.qml)
         Quickshell.execDetached(WallpaperModes.wallpaperCommand(path));
     }
@@ -110,7 +128,7 @@ Searcher {
         }
     }
 
-    list: wallpapers.entries
+    list: root.wallpaperMode === "animated" ? root.animatedList : root.staticList
     key: "relativePath"
     useFuzzy: GlobalConfig.launcher.useFuzzy.wallpapers
     extraOpts: useFuzzy ? ({}) : ({
@@ -127,7 +145,7 @@ Searcher {
         }
 
         function list(): string {
-            return root.list.map(w => w.path).join("\n");
+            return [...staticWallpapers.entries, ...animatedWallpapers.entries].map(w => w.path).join("\n");
         }
 
         target: "wallpaper"
@@ -146,6 +164,10 @@ Searcher {
             }
             root.actualCurrent = wall;
             root.previewColourLock = false;
+            if (!root._modeInitialised) {
+                root.wallpaperMode = root.isVideo(wall) ? "animated" : "static";
+                root._modeInitialised = true;
+            }
 
             // NOTE(fork): a random pick asked for by one screen is kept for it now that path.txt
             // says which wallpaper it settled on
@@ -182,11 +204,19 @@ Searcher {
     }
 
     FileSystemModel {
-        id: wallpapers
+        id: staticWallpapers
 
         recursive: true
         path: Paths.wallsdir
-        filter: FileSystemModel.Images | FileSystemModel.Videos
+        filter: FileSystemModel.Images
+    }
+
+    FileSystemModel {
+        id: animatedWallpapers
+
+        recursive: true
+        path: Paths.wallsdir
+        filter: FileSystemModel.Videos
     }
 
     Process {
