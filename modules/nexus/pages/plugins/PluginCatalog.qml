@@ -164,6 +164,16 @@ Singleton {
             features: [Tr.tr("Ten bands and presets"), Tr.tr("Tuned in the dashboard"), Tr.tr("Needs the PipeWire filter chain")]
         },
         {
+            id: "wormhole",
+            name: Tr.tr("Desktop portals (Wormhole)"),
+            icon: "hub",
+            category: "system",
+            tint: "#90caf9",
+            summary: Tr.tr("Material 3 portal dialogs that match the shell"),
+            description: Tr.tr("Builds AstraSuite's Wormhole, a desktop portal backend whose file pickers, app choosers, screen sharing, permissions and other dialogs use the shell's colours, fonts and shapes, and selects it for xdg-desktop-portal. The shell keeps its own screenshot and colour picker. It installs into ~/.local without root; the previous portal settings are kept as a backup."),
+            features: [Tr.tr("Screen sharing and permissions"), Tr.tr("File and app pickers"), Tr.tr("Built from source into ~/.local")]
+        },
+        {
             id: "dragselect",
             name: Tr.tr("Drag select"),
             icon: "select",
@@ -212,6 +222,8 @@ Singleton {
             return GlobalConfig.plugins.qrScan.enabled;
         case "webcam":
             return GlobalConfig.plugins.webcam.enabled;
+        case "wormhole":
+            return Wormhole.installed;
         }
         return false;
     }
@@ -220,6 +232,8 @@ Singleton {
     function available(id: string): bool {
         if (id === "scheduling")
             return Scheduling.available && !Scheduling.busy;
+        if (id === "wormhole")
+            return !Wormhole.busy;
         return true;
     }
 
@@ -261,6 +275,12 @@ Singleton {
             break;
         case "qrscan":
             GlobalConfig.plugins.qrScan.enabled = on;
+            break;
+        case "wormhole":
+            if (on)
+                Wormhole.install();
+            else
+                Wormhole.remove();
             break;
         case "webcam": {
             GlobalConfig.plugins.webcam.enabled = on;

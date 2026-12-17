@@ -1,0 +1,58 @@
+diff --git a/src/portal/wallpaperportal.cpp b/src/portal/wallpaperportal.cpp
+index 5681345..4a46fac 100644
+--- a/src/portal/wallpaperportal.cpp
++++ b/src/portal/wallpaperportal.cpp
+@@ -38,7 +38,7 @@ void WallpaperPortal::SetWallpaperURI(const QDBusObjectPath& handle,
+             res = QProcess::execute(QStringLiteral("caelestia"), QStringList{QStringLiteral("wallpaper"), QStringLiteral("-f"), localPath});
+         }
+         QDBusMessage reply = message.createReply();
+-        reply << static_cast<uint>(res == 0 ? 0 : 1) << QVariantMap();
++        reply << static_cast<uint>(res == 0 ? 0 : 1);
+         QDBusConnection::sessionBus().send(reply);
+         return;
+     }
+@@ -74,7 +74,7 @@ void WallpaperPortal::SetWallpaperURI(const QDBusObjectPath& handle,
+             if (r.process) r.process->deleteLater();
+ 
+             QDBusMessage reply = r.message.createReply();
+-            reply << static_cast<uint>(1) << QVariantMap();
++            reply << static_cast<uint>(1);
+             QDBusConnection::sessionBus().send(reply);
+         }
+     });
+@@ -89,7 +89,7 @@ void WallpaperPortal::SetWallpaperURI(const QDBusObjectPath& handle,
+         if (req.process) req.process->deleteLater();
+ 
+         QDBusMessage reply = req.message.createReply();
+-        reply << static_cast<uint>(exitCode == 0 ? 0 : 1) << QVariantMap();
++        reply << static_cast<uint>(exitCode == 0 ? 0 : 1);
+         QDBusConnection::sessionBus().send(reply);
+     });
+ 
+@@ -104,7 +104,7 @@ void WallpaperPortal::SetWallpaperFile(const QDBusObjectPath& handle,
+                                       const QDBusMessage& message) {
+     if (!fd.isValid()) {
+         QDBusMessage reply = message.createReply();
+-        reply << static_cast<uint>(1) << QVariantMap();
++        reply << static_cast<uint>(1);
+         QDBusConnection::sessionBus().send(reply);
+         return;
+     }
+@@ -113,7 +113,7 @@ void WallpaperPortal::SetWallpaperFile(const QDBusObjectPath& handle,
+     int dupFd = dup(rawFd);
+     if (dupFd < 0) {
+         QDBusMessage reply = message.createReply();
+-        reply << static_cast<uint>(1) << QVariantMap();
++        reply << static_cast<uint>(1);
+         QDBusConnection::sessionBus().send(reply);
+         return;
+     }
+@@ -136,7 +136,7 @@ void WallpaperPortal::SetWallpaperFile(const QDBusObjectPath& handle,
+     }
+ 
+     QDBusMessage reply = message.createReply();
+-    reply << static_cast<uint>(1) << QVariantMap();
++    reply << static_cast<uint>(1);
+     QDBusConnection::sessionBus().send(reply);
+ }
+ 

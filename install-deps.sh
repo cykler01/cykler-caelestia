@@ -124,6 +124,7 @@ FEATURES=(
     "fonts|Extra fonts|Rubik and Cascadia Code Nerd Font||ttf-rubik-vf ttf-cascadia-code-nerd|google-rubik-fonts cascadia-code-nf-fonts"
     "builds|Build watcher|Follows a GitHub repository's deploys in the notch and the builds card|github-cli||gh"
     "updates|System updater|Checks pending system updates and creates pre-update Btrfs snapshots|pacman-contrib snapper||snapper"
+    "portals|Desktop portals (Wormhole)|Builds AstraSuite's Wormhole portal backend, for dialogs that match the shell|qt6-svg wayland wayland-protocols glib2||qt6-qtsvg-devel glib2-devel wayland-devel wayland-protocols-devel"
 )
 
 feature_field() {

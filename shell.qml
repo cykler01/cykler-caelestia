@@ -61,6 +61,9 @@ ShellRoot {
         Builds;
         // NOTE(fork): puts a saved charge limit back at startup, before the card is ever opened
         ChargeLimit;
+        // NOTE(fork): reads whether Wormhole is on at startup, so its floating window rule is
+        // ready before the first portal dialog request
+        Wormhole;
         Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)

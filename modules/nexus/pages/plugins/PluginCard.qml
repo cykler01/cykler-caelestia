@@ -157,7 +157,9 @@ ConnectedRect {
                         root.opened();
                     } else {
                         PluginCatalog.setInstalled(root.plugin.id, true);
-                        Toaster.toast(Tr.tr("%1 installed").arg(root.plugin.name), root.plugin.summary, root.plugin.icon, Toast.Success);
+                        // NOTE(fork): Wormhole builds in the background and says when it finishes
+                        if (root.plugin.id !== "wormhole")
+                            Toaster.toast(Tr.tr("%1 installed").arg(root.plugin.name), root.plugin.summary, root.plugin.icon, Toast.Success);
                     }
                 }
             }

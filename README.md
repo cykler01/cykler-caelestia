@@ -171,6 +171,7 @@ its own settings.
 - **Window rounding, window opacity and animation speed** (*Nexus → Wallpaper & style*)
 - **Game mode**: one toggle that turns off animations, blur, gaps and mouse acceleration, and pauses the shell's effects, visualisers, live wallpaper and frequent polling
 - **Bluetooth battery** in the bar's popout and as a widget
+- **Desktop portals (Wormhole)**: Material 3 portal dialogs for files, screen sharing, app choice and permissions, enabled from *Nexus → Plugins* (needs git, CMake, Qt 6, PipeWire and Wayland development packages)
 - **Sidebar options**: full height, reveal on hover, swipe back through tabs and close when the pointer leaves
 - **Screen recording** in three clip sizes, and a **VPN toggle** in the utilities card
 - **Dark mode and night light** toggles in the utilities card
@@ -298,6 +299,8 @@ This fork is only worth anything because of the people below.
   [@obedjoshua](https://github.com/obedjoshua).
 - **workspace preview** and **proccess list** - based on [caelestia](https://github.com/luca-saggese/caelestia) by [@luca-saggese](https://github.com/luca-saggese)
 - **Widgets Inspiration** - based on [lucid](https://github.com/Sn3akyy1/lucid) by [@Sn3akyy1](https://github.com/Sn3akyy1)
+- **[Wormhole](https://github.com/AstraSuite/Wormhole)** - Material 3 `xdg-desktop-portal` backend by
+  [@dim-ghub](https://github.com/dim-ghub) and the AstraSuite contributors.
 
 And special thanks again to [@Sn3akyy1](https://github.com/Sn3akyy1) for helping out with visual elements and offering feedback on the project.
 

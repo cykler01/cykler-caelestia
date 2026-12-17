@@ -14,6 +14,7 @@
 #   ./install.sh --modules 'plugin;shell'  # build only these (default: extras;plugin;shell)
 #   ./install.sh --with login-screen    # also install an add-on (repeatable, or comma separated)
 #   ./install.sh --with keybinds        # the Caelestia Hyprland config, so the keys work
+#   ./install.sh --with wormhole        # AstraSuite's Material 3 desktop portals, built into ~/.local
 #   ./install.sh --with all             # every add-on
 #   ./install.sh --without login-screen # drop one again
 #   ./install.sh --list-addons          # what the add-ons are, one per line
@@ -48,12 +49,13 @@ MODULES=""
 # prints from them and the installer window builds its switches from that, so a
 # new add-on needs no second list anywhere. Not the same thing as the "extras"
 # build module, which is part of the shell itself.
-ADDONS=(login-screen keybinds)
+ADDONS=(login-screen keybinds wormhole)
 
 addon_label() {
     case "$1" in
         login-screen) echo "SDDM login screen" ;;
         keybinds) echo "Hyprland keybinds" ;;
+        wormhole) echo "Desktop portals (Wormhole)" ;;
         *) echo "$1" ;;
     esac
 }
@@ -62,6 +64,7 @@ addon_summary() {
     case "$1" in
         login-screen) echo "Installs sddm and its theme, in your colours, from your next login" ;;
         keybinds) echo "The Caelestia Hyprland config, so the keys work and the Keybinds page fills" ;;
+        wormhole) echo "Builds AstraSuite's Wormhole portal backend into ~/.local and selects it for desktop portals" ;;
         *) echo "" ;;
     esac
 }
@@ -71,6 +74,7 @@ addon_paths() {
     case "$1" in
         login-screen) echo "/usr/share/sddm/themes/cykler-caelestia, /etc/sddm.conf.d, /etc/systemd/system/caelestia-sddm-net.{service,timer}" ;;
         keybinds) echo "~/.config/hypr, ~/.config/caelestia" ;;
+        wormhole) echo "~/.local/bin/wormhole, ~/.local/share/xdg-desktop-portal, ~/.config/xdg-desktop-portal/portals.conf" ;;
         *) echo "" ;;
     esac
 }
@@ -438,6 +442,10 @@ addon_run() {
             "$SRC/sddm/sync-sddm.sh" || true
             ;;
         keybinds) install_keybinds ;;
+        wormhole)
+            echo "==> Building and installing Wormhole, the Material 3 desktop portal"
+            bash "$SRC/assets/wormhole-portal.sh" --install
+            ;;
         *)
             echo "No such add-on: $1" >&2
             return 1
