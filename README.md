@@ -78,7 +78,6 @@ are grouped by area below.
 | **Layout editor** | Drag every part of the shell (bar, launcher, dashboard, notch, popups) into place | *Nexus → Layout* | [▶](https://cykler.dev/caelestia/demos/layout) |
 | **Window overview** | Every workspace and window in one grid to jump to, rearrange and drag between; 4-finger swipes open and close it, and it slides in from the left edge | 4-finger swipe / hot corner | [▶](https://cykler.dev/caelestia/demos/overview) |
 | **Workspace window previews** | Hover a window's icon in the taskbar for a live preview | Taskbar | [▶](https://cykler.dev/caelestia/demos/window-previews) |
-| **Window switcher** | Alt+Tab through every window with a live picture of each, outlined where the pick will go | `Alt+Tab`, `Alt+Shift+Tab` | - |
 | **Customisable control centre** | Choose, order and resize the utilities cards in a live preview, and drag hidden toggles back out of the tray | *Nexus → Panels → Utilities* | [▶](https://cykler.dev/caelestia/demos/control-centre) |
 | **Dashboard grid** | Lay out the dashboard's home page as a grid of resizable cards, quick toggles, sliders and widgets, edited in place, with tiles that reshape to their content | Hold a tile on the dashboard | [▶](https://cykler.dev/caelestia/demos/dashboard-layout) |
 | **Hot corners** | Give each screen corner its own action | *Nexus → Panels → Hot corners* | [▶](https://cykler.dev/caelestia/demos/hot-corners) |
@@ -139,7 +138,6 @@ are grouped by area below.
 | **Screen time** | App and site usage by hour, day and week, and what each app costs the battery, on a page of its own | *Nexus → Screen time* (a plugin) | - |
 | **Graphical installer** | Install the shell, its add-ons, the login theme and a few everyday apps from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
 | **Keybinds page** | Every keybind, grouped and searchable, and editable in place | *Nexus → Keybinds* | [▶](https://cykler.dev/caelestia/demos/keybinds) |
-| **Hyprland keybinds** | The Caelestia Hyprland config, so the keys work on a fresh account and the Keybinds page fills | `./install.sh --with keybinds` | - |
 | **Shell assets page** | Change the logo, gifs, placeholder images and profile picture | *Nexus → Shell assets* | [▶](https://cykler.dev/caelestia/demos/shell-assets) |
 | **Dashboard performance** | One combined resource graph, plus a sortable process list | *Dashboard → Performance* | [▶](https://cykler.dev/caelestia/demos/dashboard) [▶](https://cykler.dev/caelestia/demos/process-list) |
 
@@ -175,6 +173,7 @@ its own settings.
 - **Sidebar options**: full height, reveal on hover, swipe back through tabs and close when the pointer leaves
 - **Screen recording** in three clip sizes, and a **VPN toggle** in the utilities card
 - **Dark mode and night light** toggles in the utilities card
+- **Window switcher**: Alt+Tab through every window with a live picture of each, outlined where the pick will go
 - **Window rescue**: windows that end up entirely off-screen are brought back
 - **Floating mode**: per workspace or for all of them at once
 - **Photos widget**: rotate a photo or pin one as the card
