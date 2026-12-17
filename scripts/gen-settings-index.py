@@ -63,6 +63,7 @@ PAGES: dict[str, list[str]] = {
     "screentime": ["ScreenTimePage"],
     "language": ["LanguageAndRegion", "WeatherLocation"],
     "updates": ["UpdatesPage"],
+    "configs": ["ConfigsPage"],
     "plugins": ["PluginsPage", "PluginDetailPage"],
     "about": ["AboutPage"],
 }

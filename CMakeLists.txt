@@ -79,7 +79,7 @@ if("shell" IN_LIST ENABLE_MODULES)
     # Runtime helpers spawned through Quickshell.shellPath (the process list,
     # the calendar's event reader, the Claude limits reader, and the system updater); the dev-only scripts beside them stay out of
     # the install
-    install(PROGRAMS scripts/caelestia-process-monitor.py scripts/caelestia-calendar.py scripts/caelestia-claude-limits.py scripts/caelestia-updater.py scripts/caelestia-window-geometry.py scripts/caelestia-usage-tracker.py DESTINATION "${INSTALL_QSCONFDIR}/scripts")
+    install(PROGRAMS scripts/caelestia-process-monitor.py scripts/caelestia-calendar.py scripts/caelestia-claude-limits.py scripts/caelestia-updater.py scripts/caelestia-config.py scripts/caelestia-window-geometry.py scripts/caelestia-usage-tracker.py DESTINATION "${INSTALL_QSCONFDIR}/scripts")
 
     # NOTE(fork): read when configuring, so make an edit to it re-run that on the next build; without
     # this a plain rebuild installed the shell.qml from whenever the build directory was configured

@@ -156,6 +156,13 @@ QtObject {
             category: "system"
         },
         {
+            key: "configs",
+            label: Tr.tr("Configs"),
+            icon: "settings_backup_restore",
+            description: Tr.tr("Export and import shell settings"),
+            category: "system"
+        },
+        {
             key: "plugins",
             label: Tr.tr("Plugins"),
             icon: "extension",

@@ -359,6 +359,14 @@ QtObject {
             }
         },
         Component {
+            // Config export and import
+            StackPage {
+                Component {
+                    ConfigsPage {}
+                }
+            }
+        },
+        Component {
             StackPage {
                 Component {
                     PluginsPage {}

@@ -3003,6 +3003,25 @@ QtObject {
         },
 
         {
+            page: "configs",
+            path: [],
+            title: Tr.tr("Configs"),
+            section: Tr.tr("Export"),
+            label: Tr.tr("Export configuration"),
+            subtext: Tr.tr("Choose a folder for the .tar.gz archive"),
+            keywords: "backup archive share copy save"
+        },
+        {
+            page: "configs",
+            path: [],
+            title: Tr.tr("Configs"),
+            section: Tr.tr("Import"),
+            label: Tr.tr("Import configuration"),
+            subtext: Tr.tr("Choose a .tar.gz config archive"),
+            keywords: "restore backup archive load apply"
+        },
+
+        {
             page: "about",
             path: [],
             title: Tr.tr("About"),
