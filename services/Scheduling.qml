@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Caelestia.Config
 import Caelestia.I18n
 import qs.utils
 
@@ -14,7 +13,7 @@ import qs.utils
 Singleton {
     id: root
 
-    readonly property string repoPath: GlobalConfig.services.repoPath || `${Paths.home}/Documents/Github/cykler-caelestia`
+    readonly property string repoPath: ShellUpdater.repoPath
     readonly property string script: `${repoPath}/scheduling/install-rules.sh`
 
     // The ananicy unit found on this system, empty where none is installed

@@ -8272,8 +8272,8 @@ msgid "Repo update available"
 msgstr "Tersedia pemutakhiran repo"
 
 #: modules/nexus/pages/services/NotificationsPage.qml modules/nexus/SettingsIndex.qml
-msgid "New commit on cykler01/cykler-caelestia"
-msgstr "Komit baru pada cykler01 / cykler-caelestia"
+msgid "New commit on cykler-caelestia/shell"
+msgstr "Komit baru pada cykler-caelestia / shell"
 
 #: modules/nexus/pages/ServicesPage.qml
 msgctxt "lyrics backend"

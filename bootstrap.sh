@@ -3,7 +3,7 @@
 # bootstrap.sh — one-line installer: clones cykler-caelestia and hands off to install.sh.
 #
 # Usage (from anywhere, needs nothing checked out first):
-#   curl -fsSL https://raw.githubusercontent.com/cykler01/cykler-caelestia/main/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/cykler-caelestia/shell/main/bootstrap.sh | bash
 #
 # Pass install.sh's own flags through after --:
 #   curl -fsSL .../bootstrap.sh | bash -s -- -y
@@ -16,7 +16,7 @@
 
 set -euo pipefail
 
-REPO_URL="https://github.com/cykler01/cykler-caelestia.git"
+REPO_URL="https://github.com/cykler-caelestia/shell.git"
 DEST="cykler-caelestia"
 
 # Same checks install.sh itself makes, done here too so a clone (the assets folder alone

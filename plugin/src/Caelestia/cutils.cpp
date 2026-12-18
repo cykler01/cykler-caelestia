@@ -104,6 +104,10 @@ bool CUtils::deleteFile(const QUrl& path) {
     return QFile::remove(path.toLocalFile());
 }
 
+bool CUtils::exists(const QString& path) {
+    return QFileInfo::exists(path);
+}
+
 QString CUtils::toLocalFile(const QUrl& url) {
     if (!url.isLocalFile()) {
         qCWarning(lcCUtils) << "toLocalFile: given url is not a local file" << url;

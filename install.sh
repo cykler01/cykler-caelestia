@@ -32,7 +32,7 @@
 
 set -euo pipefail
 
-REPO_URL="https://github.com/cykler01/cykler-caelestia.git"
+REPO_URL="https://github.com/cykler-caelestia/shell.git"
 
 INSTALL_DEPS=true
 REPO_ONLY=false
@@ -706,8 +706,8 @@ if [[ ! -f CMakeLists.txt || ! -f install-deps.sh ]]; then
             sudo dnf install -y git
         fi
     fi
-    git clone "$REPO_URL"
-    cd "$(basename "$REPO_URL" .git)"
+    git clone "$REPO_URL" cykler-caelestia
+    cd cykler-caelestia
 fi
 
 # shellcheck source=scripts/distro.sh
@@ -783,7 +783,7 @@ sudo cmake --install build
 # --- Checkout path ---
 # The Update page and the Shell priority fix run a script from the checkout this build came
 # from, and neither can guess where that is: it is wherever you cloned it, not a fixed place.
-# Both fall back to ~/Documents/Github/cykler-caelestia, which is wrong for most people, and
+# Both fall back to ~/cykler-caelestia or ~/Documents/Github/cykler-caelestia, which misses any other clone, and
 # say the repository path is wrong when the script is not there. So write the path down once,
 # here, where it is known for certain.
 record_repo_path() {

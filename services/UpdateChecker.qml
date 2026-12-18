@@ -13,7 +13,7 @@ import qs.utils
 Singleton {
     id: root
 
-    readonly property string repo: "cykler01/cykler-caelestia"
+    readonly property string repo: "cykler-caelestia/shell"
     readonly property string branch: "main"
     // NOTE(fork): the checkout this build came from. Its HEAD says what the shell already has, which
     // is not the same question as what it last saw on GitHub.
