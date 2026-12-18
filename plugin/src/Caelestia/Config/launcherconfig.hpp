@@ -24,6 +24,21 @@ class LauncherUseFuzzy : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(bool, wallpapers, false)
 };
 
+// One command offered in the launcher when its action prefix is typed. A list node rather than a bare
+// QVariantList so the add, remove and reorder controls in Nexus can use insert(), at() and move().
+class LauncherAction : public settings::ObjectNode {
+    CONFIG_NODE(LauncherAction, settings::ObjectNode)
+
+    CONFIG_PROPERTY(QString, name, {})
+    CONFIG_PROPERTY(QString, description, {})
+    CONFIG_PROPERTY(QString, icon, u"help_outline"_s)
+    // The command and its arguments, run as-is. A custom command added from Nexus runs through sh -c
+    CONFIG_PROPERTY(QStringList, command, {})
+    CONFIG_PROPERTY(bool, enabled, true)
+    CONFIG_PROPERTY(bool, dangerous, false)
+};
+CONFIG_LIST_TYPE(LauncherAction, LauncherActionList)
+
 class LauncherConfig : public settings::ObjectNode {
     CONFIG_NODE(LauncherConfig, settings::ObjectNode)
 
@@ -56,7 +71,7 @@ class LauncherConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_PROPERTY(QStringList, favouriteApps, {})
     CONFIG_GLOBAL_PROPERTY(QStringList, hiddenApps, {})
     CONFIG_SUBOBJECT(LauncherUseFuzzy, useFuzzy)
-    CONFIG_GLOBAL_PROPERTY(QVariantList, actions,
+    CONFIG_GLOBAL_LIST(LauncherActionList, actions,
         DEFAULT_ARG({
             vmap({
                 { u"name"_s, markCtx(u"Clipboard"_s, u"launcher action"_s) },

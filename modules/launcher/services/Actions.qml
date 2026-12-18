@@ -22,7 +22,7 @@ Searcher {
     Variants {
         id: variants
 
-        model: GlobalConfig.launcher.actions.filter(a => (a.enabled ?? true) && (GlobalConfig.launcher.enableDangerousActions || !(a.dangerous ?? false)) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "gpu" || GlobalConfig.plugins.supergfxctl.enabled) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "ai" || GlobalConfig.launcher.enableAiSearch) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "clip" || GlobalConfig.launcher.enableClipboard) && (a.command?.[0] !== "qrscan" || GlobalConfig.plugins.qrScan.enabled) && (a.command?.[0] !== "webcam" || GlobalConfig.plugins.webcam.enabled))
+        model: GlobalConfig.launcher.actions.values.filter(a => (a.enabled ?? true) && (GlobalConfig.launcher.enableDangerousActions || !(a.dangerous ?? false)) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "gpu" || GlobalConfig.plugins.supergfxctl.enabled) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "ai" || GlobalConfig.launcher.enableAiSearch) && (a.command?.[0] !== "autocomplete" || a.command?.[1] !== "clip" || GlobalConfig.launcher.enableClipboard) && (a.command?.[0] !== "qrscan" || GlobalConfig.plugins.qrScan.enabled) && (a.command?.[0] !== "webcam" || GlobalConfig.plugins.webcam.enabled))
 
         Action {}
     }
