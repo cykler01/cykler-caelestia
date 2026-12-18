@@ -4,7 +4,7 @@
 # paints the login screen from the palette the shell is wearing. sddm runs
 # before anyone logs in, so it cannot read a per-user palette -- the colours
 # have to live in the theme itself, under users/<account>/, which
-# install-theme.sh leaves world-writable for exactly this.
+# install-theme.sh (cykler-caelestia/plugins) leaves world-writable for exactly this.
 #
 # the shell's scheme is plain json (state/caelestia/scheme.json), so unlike
 # lucid's version of this script there is nothing to ask the running shell:
@@ -50,7 +50,7 @@ current_theme() {
 }
 
 # SDDM_THEME_DIR paints a theme somewhere else instead, whatever sddm is set to:
-# preview.sh's throwaway copy, on a machine that may not run sddm at all
+# the plugins repo's preview.sh and its throwaway copy, on a machine that may not run sddm at all
 if [[ -n ${SDDM_THEME_DIR:-} ]]; then
     DIR=$SDDM_THEME_DIR
     THEME=$(basename "$DIR")
