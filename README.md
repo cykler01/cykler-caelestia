@@ -53,7 +53,7 @@ are grouped by area below.
 | Feature | What it does | Where | Demo |
 |---|---|---|---|
 | **Lock screen editor** | Build your own lock screen: drag, resize and restyle any element, or start from 37 presets | *Nexus → Lock screen* | [▶](https://cykler.dev/caelestia/demos/lock-screen) |
-| **SDDM login theme** | A login screen in the shell's colours, with Wi-Fi, battery and a power menu | `./install.sh --with login-screen` | [▶](https://cykler.dev/caelestia/demos/login-screen) |
+| **SDDM login theme** | A login screen in the shell's colours, with Wi-Fi, battery and a power menu | [plugins](https://github.com/cykler-caelestia/plugins) | [▶](https://cykler.dev/caelestia/demos/login-screen) |
 | **Polkit agent** | Password prompts for privileged actions in the shell instead of the GNOME dialog | *Whole session* | [▶](https://cykler.dev/caelestia/demos/polkit) |
 
 ### Desktop & widgets
@@ -136,7 +136,7 @@ are grouped by area below.
 |---|---|---|---|
 | **Updates page** | Update the shell and your system packages on pacman or dnf, with Snapper restore points | *Nexus → Updates* | [▶](https://cykler.dev/caelestia/demos/updates) |
 | **Screen time** | App and site usage by hour, day and week, and what each app costs the battery, on a page of its own | *Nexus → Screen time* (a plugin) | - |
-| **Graphical installer** | Install the shell, its add-ons, the login theme and a few everyday apps from a window | `./install.sh --gui` | [▶](https://cykler.dev/caelestia/demos/installer) |
+| **Graphical installer** | Install the shell, its add-ons, the login theme and a few everyday apps from a window | `./install.sh --gui` in [dotfiles](https://github.com/cykler-caelestia/dotfiles) | [▶](https://cykler.dev/caelestia/demos/installer) |
 | **Keybinds page** | Every keybind, grouped and searchable, and editable in place | *Nexus → Keybinds* | [▶](https://cykler.dev/caelestia/demos/keybinds) |
 | **Shell assets page** | Change the logo, gifs, placeholder images and profile picture | *Nexus → Shell assets* | [▶](https://cykler.dev/caelestia/demos/shell-assets) |
 | **Dashboard performance** | One combined resource graph, plus a sortable process list | *Dashboard → Performance* | [▶](https://cykler.dev/caelestia/demos/dashboard) [▶](https://cykler.dev/caelestia/demos/process-list) |
@@ -185,11 +185,33 @@ its own settings.
 <details>
 <summary><h2>Installation</h2></summary>
 
-> **Note:** This installs the shell only. For the full Caelestia dotfiles (themes, Hyprland config,
-> keybinds), see [the main dotfiles repo](https://github.com/caelestia-dots/caelestia).
+> **Note:** This repo is the shell on its own. To install it together with the CLI, the Hyprland
+> config and the app themes, use [cykler-caelestia/dotfiles](https://github.com/cykler-caelestia/dotfiles):
+>
+> ```sh
+> curl -fsSL https://raw.githubusercontent.com/cykler-caelestia/dotfiles/main/bootstrap.sh | bash
+> ```
 
 **Supported systems:** Arch Linux and its derivatives (CachyOS, EndeavourOS and the rest of the Arch
 family) and Fedora 45 or newer, running Hyprland on Wayland, and the flake kept below for Nix is untested.
+
+### Building the shell alone
+
+The dotfiles installer's `install-deps.sh` installs everything the build needs. With those in place:
+
+```sh
+git clone https://github.com/cykler-caelestia/shell.git cykler-caelestia
+cd cykler-caelestia
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/
+cmake --build build
+sudo cmake --install build
+```
+
+Then start it with `caelestia shell -d`. After that, `./scripts/rebuild.sh` rebuilds this checkout
+and installs it over the running shell.
+
+> **Important:** If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR,
+> remove it first - this fork installs the same files and they conflict.
 
 Optional dependencies:
 
@@ -213,57 +235,6 @@ Optional dependencies:
     slider, which warm the screen through Hyprland's colour transform matrix rather than a shader, so the
     tint stays out of screenshots and recordings. It needs Hyprland 0.45 or newer. Without it the toggle
     says what is missing instead of doing nothing
-
-> **Important:** If you previously installed `caelestia-shell` or `caelestia-shell-git` from the AUR,
-> remove it first - this fork provides the same package and they conflict.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/cykler-caelestia/shell/main/bootstrap.sh | bash
-```
-
-That clones the repo into `./cykler-caelestia` and hands off to `install.sh`, which installs the
-dependencies and then builds and installs the shell. Pass flags through after `--`, e.g. `curl -fsSL https://raw.githubusercontent.com/cykler-caelestia/shell/main/bootstrap.sh | bash -s -- -y`. Or do the same two steps by hand:
-
-```sh
-git clone https://github.com/cykler-caelestia/shell.git cykler-caelestia
-cd cykler-caelestia
-./install.sh
-```
-
-The installer has a window and a terminal version, and it asks the same questions in both:
-
-| Command | What you get |
-|---|---|
-| `./install.sh` | The window where one can open, this terminal otherwise |
-| `./install.sh --gui` | Always the window |
-| `./install.sh --terminal` | Always this terminal |
-
-The window is drawn by `quickshell`, which this same install is putting there, so a first install on
-a bare system runs in the terminal and says so. Once the shell is in, `./install.sh --gui` opens
-the window for add-ons, the login theme and rebuilds.
-
-`install.sh` asks once, at the end, whether to send an anonymous install count; `--no-ping` skips
-it. It takes `--install-deps false` if you already have the dependencies, `--repo-only` to
-skip AUR packages, or `-y` to skip the prompts. `--with login-screen` also installs sddm and its theme
-and `--with keybinds` copies the Caelestia Hyprland config into `~/.config/hypr` (see
-`./install.sh --list-addons` for what else is on offer). `--apps foot,firefox` installs ordinary apps
-along with the shell; both versions of the installer offer the list, and `./install.sh --list-apps` prints
-it. Then start it with `caelestia shell -d`.
-
-> **Note:** do not run `caelestia install` or `caelestia update` with this fork. They install the AUR
-> package `caelestia-shell`, which writes the same files and stops on a conflict. `--with keybinds`
-> copies the Hyprland part of the dots on its own, which is what makes the keybinds and the keybind
-> settings page work.
-
-**Fedora (45+)** uses the same commands. The installer enables the
-[`errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) COPR for
-`quickshell-git` (Fedora's own `quickshell` is too old), and
-[`sdegler/hyprland`](https://copr.fedorainfracloud.org/coprs/sdegler/hyprland/) only if you pick the colour
-picker or night light. Fedora doesn't package m3shapes, libcava, `caelestia-cli`, `gpu-screen-recorder` or
-the Material Symbols font, so those are built from source: the libraries and recorder into `/usr`, the cli
-into a venv at `/opt/caelestia-cli` (linked as `/usr/local/bin/caelestia`), and the font into
-`/usr/local/share/fonts`. `--repo-only` skips
-those builds. If libcava ever stops loading, `./install-deps.sh --rebuild-libcava` rebuilds it.
 
 Nix users can try the upstream flake that this fork keeps (although we haven't tested it ourselves):
 

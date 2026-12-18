@@ -9,5 +9,5 @@ logs
 plugin/src/Caelestia/I18n/trs/raw.pot
 bld
 
-# installer/runner.py, when it is run in place
+# the python scripts, when they are run in place
 __pycache__/

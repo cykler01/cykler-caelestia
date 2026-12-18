@@ -14,7 +14,7 @@ import qs.services
 import qs.utils
 import qs.modules.nexus
 
-// What is around this computer, drawn the way the installer draws the shell (installer/Orrery.qml):
+// What is around this computer, drawn the way the dotfiles installer draws the shell (its installer/Orrery.qml):
 // a small solar system on a tipped plane, this computer the star at its middle and everything in
 // reach a world in orbit round it. Further out is slower, and a world passes behind the star for
 // half of every turn.

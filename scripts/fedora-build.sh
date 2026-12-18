@@ -1,7 +1,8 @@
 # shellcheck shell=bash
 #
 # fedora-build.sh — the dependencies Fedora's repos and COPRs do not carry,
-# built or fetched here instead. Sourced by install-deps.sh and deps-check.sh.
+# built or fetched here instead. Sourced by deps-check.sh, and by the dotfiles
+# installer (install-deps.sh in cykler-caelestia/dotfiles) from this checkout.
 #
 # On Arch these come from the AUR or the repos. Fedora has nothing for them:
 #
@@ -29,7 +30,7 @@ CAELESTIA_FONT_DIR=/usr/local/share/fonts/cykler-caelestia
 CAELESTIA_GSR_VER=6.2.1
 CAELESTIA_GSR_URL=https://dec05eba.com/snapshot/gpu-screen-recorder.git.$CAELESTIA_GSR_VER.tar.gz
 
-# What the builds below need from the repos. install-deps.sh installs these
+# What the builds below need from the repos. The installer installs these
 # along with everything else, so the builds themselves never call dnf.
 CAELESTIA_FEDORA_BUILD_DEPS=(
     gcc-c++ meson pkgconf-pkg-config

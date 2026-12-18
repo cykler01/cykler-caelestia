@@ -84,7 +84,7 @@ caelestia_quickshell_pkg() {
 # The command to give someone when libcava needs rebuilding by hand.
 caelestia_libcava_rebuild_hint() {
     case "$(caelestia_distro)" in
-        fedora) echo "./install-deps.sh --rebuild-libcava (from your cykler-caelestia checkout)" ;;
+        fedora) echo "./update.sh (from your cykler-caelestia checkout; it offers to rebuild libcava)" ;;
         *) echo "yay -S --rebuild --answerclean All libcava" ;;
     esac
 }
