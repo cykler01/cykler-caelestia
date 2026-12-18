@@ -10,13 +10,13 @@
       "locked": {
         "lastModified": 1796345152,
         "narHash": "sha256-G82B+S4Tqrxworsyf7jsQ+u5hI2uB1PREour62bvDvE=",
-        "owner": "caelestia-dots",
+        "owner": "cykler-caelestia",
         "repo": "cli",
         "rev": "13f59548956ab4c5b725ea88601b57b77464defb",
         "type": "github"
       },
       "original": {
-        "owner": "caelestia-dots",
+        "owner": "cykler-caelestia",
         "repo": "cli",
         "type": "github"
       }
